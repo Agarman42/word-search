@@ -3817,17 +3817,20 @@ html.theme-dark .recent-game-row {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Sit in the reserved slot under the board — never overlay letters, never resize the grid */
+/* Sit in the reserved slot under the board — never overlay letters, never resize the grid.
+   Must reset `bottom` from `.toast-dock`: relative + leftover bottom shifts the toast up over the grid. */
 .toast-dock-inline {
-  position: relative;
+  position: static;
+  inset: auto;
   left: auto;
   right: auto;
   top: auto;
+  bottom: auto;
   width: 100%;
   max-width: none;
   margin: 0;
   transform: none;
-  z-index: 12;
+  z-index: auto;
   pointer-events: none;
 }
 
@@ -6797,5 +6800,177 @@ html.theme-dark .option-btn.active {
 @media (min-width: 900px) {
   .app[data-screen='game'] .grid-container {
     max-width: min(100%, 88dvh);
+  }
+}
+
+/* ── v2.6.3: toasts stay in the slot (no relative-bottom overlay); grid fills leftover space ── */
+
+.app[data-screen='game'] .toast-dock.toast-dock-inline,
+.game-message-slot .toast-dock {
+  position: static !important;
+  inset: auto !important;
+  left: auto !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  width: 100% !important;
+  max-width: none !important;
+  z-index: auto !important;
+  margin: 0 !important;
+}
+
+.app[data-screen='game'] .game-play-area {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.app[data-screen='game'] .game-board-column {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  justify-content: flex-start;
+  align-items: stretch;
+}
+
+.app[data-screen='game'] .game-board-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  height: auto;
+  align-items: stretch;
+  justify-content: stretch;
+}
+
+.app[data-screen='game'] .grid-container {
+  flex: 1 1 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  min-height: 0;
+  min-width: 0;
+  aspect-ratio: auto !important;
+  margin: 0;
+}
+
+.app[data-screen='game'] .grid-frame {
+  flex: 1 1 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  padding: 6px;
+  align-items: stretch;
+  justify-content: stretch;
+}
+
+.app[data-screen='game'] .grid-board-wrap {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto !important;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+}
+
+.app[data-screen='game'] .grid-board {
+  width: 100%;
+  height: 100%;
+}
+
+.app[data-screen='game'] .grid-cell {
+  aspect-ratio: auto;
+  container-type: size;
+}
+
+.app[data-screen='game'] .grid-letter {
+  font-size: calc(clamp(0.4rem, 56cqmin, 1.45rem) * var(--font-scale, 1));
+}
+
+.app[data-screen='game'] .grid-skeleton {
+  flex: 1 1 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  justify-content: stretch;
+}
+
+.app[data-screen='game'] .grid-skeleton-board {
+  flex: 1 1 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+/* Out of flex flow so the board can fill the column; sits just below the puzzle over the list. */
+.game-board-column {
+  position: relative;
+}
+
+.game-message-slot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  flex: none;
+  min-height: 0;
+  max-height: none;
+  height: auto;
+  overflow: visible;
+  z-index: 24;
+  pointer-events: none;
+  padding-top: 6px;
+}
+
+.game-message-slot .toast-dock,
+.game-message-slot .toast-dock-primary,
+.game-message-slot .toast-action-btn,
+.game-message-slot .game-fact-caption {
+  pointer-events: auto;
+}
+
+.game-screen.landscape-layout .game-message-slot {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  flex: 0 0 48px;
+  min-height: 48px;
+  padding-top: 0;
+}
+
+@media (max-width: 599px) {
+  .app[data-screen='game'] .word-list.expanded {
+    max-height: 24dvh;
+  }
+
+  .app[data-screen='game'] .word-list.expanded .word-list-body {
+    max-height: calc(24dvh - 44px);
+    overflow-y: auto;
+  }
+}
+
+@media (min-width: 900px) {
+  .app[data-screen='game'] .grid-container {
+    max-width: 100% !important;
+  }
+
+  /* Word list is beside the board — keep the toast under the grid in-column. */
+  .app[data-screen='game'] .game-message-slot {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    flex: 0 0 48px;
+    min-height: 48px;
+    padding-top: 0;
   }
 }

@@ -24,7 +24,11 @@ export function ToastDock({ toasts, variant = 'fixed' }: ToastDockProps) {
   const primary = sorted[0];
 
   return (
-    <div className={`toast-dock toast-dock-${variant}`} role="status" aria-live="polite">
+    <div
+      className={variant === 'inline' ? 'toast-dock toast-dock-inline' : 'toast-dock toast-dock-fixed'}
+      role="status"
+      aria-live="polite"
+    >
       <div className={`toast-dock-primary toast-${primary.priority}`} key={primary.id}>
         {primary.content}
         {primary.action && (
