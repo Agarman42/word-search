@@ -3817,17 +3817,17 @@ html.theme-dark .recent-game-row {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Overlay the play area so appearing/dismissing a toast cannot resize the square board */
+/* Sit in the reserved slot under the board — never overlay letters, never resize the grid */
 .toast-dock-inline {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  top: 8px;
-  width: auto;
+  position: relative;
+  left: auto;
+  right: auto;
+  top: auto;
+  width: 100%;
   max-width: none;
   margin: 0;
   transform: none;
-  z-index: 20;
+  z-index: 12;
   pointer-events: none;
 }
 
@@ -6012,11 +6012,12 @@ html.theme-dark .share-visual-card {
 }
 
 .game-fact-caption {
-  flex: 0 0 2.6em;
-  min-height: 2.6em;
-  max-height: 2.6em;
+  flex: 1;
+  min-height: 0;
+  max-height: none;
   overflow: hidden;
-  margin: 0 4px;
+  margin: 0;
+  width: 100%;
 }
 
 .game-board-wrap {
@@ -6746,4 +6747,55 @@ html.theme-dark .option-btn.active {
   }
 
   .atlas-map { height: 340px; }
+}
+
+/* ── v2.6.2: toasts under the board, larger grid ── */
+
+.game-screen {
+  padding: calc(var(--safe-top) + 6px) 8px 4px;
+}
+
+.app[data-screen='game'] .grid-container {
+  max-width: 100%;
+  width: 100%;
+  max-height: 100%;
+}
+
+.app[data-screen='game'] .grid-frame {
+  padding: 6px;
+}
+
+.game-board-column {
+  justify-content: flex-start;
+}
+
+.game-message-slot {
+  flex: 0 0 52px;
+  min-height: 52px;
+  max-height: 52px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  overflow: visible;
+  position: relative;
+  z-index: 12;
+}
+
+.game-message-slot .game-fact-caption {
+  width: 100%;
+  margin: 0;
+  padding: 0 4px;
+  text-align: center;
+}
+
+@media (min-width: 600px) {
+  .app[data-screen='game'] .grid-container {
+    max-width: min(100%, 86dvh);
+  }
+}
+
+@media (min-width: 900px) {
+  .app[data-screen='game'] .grid-container {
+    max-width: min(100%, 88dvh);
+  }
 }
