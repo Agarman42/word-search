@@ -635,9 +635,8 @@ export function Game({
         </div>
       )}
 
-      <ToastDock toasts={toasts} variant="inline" />
-
       <div className="game-play-area">
+        <ToastDock toasts={toasts} variant="inline" />
         <div className="game-board-column">
           <div className="game-board-wrap">
             {!gridReady ? (
@@ -657,9 +656,15 @@ export function Game({
               />
             )}
           </div>
-          {settings.showFacts && wordFact && !showUndo && (
-            <p className="game-fact-caption">
-              <span className="fact-label">Did you know?</span> {wordFact}
+          {settings.showFacts && (
+            <p className={`game-fact-caption ${wordFact && !showUndo ? 'has-fact' : ''}`}>
+              {wordFact && !showUndo ? (
+                <>
+                  <span className="fact-label">Did you know?</span> {wordFact}
+                </>
+              ) : (
+                '\u00a0'
+              )}
             </p>
           )}
         </div>

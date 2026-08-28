@@ -2528,6 +2528,7 @@ html.theme-dark .seasonal-desc { color: var(--text-muted); }
   flex: 1;
   min-height: 0;
   gap: 6px;
+  position: relative;
 }
 
 .game-screen.landscape-layout .game-play-area {
@@ -3816,17 +3817,17 @@ html.theme-dark .recent-game-row {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Inline toasts sit above the board — never over the word list */
+/* Overlay the play area so appearing/dismissing a toast cannot resize the square board */
 .toast-dock-inline {
-  position: relative;
-  left: auto;
-  bottom: auto;
-  transform: none;
-  width: 100%;
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 8px;
+  width: auto;
   max-width: none;
-  margin-bottom: 4px;
-  flex-shrink: 0;
-  z-index: 10;
+  margin: 0;
+  transform: none;
+  z-index: 20;
   pointer-events: none;
 }
 
@@ -3834,6 +3835,7 @@ html.theme-dark .recent-game-row {
   padding: 7px 12px;
   font-size: var(--text-caption);
   box-shadow: var(--shadow-sm);
+  pointer-events: auto;
 }
 
 .toast-dock-inline .toast-fact {
@@ -6007,6 +6009,14 @@ html.theme-dark .share-visual-card {
   align-items: center;
   justify-content: center;
   gap: 6px;
+}
+
+.game-fact-caption {
+  flex: 0 0 2.6em;
+  min-height: 2.6em;
+  max-height: 2.6em;
+  overflow: hidden;
+  margin: 0 4px;
 }
 
 .game-board-wrap {
