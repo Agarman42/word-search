@@ -34,10 +34,9 @@ export function HowToPlay({ onClose }: HowToPlayProps) {
         <section className="how-to-play-section how-to-play-tips">
           <h3>Quick tips</h3>
           <ul>
-            <li>Daily puzzles refresh every day — great for building a streak.</li>
-            <li>Misses affect accuracy and the Flawless badge, but never block completion.</li>
-            <li>Tap a word in the list to see where it hides on the grid.</li>
-            <li>Add WordSeek to your home screen for the fastest launch.</li>
+            <li>Daily refreshes at midnight. Play it to keep a streak.</li>
+            <li>Misses never block a finish — only accuracy and Flawless.</li>
+            <li>Tap a list word to pulse it on the grid.</li>
           </ul>
         </section>
 

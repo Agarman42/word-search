@@ -54,20 +54,18 @@ export function Onboarding({ onComplete }: OnboardingProps) {
             </button>
           )}
           <button className="btn btn-primary btn-glow" onClick={next} disabled={!canAdvance}>
-            {isLast ? 'Start playing' : current.type === 'demo-swipe' && !demoDone ? 'Find CAT first' : 'Next'}
+            {isLast ? 'Play' : current.type === 'demo-swipe' && !demoDone ? 'Find CAT first' : 'Next'}
           </button>
         </div>
-        {!isLast && (
-          <button
-            className="onboarding-skip"
-            onClick={() => {
-              markOnboardingComplete();
-              onComplete();
-            }}
-          >
-            Skip tutorial
-          </button>
-        )}
+        <button
+          className="onboarding-skip"
+          onClick={() => {
+            markOnboardingComplete();
+            onComplete();
+          }}
+        >
+          Skip
+        </button>
       </div>
     </div>
   );

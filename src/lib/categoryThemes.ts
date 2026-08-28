@@ -102,7 +102,7 @@ export const CATEGORY_THEMES: Record<CategoryId, CategoryTheme> = {
     tint: 'rgba(100, 116, 139, 0.06)',
     accent: '#475569',
     bar: '#64748b',
-    foundColors: ['#cbd5e1', '#e2e8f0', '#bae6fd', '#c7d2fe', '#a5f3fc', '#f1f5f9'],
+    foundColors: ['#a5f3fc', '#c4b5fd', '#bae6fd', '#ddd6fe', '#99f6e4', '#e0e7ff'],
   },
 };
 

@@ -1,8 +1,8 @@
 import type { PuzzleOptions } from '../types';
 
-/** Grid form: uppercase, spaces removed, `$` stripped (Ka$h → KASH). */
+/** Grid form: uppercase, spaces removed, `$` as S (Ka$h → KASH). */
 export function toGridForm(display: string): string {
-  return display.toUpperCase().replace(/[\s$]/g, '');
+  return display.toUpperCase().replace(/\$/g, 'S').replace(/\s+/g, '');
 }
 
 export const CURATED_PACK_IDS = [

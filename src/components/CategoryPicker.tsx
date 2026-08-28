@@ -1,4 +1,4 @@
-import { CATEGORIES, getSampleWords } from '../lib/wordLists';
+import { CATEGORIES } from '../lib/wordLists';
 import { MASTERY_INFO } from '../lib/mastery';
 import type { CategoryId, MasteryTier } from '../types';
 import { CategoryIcon, IconShuffle } from './Icons';
@@ -7,23 +7,22 @@ import { ScreenHeader } from './ScreenHeader';
 interface CategoryPickerProps {
   completions: Partial<Record<CategoryId, number>>;
   mastery: Partial<Record<CategoryId, MasteryTier>>;
+  lastPlayed?: CategoryId | null;
   onSelect: (category: CategoryId) => void;
   onShuffle?: (category: CategoryId) => void;
   embedded?: boolean;
 }
 
-export function CategoryPicker({ completions, mastery, onSelect, onShuffle, embedded }: CategoryPickerProps) {
+export function CategoryPicker({ completions, mastery, lastPlayed, onSelect, onShuffle, embedded }: CategoryPickerProps) {
   const content = (
     <div className="category-grid category-poster-grid">
       {CATEGORIES.map((cat, i) => {
         const tier = mastery[cat.id] ?? 'none';
         const m = MASTERY_INFO[tier];
-        const samples = getSampleWords(cat.id, 3).join(' · ');
-
         return (
           <div
             key={cat.id}
-            className="category-poster"
+            className={`category-poster ${lastPlayed === cat.id ? 'last-played' : ''}`}
             style={{
               '--cat-color': cat.color,
               '--delay': `${i * 50}ms`,
@@ -49,9 +48,12 @@ export function CategoryPicker({ completions, mastery, onSelect, onShuffle, embe
               </div>
               <div className="category-poster-body">
                 <span className="category-poster-name">{cat.name}</span>
-                <span className="category-poster-samples">{samples}</span>
+                <span className="category-poster-promise">{cat.description}</span>
                 <span className="category-poster-meta">
                   <span className="category-poster-mastery">{m.label}</span>
+                  {lastPlayed === cat.id && (
+                    <span className="category-poster-last">Last played</span>
+                  )}
                   {(completions[cat.id] ?? 0) > 0 && (
                     <span className="category-poster-plays">{completions[cat.id]} played</span>
                   )}
@@ -63,10 +65,10 @@ export function CategoryPicker({ completions, mastery, onSelect, onShuffle, embe
                 type="button"
                 className="category-shuffle-btn"
                 onClick={() => onShuffle(cat.id)}
-                aria-label={`Random ${cat.name} puzzle`}
+                aria-label={`Shuffle ${cat.name}`}
               >
                 <IconShuffle size={14} />
-                Random puzzle
+                Shuffle
               </button>
             )}
           </div>

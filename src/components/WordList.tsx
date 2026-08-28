@@ -84,7 +84,7 @@ export function WordList({
           {zenMode && foundCount === 0 && (
             <p className="zen-hint">Swipe the grid — words appear as you discover them.</p>
           )}
-          {zenMode && hiddenCount > 0 && foundCount > 0 && (
+          {zenMode && hiddenCount > 0 && (
             <p className="zen-remaining">{hiddenCount} still hidden</p>
           )}
           {!zenMode && (
@@ -109,6 +109,13 @@ export function WordList({
                     .filter(Boolean)
                     .join(' ')}
                 >
+                  {found && (
+                    <span
+                      className="word-color-chip"
+                      style={{ background: foundWords.get(w.word) }}
+                      aria-hidden="true"
+                    />
+                  )}
                   <button
                     type="button"
                     className="word-list-text-btn"

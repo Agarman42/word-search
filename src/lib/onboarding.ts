@@ -1,5 +1,3 @@
-import { APP_NAME } from './brand';
-
 const ONBOARDING_KEY = 'lexis-onboarding-v3';
 
 export function hasCompletedOnboarding(): boolean {
@@ -27,22 +25,17 @@ export const ONBOARDING_STEPS: {
 }[] = [
   {
     type: 'welcome',
-    title: `Welcome to ${APP_NAME}`,
-    body: 'A premium word search built for swipe-and-find gameplay on any device.',
+    title: 'Swipe. Find. Done.',
+    body: "A straight-line hunt. Today's daily is waiting — skip anytime.",
   },
   {
     type: 'demo-swipe',
-    title: 'Swipe to find words',
-    body: 'Press a letter and drag in a straight line. Only lines that match a word on the list count as found.',
+    title: 'Drag a straight line',
+    body: 'Press a letter and swipe through the word. Horizontal, vertical, or diagonal — if it matches the list, it counts.',
   },
   {
     type: 'demo-wrong',
-    title: 'Highlighted something that isn\'t a word?',
-    body: 'No problem — that happens. You\'ll get a quick prompt. Tap "Don\'t count it" and it won\'t touch your stats. Misses only affect accuracy and the Flawless badge. You can always finish the puzzle.',
-  },
-  {
-    type: 'explore',
-    title: 'Explore & progress',
-    body: 'Pick categories, complete daily challenges, unlock the Atlas, and climb mastery tiers.',
+    title: 'Misses are fair',
+    body: 'A wrong swipe can be dismissed in 2.5 seconds so it never hits your stats. Then play Daily, a pack, or any category.',
   },
 ];

@@ -10,7 +10,7 @@ export function GridSkeleton({ size = 10 }: GridSkeletonProps) {
         style={{ gridTemplateColumns: `repeat(${size}, 1fr)` }}
       >
         {Array.from({ length: size * size }).map((_, i) => (
-          <div key={i} className="grid-skeleton-cell" style={{ animationDelay: `${(i % size) * 40}ms` }} />
+          <div key={i} className="grid-skeleton-cell" />
         ))}
       </div>
       <p className="grid-skeleton-label">Preparing puzzle…</p>

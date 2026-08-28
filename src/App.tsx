@@ -84,7 +84,7 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('theme-dark', !lightBackground);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', lightBackground ? '#ffffff' : '#0a0a0f');
+    if (meta) meta.setAttribute('content', lightBackground ? '#f3efe6' : '#0a0a10');
   }, [lightBackground]);
 
   // Prefer OS reduced-motion if user has not customized (we still honor setting when true)

@@ -3,6 +3,13 @@ import type { CategoryId, Cell, PlacedWord, Settings } from '../types';
 import { cellKey, findMatchingWord, getLineCells, getRevealCells } from '../lib/gameLogic';
 import { getCategoryFoundColor } from '../lib/categoryThemes';
 import {
+  cellCenterPercent,
+  polylinePoints,
+  previewAnchorPercent,
+  ribbonWidthPercent,
+  selectionLetters,
+} from '../lib/selectionStroke';
+import {
   playFoundSound,
   playNotWordSound,
   playRevealTick,
@@ -35,11 +42,47 @@ function soundFromSettings(settings: Settings): SoundSettings {
   return { sound: settings.sound, soundPack: settings.soundPack };
 }
 
-function cellCenterPercent(cell: Cell, gridSize: number): { x: number; y: number } {
-  return {
-    x: ((cell.col + 0.5) / gridSize) * 100,
-    y: ((cell.row + 0.5) / gridSize) * 100,
-  };
+function Ribbon({
+  cells,
+  gridSize,
+  color,
+  width,
+  className,
+  opacity = 0.9,
+}: {
+  cells: Cell[];
+  gridSize: number;
+  color: string;
+  width: number;
+  className?: string;
+  opacity?: number;
+}) {
+  if (cells.length === 0) return null;
+  const start = cellCenterPercent(cells[0], gridSize);
+  if (cells.length === 1) {
+    return (
+      <circle
+        className={className}
+        cx={start.x}
+        cy={start.y}
+        r={width / 2}
+        fill={color}
+        opacity={opacity}
+      />
+    );
+  }
+  return (
+    <polyline
+      className={className}
+      points={polylinePoints(cells, gridSize)}
+      fill="none"
+      stroke={color}
+      strokeWidth={width}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      opacity={opacity}
+    />
+  );
 }
 
 export function Grid({
@@ -63,11 +106,15 @@ export function Grid({
   const [shaking, setShaking] = useState(false);
   const [wrongFlash, setWrongFlash] = useState<Cell[]>([]);
   const [popWord, setPopWord] = useState<string | null>(null);
+  const [commitTrail, setCommitTrail] = useState<{ word: string; cells: Cell[]; color: string } | null>(
+    null,
+  );
   const pointerIdRef = useRef<number | null>(null);
   const startCellRef = useRef<Cell | null>(null);
   const currentCellsRef = useRef<Cell[]>([]);
   const revealTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const sound = soundFromSettings(settings);
+  const ribbonWidth = ribbonWidthPercent(gridSize);
 
   useEffect(() => {
     return () => {
@@ -84,11 +131,11 @@ export function Grid({
       const el = gridRef.current;
       if (!el) return null;
       const rect = el.getBoundingClientRect();
-      const gap = parseFloat(getComputedStyle(el).gap) || 3;
-      const cellSize = (rect.width - gap * (gridSize - 1)) / gridSize;
-      const col = Math.floor((clientX - rect.left) / (cellSize + gap));
-      const row = Math.floor((clientY - rect.top) / (cellSize + gap));
-      if (row < 0 || row >= gridSize || col < 0 || col >= gridSize) return null;
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      if (x < 0 || y < 0 || x > rect.width || y > rect.height) return null;
+      const col = Math.min(gridSize - 1, Math.max(0, Math.floor((x / rect.width) * gridSize)));
+      const row = Math.min(gridSize - 1, Math.max(0, Math.floor((y / rect.height) * gridSize)));
       return { row, col };
     },
     [gridSize],
@@ -103,7 +150,7 @@ export function Grid({
 
       const cells = getRevealCells(word, selectedCells);
       const color = getCategoryFoundColor(category, foundWords.size);
-      const tickMs = 48;
+      const tickMs = 42;
 
       const tick = (step: number) => {
         setRevealAnim({ cells, step, color });
@@ -112,7 +159,7 @@ export function Grid({
 
       tick(0);
       setPopWord(word.word);
-      const popTimer = setTimeout(() => setPopWord(null), 400);
+      const popTimer = setTimeout(() => setPopWord(null), 520);
       revealTimersRef.current.push(popTimer);
 
       let step = 1;
@@ -163,26 +210,29 @@ export function Grid({
     pointerIdRef.current = null;
     setSelecting(false);
 
-    // Use ref so fast swipes don't resolve a stale React state path
     const matchedCells = [...currentCellsRef.current];
     const foundSet = new Set(foundWords.keys());
     const match = findMatchingWord(grid, matchedCells, placedWords, foundSet);
 
     if (match) {
+      const color = getCategoryFoundColor(category, foundWords.size);
+      const cells = getRevealCells(match, matchedCells);
+      setCommitTrail({ word: match.word, cells, color });
       triggerHapticByLength(settings.haptics, match.word.length);
       runRevealAnimation(match, matchedCells, () => {
         playFoundSound(sound, foundWords.size, match.word.length);
         triggerHaptic(settings.haptics, 'success');
         onWordFound(match);
         onRevealComplete?.(match);
+        setCommitTrail(null);
       });
     } else if (matchedCells.length >= 2) {
       playNotWordSound(sound);
       triggerHaptic(settings.haptics, 'light');
       setShaking(true);
       setWrongFlash([...matchedCells]);
-      const t1 = setTimeout(() => setShaking(false), 320);
-      const t2 = setTimeout(() => setWrongFlash([]), 360);
+      const t1 = setTimeout(() => setShaking(false), 280);
+      const t2 = setTimeout(() => setWrongFlash([]), 340);
       revealTimersRef.current.push(t1, t2);
       onWrongAttempt();
     }
@@ -195,6 +245,9 @@ export function Grid({
   const selectedSet = new Set(currentCells.map(cellKey));
   const hintKey = hintCell ? cellKey(hintCell) : null;
   const pulseSet = new Set(pulseCells.map(cellKey));
+  const liveWord = selecting && currentCells.length >= 2 ? selectionLetters(grid, currentCells) : '';
+  const previewAnchor =
+    liveWord.length > 0 ? previewAnchorPercent(currentCells, gridSize) : null;
 
   const revealedKeys = new Set<string>();
   if (revealAnim) {
@@ -203,117 +256,123 @@ export function Grid({
     }
   }
 
-  const foundCellMeta = new Map<string, { color: string; pattern: number }>();
+  const foundCellMeta = new Map<string, { color: string; pattern: number; count: number }>();
   for (const [word, color] of foundWords) {
     const placed = placedWords.find((p) => p.word === word);
     const pattern = foundPatterns.get(word) ?? 0;
     if (placed) {
       for (const c of placed.cells) {
-        foundCellMeta.set(cellKey(c), { color, pattern });
+        const key = cellKey(c);
+        const prev = foundCellMeta.get(key);
+        foundCellMeta.set(key, {
+          color: prev ? prev.color : color,
+          pattern,
+          count: (prev?.count ?? 0) + 1,
+        });
       }
     }
   }
 
-  const foundWordLines = Array.from(foundWords.entries()).map(([word, color]) => {
-    const placed = placedWords.find((p) => p.word === word);
-    if (!placed || placed.cells.length === 0) return null;
-    const start = cellCenterPercent(placed.cells[0], gridSize);
-    if (placed.cells.length === 1) {
-      return (
-        <circle key={word} cx={start.x} cy={start.y} r="3" fill={color} opacity="0.9" />
-      );
-    }
-    const end = cellCenterPercent(placed.cells[placed.cells.length - 1], gridSize);
-    return (
-      <line
-        key={word}
-        className={popWord === word ? 'found-line-pop' : ''}
-        x1={start.x}
-        y1={start.y}
-        x2={end.x}
-        y2={end.y}
-        stroke={color}
-        strokeWidth="6.5"
-        strokeLinecap="round"
-        opacity="0.88"
-      />
-    );
-  });
-
-  const revealLine =
-    revealAnim && revealAnim.cells.length >= 2 ? (
-      <line
-        key="__reveal-trail"
-        className="reveal-line-trail"
-        x1={cellCenterPercent(revealAnim.cells[0], gridSize).x}
-        y1={cellCenterPercent(revealAnim.cells[0], gridSize).y}
-        x2={cellCenterPercent(revealAnim.cells[revealAnim.step], gridSize).x}
-        y2={cellCenterPercent(revealAnim.cells[revealAnim.step], gridSize).y}
-        stroke={revealAnim.color}
-        strokeWidth="6"
-        strokeLinecap="round"
-        opacity="0.75"
-      />
-    ) : null;
-
   const trailCells =
-    selecting && currentCells.length >= 2
+    selecting && currentCells.length >= 1
       ? currentCells
-      : wrongFlash.length >= 2
+      : wrongFlash.length >= 1
         ? wrongFlash
         : [];
   const isWrongTrail = wrongFlash.length >= 2;
-
-  const trailPoints =
-    trailCells.length >= 2
-      ? trailCells
-          .map((c) => {
-            const p = cellCenterPercent(c, gridSize);
-            return `${p.x},${p.y}`;
-          })
-          .join(' ')
-      : '';
+  const revealCells = revealAnim ? revealAnim.cells.slice(0, revealAnim.step + 1) : [];
+  const popPlaced = popWord ? placedWords.find((p) => p.word === popWord) : null;
 
   return (
     <div className={`grid-container cat-bg-${category}`}>
       <div className={`grid-frame ${shaking ? 'shake' : ''}`}>
         <div className="grid-board-wrap">
           <svg className="found-words-overlay" viewBox="0 0 100 100" preserveAspectRatio="none">
-            {foundWordLines}
-            {revealLine}
+            {Array.from(foundWords.entries()).map(([word, color]) => {
+              const placed = placedWords.find((p) => p.word === word);
+              if (!placed) return null;
+              return (
+                <Ribbon
+                  key={word}
+                  cells={placed.cells}
+                  gridSize={gridSize}
+                  color={color}
+                  width={ribbonWidth}
+                  className={popWord === word ? 'found-line-pop' : ''}
+                  opacity={0.82}
+                />
+              );
+            })}
+            {commitTrail && !foundWords.has(commitTrail.word) && (
+              <Ribbon
+                key={commitTrail.word}
+                cells={commitTrail.cells}
+                gridSize={gridSize}
+                color={commitTrail.color}
+                width={ribbonWidth}
+                className="found-line-pop"
+                opacity={0.9}
+              />
+            )}
+            {revealAnim && !commitTrail && (
+              <Ribbon
+                cells={revealCells}
+                gridSize={gridSize}
+                color={revealAnim.color}
+                width={ribbonWidth}
+                className="reveal-line-trail"
+                opacity={0.82}
+              />
+            )}
           </svg>
 
-          {trailCells.length >= 2 && (
+          {trailCells.length >= 1 && !commitTrail && (
             <svg
               className={`selection-trail ${isWrongTrail ? 'wrong' : ''}`}
               viewBox="0 0 100 100"
               preserveAspectRatio="none"
             >
-              {!isWrongTrail && (
-                <defs>
-                  <linearGradient id="trail-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#7c3aed" />
-                    <stop offset="100%" stopColor="#0891b2" />
-                  </linearGradient>
-                </defs>
-              )}
-              <polyline
-                points={trailPoints}
-                fill="none"
-                stroke={isWrongTrail ? 'var(--text-muted)' : 'url(#trail-grad)'}
-                strokeOpacity={isWrongTrail ? 0.55 : 1}
-                strokeWidth="5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+              <Ribbon
+                cells={trailCells}
+                gridSize={gridSize}
+                color={isWrongTrail ? 'var(--text-muted)' : '#7c3aed'}
+                width={ribbonWidth}
+                opacity={isWrongTrail ? 0.55 : 0.92}
               />
             </svg>
+          )}
+
+          {!settings.reduceMotion && popPlaced && (
+            <div className="found-sparkles" aria-hidden="true">
+              {popPlaced.cells.map((c, i) => {
+                const p = cellCenterPercent(c, gridSize);
+                return (
+                  <span
+                    key={`${popPlaced.word}-${i}`}
+                    className="found-spark"
+                    style={{ left: `${p.x}%`, top: `${p.y}%`, animationDelay: `${i * 28}ms` }}
+                  />
+                );
+              })}
+            </div>
+          )}
+
+          {liveWord && previewAnchor && (
+            <div
+              className="selection-preview"
+              aria-live="polite"
+              style={{ left: `${previewAnchor.x}%`, top: `${previewAnchor.y}%` }}
+            >
+              {liveWord}
+            </div>
           )}
 
           <div
             ref={gridRef}
             className="grid-board"
             style={{
-              gridTemplateColumns: `repeat(${gridSize}, 1fr)`,
+              gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`,
+              gridTemplateRows: `repeat(${gridSize}, minmax(0, 1fr))`,
               '--font-scale': settings.fontScale,
               touchAction: 'none',
               userSelect: 'none',
@@ -332,8 +391,6 @@ export function Grid({
                 const isRevealing = revealedKeys.has(key);
                 const isHint = hintKey === key;
                 const revealColor = revealAnim?.color;
-                const staggerDelay = (r * gridSize + c) * 12;
-
                 return (
                   <div
                     key={key}
@@ -341,6 +398,7 @@ export function Grid({
                       'grid-cell',
                       isSelected && 'selecting',
                       isFound && 'found',
+                      isFound && (meta?.count ?? 0) > 1 && 'found-overlap',
                       isRevealing && 'revealing',
                       isHint && 'hint-pulse',
                       pulseSet.has(key) && 'word-pulse',
@@ -349,18 +407,16 @@ export function Grid({
                       .filter(Boolean)
                       .join(' ')}
                     style={{
-                      animationDelay: `${staggerDelay}ms`,
                       ...(isFound
                         ? {
                             '--found-bg': meta.color,
-                            background: meta.color,
-                            color: '#1a1a24',
+                            ...(settings.colorblindMode
+                              ? { background: meta.color, color: '#1a1a24' }
+                              : {}),
                           }
                         : isRevealing && revealColor
                           ? {
                               '--found-bg': revealColor,
-                              background: revealColor,
-                              color: '#1a1a24',
                             }
                           : {}),
                     } as React.CSSProperties}

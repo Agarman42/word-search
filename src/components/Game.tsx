@@ -28,12 +28,12 @@ import { CATEGORY_THEMES } from '../lib/categoryThemes';
 import { getWordFact, getGenericFact } from '../lib/facts';
 import { getCompletionMessage, getWordFoundMessage, getBlitzEndMessage } from '../lib/microcopy';
 import { generateChallengeUrl } from '../lib/share';
+import type { ShareBoardSnapshot } from '../lib/shareImage';
 import { getPack, getPackSeed, getPackShuffleSeed } from '../lib/packs';
 import { resolvePackLevelConfig } from '../lib/resolvePackLevel';
 import { isCuratedPack } from '../lib/curatedPacks';
 import { displayWord } from '../lib/wordDisplay';
 import { CategoryIcon, IconBack, IconHint, IconPack, IconShuffle, IconSpark } from './Icons';
-import { ThemeToggle } from './ThemeToggle';
 import { Grid, getFoundColor, getFoundPattern } from './Grid';
 import { WordList } from './WordList';
 import { ShareCard } from './ShareCard';
@@ -65,7 +65,7 @@ interface GameProps {
   installMode?: InstallMode | null;
   onInstall?: () => void;
   onDismissInstall?: () => void;
-  onToggleLight: (light: boolean) => void;
+  onToggleLight?: (light: boolean) => void;
   initialLayoutKey?: number;
   /** After complete: next pack level, new free-play layout, or exit daily. */
   onContinueNext: () => void;
@@ -107,7 +107,6 @@ export function Game({
   installMode,
   onInstall,
   onDismissInstall,
-  onToggleLight,
   initialLayoutKey = 0,
   onContinueNext,
   onMainMenu,
@@ -311,7 +310,7 @@ export function Game({
       setTimeout(() => {
         setCompleted(true);
         setProgressSweep(false);
-      }, 380);
+      }, 450);
       setCompletionMsg(
         isBlitz
           ? getBlitzEndMessage(wordsFoundCount, blitzHighScore)
@@ -527,25 +526,33 @@ export function Game({
       ),
     });
   }
-  if (wordFact) {
-    toasts.push({
-      id: 'fact',
-      priority: 'fact',
-      content: (
-        <>
-          <span className="fact-label">Did you know?</span>
-          <p>{wordFact}</p>
-        </>
-      ),
-    });
-  }
 
   const modeLabel = isPack ? 'Pack' : MODE_LABELS[mode];
   const coopSuffix = isCoop ? ` · P${coopPlayer}` : '';
 
+  const wordsLeft = puzzle.words.length - foundWords.size;
+  const showThumbBar = settings.oneHandMode;
+  const shareSnapshot: ShareBoardSnapshot = {
+    grid: puzzle.grid,
+    categoryLabel: cat.name,
+    found: [...foundWords.entries()].flatMap(([word, color]) => {
+      const placed = puzzle.words.find((p) => p.word === word);
+      return placed ? [{ word, color, cells: placed.cells }] : [];
+    }),
+  };
+
   return (
     <div
-      className={`screen game-screen cat-world-${category} ${isLandscape ? 'landscape-layout' : ''}`}
+      className={[
+        'screen',
+        'game-screen',
+        `cat-world-${category}`,
+        isLandscape && 'landscape-layout',
+        isZen && 'zen-mode',
+        settings.oneHandMode && 'one-hand-mode',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       style={{ '--cat-tint': theme.tint, '--cat-bar': theme.bar, '--cat-accent': theme.accent } as React.CSSProperties}
     >
       <div className="game-cat-bar" aria-hidden="true" />
@@ -573,11 +580,6 @@ export function Game({
           </div>
         </div>
         <div className="game-header-actions">
-          <ThemeToggle
-            lightBackground={settings.lightBackground}
-            onChange={onToggleLight}
-            compact
-          />
           {canShuffle && (
             <button
               className="btn-icon-only btn-shuffle"
@@ -604,13 +606,13 @@ export function Game({
       </header>
 
       <div className={`game-progress-wrap ${progressSweep ? 'sweep' : ''}`} aria-hidden="true">
+        <div className="game-progress-bar">
+          <div className="game-progress-fill" style={{ width: `${progress}%` }} />
+        </div>
         <div className="game-progress-segments">
           {puzzle.words.map((_, i) => (
             <span key={i} className={`progress-seg ${i < foundWords.size ? 'filled' : ''}`} />
           ))}
-        </div>
-        <div className="game-progress-bar">
-          <div className="game-progress-fill" style={{ width: `${progress}%` }} />
         </div>
       </div>
 
@@ -627,25 +629,38 @@ export function Game({
         </div>
       )}
 
+      {isZen && !completed && (
+        <div className="zen-hud" aria-live="polite">
+          {wordsLeft === 0 ? 'All found' : `${wordsLeft} left`}
+        </div>
+      )}
+
       <ToastDock toasts={toasts} variant="inline" />
 
       <div className="game-play-area">
-        <div className="game-board-wrap">
-          {!gridReady ? (
-            <GridSkeleton size={gridSize} />
-          ) : (
-            <Grid
-              grid={puzzle.grid}
-              placedWords={puzzle.words}
-              foundWords={foundWords}
-              foundPatterns={foundPatterns}
-              settings={settings}
-              category={category}
-              hintCell={hintCell}
-              pulseCells={pulseCells}
-              onWordFound={handleWordFound}
-              onWrongAttempt={handleWrong}
-            />
+        <div className="game-board-column">
+          <div className="game-board-wrap">
+            {!gridReady ? (
+              <GridSkeleton size={gridSize} />
+            ) : (
+              <Grid
+                grid={puzzle.grid}
+                placedWords={puzzle.words}
+                foundWords={foundWords}
+                foundPatterns={foundPatterns}
+                settings={settings}
+                category={category}
+                hintCell={hintCell}
+                pulseCells={pulseCells}
+                onWordFound={handleWordFound}
+                onWrongAttempt={handleWrong}
+              />
+            )}
+          </div>
+          {settings.showFacts && wordFact && !showUndo && (
+            <p className="game-fact-caption">
+              <span className="fact-label">Did you know?</span> {wordFact}
+            </p>
           )}
         </div>
 
@@ -661,6 +676,32 @@ export function Game({
         />
       </div>
 
+      {showThumbBar && (
+        <div className="game-thumb-bar">
+          {canShuffle && (
+            <button
+              className="btn-icon-only btn-shuffle"
+              onClick={handleNewLayout}
+              disabled={completed}
+              aria-label="New layout"
+            >
+              <IconShuffle size={18} />
+              <span>Shuffle</span>
+            </button>
+          )}
+          <button
+            className={`btn-hint-v2 ${hintUsed ? 'used' : ''}`}
+            onClick={useHint}
+            disabled={hintUsed || completed}
+            aria-label="Use hint"
+          >
+            <span className="hint-ring" />
+            <IconHint size={18} />
+            <span>{hintUsed ? 'Used' : 'Hint'}</span>
+          </button>
+        </div>
+      )}
+
       {completed && (
         <GameComplete
           isBlitz={isBlitz}
@@ -674,6 +715,8 @@ export function Game({
           isPack={isPack}
           category={category}
           confettiColors={theme.foundColors}
+          reduceMotion={settings.reduceMotion}
+          modeLabel={modeLabel}
           showInstallNudge={
             showInstallNudge &&
             totalPuzzlesCompleted <= 1 &&
@@ -683,6 +726,7 @@ export function Game({
           onInstall={onInstall}
           onDismissInstall={onDismissInstall}
           onShare={isDaily ? () => setShowShare(true) : undefined}
+          hasNextPackLevel={isPack && hasNextPackLevel}
           onCopyChallenge={
             !isDaily && !isPack
               ? async () => {
@@ -733,6 +777,7 @@ export function Game({
             options: puzzleOptions,
           }}
           onClose={() => setShowShare(false)}
+          snapshot={shareSnapshot}
         />
       )}
     </div>

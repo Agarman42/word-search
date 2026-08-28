@@ -24,23 +24,35 @@ export function StatsPanel({ stats, embedded }: StatsPanelProps) {
   const maxWeek = Math.max(...weekActivity, 1);
   const bestCat = getBestCategory(stats);
 
+  const weekWords = weekActivity.reduce((a, b) => a + b, 0);
+
   const body = (
     <>
       {isEmpty && (
         <div className="empty-state panel-card stats-empty-chart">
           <span className="empty-icon"><IconSpark size={28} /></span>
           <p>{getEmptyStatsMessage()}</p>
-          <div className="sparkline ghost" aria-hidden="true">
-            {Array.from({ length: 7 }).map((_, i) => (
-              <span key={i} className="spark-bar" style={{ height: `${20 + i * 8}%` }} />
-            ))}
-          </div>
+        </div>
+      )}
+
+      {!isEmpty && (
+        <div className="stats-highlight panel-card">
+          <span className="stats-highlight-value">
+            {stats.dailyStreak > 0 ? stats.dailyStreak : weekWords}
+          </span>
+          <span className="stats-highlight-label">
+            {stats.dailyStreak > 0 ? 'day streak' : 'words this week'}
+          </span>
+          <span className="stats-highlight-meta">
+            {stats.totalPuzzlesCompleted} finished · {accuracy}% accurate
+            {bestCat ? ` · ${bestCat.name}` : ''}
+          </span>
         </div>
       )}
 
       {!isEmpty && (
         <div className="stats-sparkline-card panel-card">
-          <span className="sparkline-label">Words found — last 7 days</span>
+          <span className="sparkline-label">This week</span>
           <div className="sparkline">
             {weekActivity.map((val, i) => (
               <span
@@ -53,36 +65,6 @@ export function StatsPanel({ stats, embedded }: StatsPanelProps) {
           </div>
         </div>
       )}
-
-      {bestCat && (
-        <div className="best-category-card panel-card">
-          <CategoryIcon id={bestCat.id} size={28} />
-          <div>
-            <span className="best-cat-label">Top category</span>
-            <span className="best-cat-name">{bestCat.name}</span>
-            <span className="best-cat-count">{bestCat.count} puzzles</span>
-          </div>
-        </div>
-      )}
-
-      <div className="stats-hero-grid">
-        <div className="stat-hero-card medal-gold">
-          <span className="stat-hero-value">{stats.totalPuzzlesCompleted}</span>
-          <span className="stat-hero-label">Puzzles Completed</span>
-        </div>
-        <div className="stat-hero-card medal-silver">
-          <span className="stat-hero-value">{stats.totalWordsFound}</span>
-          <span className="stat-hero-label">Words Found</span>
-        </div>
-        <div className="stat-hero-card">
-          <span className="stat-hero-value">{accuracy}%</span>
-          <span className="stat-hero-label">Accuracy</span>
-        </div>
-        <div className="stat-hero-card medal-bronze">
-          <span className="stat-hero-value">{stats.dailyStreak}</span>
-          <span className="stat-hero-label">Current Streak</span>
-        </div>
-      </div>
 
       <section className="stats-section">
         <h3>Records</h3>
@@ -108,10 +90,11 @@ export function StatsPanel({ stats, embedded }: StatsPanelProps) {
         </div>
       </section>
 
+      {CATEGORIES.some((cat) => (stats.categoryCompletions[cat.id] ?? 0) > 0) && (
       <section className="stats-section">
-        <h3>By Category</h3>
+        <h3>Mastery</h3>
         <div className="category-stats">
-          {CATEGORIES.map((cat) => {
+          {CATEGORIES.filter((cat) => (stats.categoryCompletions[cat.id] ?? 0) > 0).map((cat) => {
             const count = stats.categoryCompletions[cat.id] ?? 0;
             const best = stats.bestTimes[cat.id];
             return (
@@ -125,12 +108,13 @@ export function StatsPanel({ stats, embedded }: StatsPanelProps) {
           })}
         </div>
       </section>
+      )}
 
       {stats.recentGames.length > 0 && (
         <section className="stats-section">
-          <h3>Recent Games</h3>
+          <h3>Recent</h3>
           <div className="recent-games">
-            {stats.recentGames.slice(0, 8).map((game) => {
+            {stats.recentGames.slice(0, 5).map((game) => {
               const cat = CATEGORIES.find((c) => c.id === game.category);
               return (
                 <div key={game.id} className="recent-game-row">

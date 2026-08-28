@@ -19,6 +19,8 @@ interface GameCompleteProps {
   isPack: boolean;
   category?: CategoryId;
   confettiColors?: string[];
+  reduceMotion?: boolean;
+  modeLabel?: string;
   showInstallNudge?: boolean;
   installMode?: InstallMode | null;
   onInstall?: () => void;
@@ -30,6 +32,7 @@ interface GameCompleteProps {
   onContinue: () => void;
   continueLabel?: string;
   onMainMenu: () => void;
+  hasNextPackLevel?: boolean;
 }
 
 export function GameComplete({
@@ -44,6 +47,8 @@ export function GameComplete({
   isPack,
   category,
   confettiColors,
+  reduceMotion = false,
+  modeLabel,
   showInstallNudge,
   installMode,
   onInstall,
@@ -55,6 +60,7 @@ export function GameComplete({
   onContinue,
   continueLabel = 'Continue',
   onMainMenu,
+  hasNextPackLevel = false,
 }: GameCompleteProps) {
   const [challengeCopied, setChallengeCopied] = useState(false);
   const headline = isBlitz ? 'Blitz complete!' : 'You found them all!';
@@ -68,21 +74,23 @@ export function GameComplete({
 
   return (
     <div className="game-complete-overlay">
-      <div className="confetti" aria-hidden="true">
-        {Array.from({ length: 28 }).map((_, i) => {
-          const colors = confettiColors?.length
-            ? confettiColors
-            : ['#7c3aed', '#0891b2', '#f59e0b', '#ec4899', '#22c55e'];
-          const color = colors[i % colors.length];
-          return (
-            <span
-              key={i}
-              className="confetti-piece"
-              style={{ '--i': i, '--confetti-color': color } as React.CSSProperties}
-            />
-          );
-        })}
-      </div>
+      {!reduceMotion && (
+        <div className="confetti" aria-hidden="true">
+          {Array.from({ length: 28 }).map((_, i) => {
+            const colors = confettiColors?.length
+              ? confettiColors
+              : ['#7c3aed', '#0891b2', '#f59e0b', '#ec4899', '#22c55e'];
+            const color = colors[i % colors.length];
+            return (
+              <span
+                key={i}
+                className="confetti-piece"
+                style={{ '--i': i, '--confetti-color': color } as React.CSSProperties}
+              />
+            );
+          })}
+        </div>
+      )}
 
       <div className="game-complete-card">
         <div className="complete-hero">
@@ -97,6 +105,7 @@ export function GameComplete({
           </div>
           <p className="complete-eyebrow">
             {isBlitz ? "Time's up" : isDaily ? 'Daily complete' : isPack ? 'Level clear' : 'Puzzle solved'}
+            {modeLabel ? ` · ${modeLabel}` : ''}
           </p>
           <h2 className="complete-headline">{headline}</h2>
           <p className="complete-message">{completionMsg}</p>
@@ -153,8 +162,33 @@ export function GameComplete({
 
         <div className="complete-actions">
           {isDaily && onShare && (
-            <button className="btn btn-glass btn-complete-secondary" onClick={onShare}>
-              Share result
+            <button className="btn btn-primary btn-glow btn-complete-primary" onClick={onShare}>
+              Share daily
+            </button>
+          )}
+          {isPack && (
+            <button className="btn btn-primary btn-glow btn-complete-primary" onClick={onContinue}>
+              {hasNextPackLevel ? 'Next level' : continueLabel}
+            </button>
+          )}
+          {!isDaily && !isPack && onPlayAgain && (
+            <button className="btn btn-primary btn-glow btn-complete-primary" onClick={onPlayAgain}>
+              {playAgainLabel}
+            </button>
+          )}
+          {!isDaily && !isPack && !onPlayAgain && (
+            <button className="btn btn-primary btn-glow btn-complete-primary" onClick={onContinue}>
+              {continueLabel}
+            </button>
+          )}
+          {isDaily && (
+            <button className="btn btn-glass btn-complete-secondary" onClick={onContinue}>
+              {continueLabel}
+            </button>
+          )}
+          {!isDaily && !isPack && onPlayAgain && (
+            <button className="btn btn-glass btn-complete-secondary" onClick={onContinue}>
+              {continueLabel}
             </button>
           )}
           {!isDaily && !isPack && onCopyChallenge && (
@@ -162,16 +196,8 @@ export function GameComplete({
               {challengeCopied ? 'Copied!' : 'Copy challenge link'}
             </button>
           )}
-          {!isDaily && onPlayAgain && (
-            <button className="btn btn-glass btn-complete-secondary" onClick={onPlayAgain}>
-              {playAgainLabel}
-            </button>
-          )}
-          <button className="btn btn-primary btn-glow btn-complete-primary" onClick={onContinue}>
-            {continueLabel}
-          </button>
-          <button className="btn btn-glass btn-complete-home" onClick={onMainMenu}>
-            Main menu
+          <button className="btn-complete-home-link" onClick={onMainMenu}>
+            Home
           </button>
         </div>
       </div>

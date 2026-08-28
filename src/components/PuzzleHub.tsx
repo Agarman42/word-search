@@ -34,9 +34,9 @@ export function PuzzleHub({
 
   return (
     <div className="screen puzzles-screen">
-      <ScreenHeader title="Puzzles" subtitle="Categories, packs, and your atlas" />
+      <ScreenHeader title="Puzzles" subtitle="Pick a destination" />
 
-      <div className="puzzle-tabs" role="tablist">
+      <div className="puzzle-tabs puzzle-tabs-sticky" role="tablist">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -57,6 +57,7 @@ export function PuzzleHub({
             embedded
             completions={stats.categoryCompletions}
             mastery={stats.categoryMastery}
+            lastPlayed={stats.recentGames[0]?.category ?? null}
             onSelect={onSelectCategory}
             onShuffle={onShuffleCategory}
           />

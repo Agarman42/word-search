@@ -8,7 +8,13 @@ import {
   generateShareText,
   shareOrCopy,
 } from '../lib/share';
-import { renderShareImage } from '../lib/shareImage';
+import {
+  foundCellKeys,
+  renderShareImage,
+  type ShareBoardSnapshot,
+} from '../lib/shareImage';
+import { polylinePoints, ribbonWidthPercent } from '../lib/selectionStroke';
+import { getCategory } from '../lib/wordLists';
 import { IconSpark, IconStreak } from './Icons';
 
 interface ShareCardProps {
@@ -21,21 +27,53 @@ interface ShareCardProps {
     wordCount: number;
     options: PuzzleOptions;
   };
+  snapshot?: ShareBoardSnapshot | null;
   onClose: () => void;
 }
 
-function ShareGridPreview({ size = 5 }: { size?: number }) {
-  const letters = 'WORDSEEKFINDPLAY'.split('');
+function ShareBoardPreview({ snapshot }: { snapshot: ShareBoardSnapshot }) {
+  const n = snapshot.grid.length;
+  const width = ribbonWidthPercent(n);
+  const marked = foundCellKeys(snapshot.found);
   return (
-    <div className="share-grid-preview" style={{ gridTemplateColumns: `repeat(${size}, 1fr)` }}>
-      {Array.from({ length: size * size }).map((_, i) => (
-        <span
-          key={i}
-          className={`share-grid-cell ${[0, 1, 2, 3, 5, 6, 7, 10, 11, 12].includes(i) ? 'highlight' : ''}`}
-        >
-          {letters[i % letters.length]}
-        </span>
-      ))}
+    <div className="share-board-preview" style={{ '--n': n } as React.CSSProperties}>
+      <svg className="share-board-ribbons" viewBox="0 0 100 100" preserveAspectRatio="none">
+        {snapshot.found.map((path) =>
+          path.cells.length < 2 ? (
+            <circle
+              key={path.word}
+              cx={((path.cells[0].col + 0.5) / n) * 100}
+              cy={((path.cells[0].row + 0.5) / n) * 100}
+              r={width / 2}
+              fill={path.color}
+              opacity="0.9"
+            />
+          ) : (
+            <polyline
+              key={path.word}
+              points={polylinePoints(path.cells, n)}
+              fill="none"
+              stroke={path.color}
+              strokeWidth={width}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity="0.88"
+            />
+          ),
+        )}
+      </svg>
+      <div className="share-board-letters" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}>
+        {snapshot.grid.map((row, r) =>
+          row.map((letter, c) => (
+            <span
+              key={`${r}-${c}`}
+              className={`share-board-letter ${marked.has(`${r},${c}`) ? 'on-path' : ''}`}
+            >
+              {letter}
+            </span>
+          )),
+        )}
+      </div>
     </div>
   );
 }
@@ -46,6 +84,7 @@ export function ShareCard({
   seed,
   streak = 0,
   challengeExtras,
+  snapshot,
   onClose,
 }: ShareCardProps) {
   const [status, setStatus] = useState<string | null>(null);
@@ -64,7 +103,7 @@ export function ShareCard({
   };
 
   const shareImage = async () => {
-    const blob = await renderShareImage(record, dailyNumber, streak);
+    const blob = await renderShareImage(record, dailyNumber, streak, snapshot);
     if (blob && typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
       try {
         const file = new File([blob], 'wordseek-daily.png', { type: 'image/png' });
@@ -112,9 +151,14 @@ export function ShareCard({
         <div className="share-visual-card">
           <header className="share-visual-header">
             <span className="share-visual-brand">{APP_NAME}</span>
-            {dailyNumber && <span className="share-visual-daily">Daily #{dailyNumber}</span>}
+            <span className="share-visual-daily">
+              {dailyNumber ? `Daily #${dailyNumber}` : ''}
+              {snapshot?.categoryLabel
+                ? `${dailyNumber ? ' · ' : ''}${snapshot.categoryLabel}`
+                : ` · ${getCategory(record.category).name}`}
+            </span>
           </header>
-          <ShareGridPreview />
+          {snapshot ? <ShareBoardPreview snapshot={snapshot} /> : null}
           <div className="share-visual-stats">
             <div className="share-visual-stat">
               <span className="share-visual-val">{formatTime(record.timeMs)}</span>

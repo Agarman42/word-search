@@ -46,7 +46,7 @@ export function PuzzlePacks({ stats, onSelectPack, embedded }: PuzzlePacksProps)
         return (
           <button
             key={pack.id}
-            className={`pack-cover-card pack-cover-vertical panel-card ${complete ? 'complete' : ''}`}
+            className={`pack-cover-card pack-cover-vertical panel-card ${complete ? 'complete' : 'in-progress'}`}
             style={{
               '--pack-color': pack.color,
               '--pack-cover': pack.coverGradient,
@@ -56,6 +56,7 @@ export function PuzzlePacks({ stats, onSelectPack, embedded }: PuzzlePacksProps)
             <div className="pack-cover-art pack-cover-art-side">
               <span className="pack-cover-emoji">{pack.icon}</span>
               <span className="pack-cover-pattern" aria-hidden="true" />
+              {complete && <span className="pack-crown" aria-hidden="true">👑</span>}
             </div>
             <div className="pack-cover-body">
               <span className="pack-cover-name">{pack.name}</span>
@@ -70,11 +71,18 @@ export function PuzzlePacks({ stats, onSelectPack, embedded }: PuzzlePacksProps)
               </div>
               <div className="pack-cover-footer">
                 <PackProgressArc pct={pct} color={pack.color} />
-                <span className="pack-cover-progress">
-                  {complete
-                    ? 'Complete — tap to replay'
-                    : `Level ${nextLevel + 1} of ${pack.puzzleCount}`}
-                </span>
+                <div className="pack-cover-progress-copy">
+                  <span className="pack-cover-progress">
+                    {progress}/{pack.puzzleCount}
+                  </span>
+                  <span className="pack-cover-cta">
+                    {complete
+                      ? 'Complete — replay'
+                      : pack.puzzleCount === 1
+                        ? 'Play this hunt'
+                        : `Play level ${nextLevel + 1}`}
+                  </span>
+                </div>
               </div>
             </div>
           </button>
@@ -87,7 +95,7 @@ export function PuzzlePacks({ stats, onSelectPack, embedded }: PuzzlePacksProps)
 
   return (
     <div className="screen packs-screen">
-      <ScreenHeader title="Puzzle Packs" subtitle="Curated hunts — including new family favorites" />
+      <ScreenHeader title="Puzzle Packs" subtitle="Curated hunts, start to finish" />
       {content}
     </div>
   );
