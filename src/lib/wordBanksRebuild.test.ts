@@ -89,6 +89,13 @@ describe('word bank rebuild', () => {
       expect(after.holiday).toContain('TABLESETTING');
       expect(after.animals).toContain('NEONTETRA');
       expect(after.geography).toContain('CHICHENITZA');
+      expect(after.geography).toContain('LIBERTYISLAND');
+      expect(after.geography).toContain('TROPICCAPRICORN');
+      expect(after.geography).toContain('SANTODOMINGO');
+      expect(after.geography).not.toContain('LIBERTYSTATUE');
+      expect(after.geography).not.toContain('DOMINICANREP');
+      expect(after.technology).toContain('VIRTUALREALITY');
+      expect(after.technology).not.toContain('AUGMENTED');
       expect(Object.keys(after).sort()).toEqual(CATEGORIES.map((c) => c.id).sort());
     } finally {
       writeFileSync(bankPath, before);
