@@ -766,8 +766,8 @@ html.theme-dark .category-plays {
 }
 
 .btn-icon-only {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border-radius: 11px;
   border: 1px solid var(--border);
   background: rgba(0, 0, 0, 0.03);
@@ -2702,6 +2702,8 @@ html.theme-dark .install-prompt {
   cursor: pointer;
   padding: 4px 8px;
   line-height: 1;
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .sound-pack-options {
@@ -3678,8 +3680,8 @@ html.theme-dark .recent-game-row {
 
 .btn-hint-v2 {
   position: relative;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--card-bg);
@@ -5182,8 +5184,8 @@ a:focus:not(:focus-visible) {
 .how-to-play-close {
   border: none;
   background: var(--surface-2);
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   cursor: pointer;
   color: var(--text-muted);
@@ -6510,8 +6512,8 @@ html.theme-dark .share-board-preview {
 }
 
 .home-mode-chip {
-  min-height: 36px;
-  padding: 6px 12px;
+  min-height: 44px;
+  padding: 10px 14px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);

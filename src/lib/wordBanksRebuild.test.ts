@@ -63,4 +63,42 @@ describe('word bank rebuild', () => {
     expect(WORD_BANKS.music).not.toContain('RIFT');
     expect(WORD_BANKS.geography).toContain('CHICHENITZA');
   });
+
+  it('does not reintroduce split phrases or odd filler after a rebuild', () => {
+    const before = readFileSync(bankPath, 'utf8');
+    try {
+      const result = spawnSync('node', ['scripts/build-word-banks.mjs'], {
+        cwd: root,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(0);
+      const after = parseBanks(readFileSync(bankPath, 'utf8'));
+      const all = Object.values(after).flat();
+      for (const bad of ['ROTTEN', 'TOMATOES', 'BOARDING', 'BAGGAGE', 'CLAUS', 'NEONFISH', 'BIGHT']) {
+        expect(all).not.toContain(bad);
+      }
+      expect(after.travel).not.toContain('PASS');
+      expect(after.holiday).not.toContain('TABLE');
+      expect(after.holiday).not.toContain('SETTING');
+      expect(after.movies).not.toContain('SPOILER');
+      expect(after.movies).not.toContain('ALERT');
+      expect(after.movies).toContain('ROTTENTOMATOES');
+      expect(after.travel).toContain('BOARDINGPASS');
+      expect(after.travel).toContain('BAGGAGECLAIM');
+      expect(after.holiday).toContain('SANTACLAUS');
+      expect(after.holiday).toContain('TABLESETTING');
+      expect(after.animals).toContain('NEONTETRA');
+      expect(after.geography).toContain('CHICHENITZA');
+      expect(after.geography).toContain('LIBERTYISLAND');
+      expect(after.geography).toContain('TROPICCAPRICORN');
+      expect(after.geography).toContain('SANTODOMINGO');
+      expect(after.geography).not.toContain('LIBERTYSTATUE');
+      expect(after.geography).not.toContain('DOMINICANREP');
+      expect(after.technology).toContain('VIRTUALREALITY');
+      expect(after.technology).not.toContain('AUGMENTED');
+      expect(Object.keys(after).sort()).toEqual(CATEGORIES.map((c) => c.id).sort());
+    } finally {
+      writeFileSync(bankPath, before);
+    }
+  });
 });
