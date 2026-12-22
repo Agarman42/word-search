@@ -18,6 +18,9 @@ const DEFAULT_STATS: Stats = {
   dailyStreak: 0,
   longestDailyStreak: 0,
   lastDailyDate: null,
+  streakFreezes: 1,
+  streakFreezeRestore: 0,
+  lastStreakFreezeDate: null,
   completedDailyDates: [],
   recentGames: [],
   favoriteWords: [],
@@ -34,6 +37,9 @@ function migrateStats(raw: Partial<Stats>): Stats {
     ...DEFAULT_STATS,
     ...raw,
     packReplayRound: raw.packReplayRound ?? {},
+    streakFreezes: raw.streakFreezes ?? 1,
+    streakFreezeRestore: raw.streakFreezeRestore ?? 0,
+    lastStreakFreezeDate: raw.lastStreakFreezeDate ?? null,
   };
 }
 

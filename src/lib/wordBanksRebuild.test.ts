@@ -96,6 +96,12 @@ describe('word bank rebuild', () => {
       expect(after.geography).not.toContain('DOMINICANREP');
       expect(after.technology).toContain('VIRTUALREALITY');
       expect(after.technology).not.toContain('AUGMENTED');
+      expect(after.travel).toContain('HANGGLIDING');
+      expect(after.travel).toContain('SKYDIVING');
+      expect(after.travel).not.toContain('HANGGLIDE');
+      expect(after.travel).not.toContain('SKYDIVE');
+      expect(after.technology).toContain('SCHEMA');
+      expect(after.technology).not.toContain('TABLE');
       expect(Object.keys(after).sort()).toEqual(CATEGORIES.map((c) => c.id).sort());
     } finally {
       writeFileSync(bankPath, before);

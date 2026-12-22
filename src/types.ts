@@ -126,6 +126,12 @@ export interface Stats {
   dailyStreak: number;
   longestDailyStreak: number;
   lastDailyDate: string | null;
+  /** 1 when a single missed day can still keep the streak. */
+  streakFreezes: number;
+  /** Consecutive daily finishes toward restoring a used freeze. */
+  streakFreezeRestore: number;
+  /** Date a freeze last saved the streak, if any. */
+  lastStreakFreezeDate: string | null;
   completedDailyDates: string[];
   recentGames: GameRecord[];
   favoriteWords: string[];
