@@ -20,7 +20,7 @@ export function initPwaUpdates(): void {
       notifyUpdate?.(reload);
     },
     onOfflineReady() {
-      /* App shell cached — silent is fine */
+      /* App shell cached, silent is fine */
     },
     onRegisteredSW(_url, registration) {
       if (!registration) return;

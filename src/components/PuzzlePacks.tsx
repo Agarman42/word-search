@@ -1,4 +1,5 @@
 import { getPublicPacks } from '../lib/packs';
+import { getPackPlayState } from '../lib/packPlay';
 import type { CategoryId, Stats } from '../types';
 import { ScreenHeader } from './ScreenHeader';
 
@@ -38,15 +39,14 @@ export function PuzzlePacks({ stats, onSelectPack, embedded }: PuzzlePacksProps)
   const content = (
     <div className="packs-list-vertical">
       {getPublicPacks().map((pack) => {
-        const progress = stats.packProgress[pack.id] ?? 0;
-        const pct = Math.round((progress / pack.puzzleCount) * 100);
-        const complete = progress >= pack.puzzleCount;
-        const nextLevel = complete ? 0 : Math.min(progress, pack.puzzleCount - 1);
+        const play = getPackPlayState(stats, pack.id);
+        if (!play) return null;
+        const { progress, puzzleCount, pct, nextLevel, status, statusLabel, ctaLabel } = play;
 
         return (
           <button
             key={pack.id}
-            className={`pack-cover-card pack-cover-vertical panel-card ${complete ? 'complete' : 'in-progress'}`}
+            className={`pack-cover-card pack-cover-vertical panel-card ${status === 'complete' ? 'complete' : status === 'in-progress' ? 'in-progress' : 'not-started'}`}
             style={{
               '--pack-color': pack.color,
               '--pack-cover': pack.coverGradient,
@@ -56,16 +56,17 @@ export function PuzzlePacks({ stats, onSelectPack, embedded }: PuzzlePacksProps)
             <div className="pack-cover-art pack-cover-art-side">
               <span className="pack-cover-emoji">{pack.icon}</span>
               <span className="pack-cover-pattern" aria-hidden="true" />
-              {complete && <span className="pack-crown" aria-hidden="true">👑</span>}
+              {status === 'complete' && <span className="pack-crown" aria-hidden="true">👑</span>}
             </div>
             <div className="pack-cover-body">
+              <span className={`pack-status-chip is-${status}`}>{statusLabel}</span>
               <span className="pack-cover-name">{pack.name}</span>
               <span className="pack-cover-desc">{pack.description}</span>
               <div className="pack-level-dots" aria-hidden="true">
                 {Array.from({ length: pack.puzzleCount }).map((_, i) => (
                   <span
                     key={i}
-                    className={`pack-level-dot ${i < progress ? 'done' : i === nextLevel && !complete ? 'next' : ''}`}
+                    className={`pack-level-dot ${i < progress ? 'done' : i === nextLevel && status !== 'complete' ? 'next' : ''}`}
                   />
                 ))}
               </div>
@@ -73,15 +74,9 @@ export function PuzzlePacks({ stats, onSelectPack, embedded }: PuzzlePacksProps)
                 <PackProgressArc pct={pct} color={pack.color} />
                 <div className="pack-cover-progress-copy">
                   <span className="pack-cover-progress">
-                    {progress}/{pack.puzzleCount}
+                    {progress}/{puzzleCount} levels
                   </span>
-                  <span className="pack-cover-cta">
-                    {complete
-                      ? 'Complete, replay'
-                      : pack.puzzleCount === 1
-                        ? 'Play this hunt'
-                        : `Play level ${nextLevel + 1}`}
-                  </span>
+                  <span className="pack-cover-cta">{ctaLabel}</span>
                 </div>
               </div>
             </div>

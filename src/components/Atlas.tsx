@@ -87,8 +87,8 @@ export function Atlas({ stats, onSelectCategory, embedded }: AtlasProps) {
                 '--node-color': cat.color,
               } as React.CSSProperties}
               onClick={() => onSelectCategory(cat.id)}
-              title={explored ? cat.name : `${cat.name} — uncharted`}
-              aria-label={explored ? cat.name : `${cat.name}, uncharted — tap to play`}
+              title={explored ? cat.name : `${cat.name}, uncharted`}
+              aria-label={explored ? cat.name : `${cat.name}, uncharted, tap to play`}
             >
               <span className="atlas-node-icon">
                 <CategoryIcon id={cat.id} size={explored ? 18 : 16} />

@@ -12,25 +12,25 @@ export const WORD_LENGTH_PRESETS: Record<WordLengthPreset, WordLengthConfig> = {
     min: 3,
     max: 5,
     label: 'Short',
-    desc: '3–5 letters, quick finds',
+    desc: '3-5 letters, quick finds',
   },
   mixed: {
     min: 4,
     max: 8,
     label: 'Mixed',
-    desc: '4–8 letters, balanced',
+    desc: '4-8 letters, balanced',
   },
   long: {
     min: 6,
     max: 10,
     label: 'Long',
-    desc: '6–10 letters, tougher hunts',
+    desc: '6-10 letters, tougher hunts',
   },
   epic: {
     min: 8,
     max: 15,
     label: 'Epic',
-    desc: '8–15 letters, maximum length',
+    desc: '8-15 letters, maximum length',
   },
 };
 

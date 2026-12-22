@@ -1,6 +1,7 @@
 import type { Cell, GameRecord } from '../types';
 import { APP_NAME } from './brand';
 import { formatTime } from './gameLogic';
+import { todayString } from './rng';
 
 export interface ShareFoundPath {
   word: string;
@@ -62,6 +63,8 @@ export async function renderShareImage(
       : snapshot?.categoryLabel ?? record.category;
     ctx.fillText(subtitle, w / 2, 164);
 
+    const isPastDaily = !!record.dailyDate && record.dailyDate !== todayString();
+
     ctx.fillStyle = 'rgba(255, 250, 243, 0.08)';
     roundRect(ctx, 90, 220, 540, 280, 28);
     ctx.fill();
@@ -74,7 +77,11 @@ export async function renderShareImage(
     ctx.fillText('The board stays hidden.', w / 2, 322);
     ctx.fillStyle = '#a78bfa';
     ctx.font = '500 18px system-ui, sans-serif';
-    ctx.fillText('Same puzzle for everyone today.', w / 2, 358);
+    ctx.fillText(
+      isPastDaily ? 'Same puzzle for everyone that day.' : 'Same puzzle for everyone today.',
+      w / 2,
+      358,
+    );
 
     const statsY = 560;
     const time = formatTime(record.timeMs);

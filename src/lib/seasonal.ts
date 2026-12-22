@@ -1,5 +1,5 @@
 import type { CategoryId } from '../types';
-import { getPack } from './packs';
+import { getPack, isPersonalPack } from './packs';
 
 export interface SeasonalEvent {
   id: string;
@@ -22,7 +22,7 @@ export const SEASONAL_EVENTS: SeasonalEvent[] = [
     id: 'new-year',
     name: 'Fresh Start',
     icon: '✨',
-    description: 'New year energy — explore science discoveries.',
+    description: 'New year energy, explore science discoveries.',
     color: '#a78bfa',
     months: [1],
     play: { type: 'category', category: 'science' },
@@ -32,7 +32,7 @@ export const SEASONAL_EVENTS: SeasonalEvent[] = [
     id: 'hearts',
     name: 'Heart Month',
     icon: '💕',
-    description: 'Sweet finds — play a music-themed puzzle.',
+    description: 'Sweet finds, play a music-themed puzzle.',
     color: '#fb7185',
     months: [2],
     play: { type: 'category', category: 'music' },
@@ -42,7 +42,7 @@ export const SEASONAL_EVENTS: SeasonalEvent[] = [
     id: 'spring',
     name: 'Spring Bloom',
     icon: '🌸',
-    description: 'Fresh nature hunts — play a spring-themed puzzle.',
+    description: 'Fresh nature hunts, play a spring-themed puzzle.',
     color: '#f472b6',
     months: [3, 4, 5],
     play: { type: 'category', category: 'nature' },
@@ -52,7 +52,7 @@ export const SEASONAL_EVENTS: SeasonalEvent[] = [
     id: 'summer',
     name: 'Summer Quest',
     icon: '☀️',
-    description: 'Dive into 10 ocean word hunts — your summer pack.',
+    description: 'Dive into 10 ocean word hunts, your summer pack.',
     color: '#fbbf24',
     months: [6, 7, 8],
     play: { type: 'pack', packId: 'ocean-creatures' },
@@ -62,7 +62,7 @@ export const SEASONAL_EVENTS: SeasonalEvent[] = [
     id: 'back-to-school',
     name: 'Back to School',
     icon: '📚',
-    description: 'September pages — dive into bookish word hunts.',
+    description: 'September pages, dive into bookish word hunts.',
     color: '#f59e0b',
     months: [9],
     play: { type: 'category', category: 'books' },
@@ -72,7 +72,7 @@ export const SEASONAL_EVENTS: SeasonalEvent[] = [
     id: 'halloween',
     name: 'Spooky Search',
     icon: '🎃',
-    description: '5 haunted word hunts — limited October pack.',
+    description: '5 haunted word hunts, limited October pack.',
     color: '#f97316',
     months: [10],
     play: { type: 'pack', packId: 'spooky-search' },
@@ -82,7 +82,7 @@ export const SEASONAL_EVENTS: SeasonalEvent[] = [
     id: 'gratitude',
     name: 'Harvest Hunt',
     icon: '🍂',
-    description: 'November thanks — food-themed word feasts.',
+    description: 'November thanks, food-themed word feasts.',
     color: '#ea580c',
     months: [11],
     play: { type: 'category', category: 'food' },
@@ -115,11 +115,11 @@ export function resolveSeasonalPlay(
   }
 
   const pack = getPack(season.play.packId);
-  if (!pack) return null;
+  if (!pack || isPersonalPack(pack.id)) return null;
 
   const progress = packProgress[pack.id] ?? 0;
   if (progress >= pack.puzzleCount) {
-    // Pack done — fall back to themed category free play
+    // Pack done, fall back to themed category free play
     return { type: 'category', category: pack.category };
   }
 

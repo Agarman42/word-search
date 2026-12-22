@@ -401,7 +401,7 @@ export function getPackLevelConfig(packId: string, level: number): PackLevelConf
   const isLong = packId === 'long-words';
   const wordPool = PACK_WORD_POOLS[packId];
 
-  // Levels 0–2 easy, 3–6 medium, 7–9 harder
+  // Levels 0-2 easy, 3-6 medium, 7-9 harder
   let gridSize = 10;
   let wordCount = 10;
   let minLen = 4;

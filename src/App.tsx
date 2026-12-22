@@ -3,7 +3,9 @@ import type { CategoryId, ChallengeParams, GameMode, PuzzleTab, Screen } from '.
 import { todayString } from './lib/rng';
 import { useAppState } from './hooks/useAppState';
 import { getDailyCategory } from './lib/daily';
+import { isPlayableDailyDate } from './lib/dailyArchive';
 import { getPack } from './lib/packs';
+import { canOpenPackOnPublicSurface, getPackPlayState, getPackReplayRound } from './lib/packPlay';
 import { getActiveSeason, resolveSeasonalPlay } from './lib/seasonal';
 import { getPostDailyGoal } from './lib/homeGoals';
 import { parseChallengeFromHash, clearChallengeHash } from './lib/challenge';
@@ -11,6 +13,7 @@ import { hasCompletedOnboarding } from './lib/onboarding';
 import { shouldShowDailyNudge } from './lib/dailyNudge';
 import { useInstallPrompt } from './hooks/useInstallPrompt';
 import { Home } from './components/Home';
+import { DailyArchive } from './components/DailyArchive';
 import { PuzzleHub } from './components/PuzzleHub';
 import { Game } from './components/Game';
 import { Settings } from './components/Settings';
@@ -38,6 +41,7 @@ const SCREEN_DEPTH: Partial<Record<Screen, number>> = {
   atlas: 1,
   weekly: 1,
   achievements: 1,
+  archive: 1,
   game: 2,
 };
 
@@ -53,14 +57,20 @@ export default function App() {
     onHintUsed,
     onGameComplete,
     onToggleFavorite,
+    onStartPackReplay,
   } = useAppState();
   const [screen, setScreen] = useState<Screen>('home');
   const [navDirection, setNavDirection] = useState<NavDirection>('forward');
   const [puzzleTab, setPuzzleTab] = useState<PuzzleTab>('categories');
   const [activeCategory, setActiveCategory] = useState<CategoryId | null>(null);
   const [isDaily, setIsDaily] = useState(false);
+  const [dailyDate, setDailyDate] = useState<string | null>(null);
   const [challenge, setChallenge] = useState<ChallengeParams | null>(null);
-  const [packSession, setPackSession] = useState<{ packId: string; level: number } | null>(null);
+  const [packSession, setPackSession] = useState<{
+    packId: string;
+    level: number;
+    replayRound: number;
+  } | null>(null);
   const [initialLayoutKey, setInitialLayoutKey] = useState(0);
   const [showOnboarding, setShowOnboarding] = useState(() => !hasCompletedOnboarding());
   const [showDailyNudge, setShowDailyNudge] = useState(false);
@@ -103,6 +113,7 @@ export default function App() {
       setActiveCategory(parsed.category);
       setChallenge(parsed);
       setIsDaily(false);
+      setDailyDate(null);
       setPackSession(null);
       setReturnScreen('home');
       setNavDirection('forward');
@@ -151,6 +162,7 @@ export default function App() {
   ) => {
     setActiveCategory(category);
     setIsDaily(daily);
+    setDailyDate(daily ? todayString() : null);
     setChallenge(challengeParams);
     setPackSession(null);
     setInitialLayoutKey(layoutKey);
@@ -158,10 +170,30 @@ export default function App() {
     navigateTo('game');
   };
 
+  const startDailyForDate = (date: string, from: Screen = 'archive') => {
+    if (!isPlayableDailyDate(date)) return;
+    setActiveCategory(getDailyCategory(date));
+    setIsDaily(true);
+    setDailyDate(date);
+    setChallenge(null);
+    setPackSession(null);
+    setInitialLayoutKey(0);
+    setReturnScreen(from);
+    navigateTo('game');
+  };
+
   const startPackGame = (packId: string, level: number, category: CategoryId) => {
+    if (!canOpenPackOnPublicSurface(packId)) return;
+    const play = getPackPlayState(state.stats, packId);
+    let replayRound = getPackReplayRound(state.stats, packId);
+    if (play?.status === 'complete' && level === 0) {
+      onStartPackReplay(packId);
+      replayRound += 1;
+    }
     setActiveCategory(category);
-    setPackSession({ packId, level });
+    setPackSession({ packId, level, replayRound: play?.status === 'complete' ? replayRound : 0 });
     setIsDaily(false);
+    setDailyDate(null);
     setChallenge(null);
     setInitialLayoutKey(0);
     setReturnScreen('puzzles');
@@ -179,12 +211,13 @@ export default function App() {
     const backTo = wasPack ? 'puzzles' : returnScreen;
     setActiveCategory(null);
     setIsDaily(false);
+    setDailyDate(null);
     setChallenge(null);
     setPackSession(null);
     if (wasPack || backTo === 'puzzles') {
       setPuzzleTab(wasPack ? 'packs' : puzzleTab);
       navigateTo('puzzles');
-    } else if (backTo === 'weekly' || backTo === 'achievements') {
+    } else if (backTo === 'weekly' || backTo === 'achievements' || backTo === 'archive') {
       navigateTo(backTo);
     } else {
       navigateTo('home');
@@ -195,6 +228,7 @@ export default function App() {
     if (unlockQueue[0]) dismissUnlock();
     setActiveCategory(null);
     setIsDaily(false);
+    setDailyDate(null);
     setChallenge(null);
     setPackSession(null);
     navigateTo('home');
@@ -207,7 +241,19 @@ export default function App() {
     if (packSession) {
       const pack = getPack(packSession.packId);
       if (pack && packSession.level + 1 < pack.puzzleCount) {
-        startPackGame(packSession.packId, packSession.level + 1, pack.category);
+        setActiveCategory(pack.category);
+        setPackSession({
+          packId: packSession.packId,
+          level: packSession.level + 1,
+          replayRound: packSession.replayRound,
+        });
+        setIsDaily(false);
+        setDailyDate(null);
+        setChallenge(null);
+        setInitialLayoutKey(0);
+        setReturnScreen('puzzles');
+        setPuzzleTab('packs');
+        navigateTo('game');
         return;
       }
       setActiveCategory(null);
@@ -220,6 +266,15 @@ export default function App() {
     }
 
     if (isDaily) {
+      if (returnScreen === 'archive') {
+        setActiveCategory(null);
+        setIsDaily(false);
+        setDailyDate(null);
+        setChallenge(null);
+        setPackSession(null);
+        navigateTo('archive');
+        return;
+      }
       handleMainMenu();
       return;
     }
@@ -233,7 +288,11 @@ export default function App() {
   };
 
   const handleDaily = () => {
-    startGame(getDailyCategory(todayString()), true, null, 0, 'home');
+    startDailyForDate(todayString(), 'home');
+  };
+
+  const handleArchive = () => {
+    navigateTo('archive');
   };
 
   const handleStartMode = (mode: GameMode) => {
@@ -321,6 +380,7 @@ export default function App() {
             onToggleLight={(v) => patchSettings({ lightBackground: v })}
             onPlay={() => goToPuzzles('categories')}
             onDaily={handleDaily}
+            onArchive={handleArchive}
             onContinue={(cat) => startGame(cat, false, null, Date.now() % 1_000_000 + 1, 'home')}
             onPacks={() => goToPuzzles('packs')}
             onWeekly={() => {
@@ -343,6 +403,13 @@ export default function App() {
             onSeasonalPlay={handleSeasonalPlay}
           />
         )}
+        {screen === 'archive' && (
+          <DailyArchive
+            stats={state.stats}
+            onBack={() => navigateTo('home')}
+            onPlayDate={(date) => startDailyForDate(date, date === todayString() ? 'home' : 'archive')}
+          />
+        )}
         {screen === 'puzzles' && (
           <PuzzleHub
             stats={state.stats}
@@ -356,14 +423,16 @@ export default function App() {
         )}
         {screen === 'game' && activeCategory && (
           <Game
-            key={`${activeCategory}-${packSession?.packId ?? ''}-${packSession?.level ?? ''}-${initialLayoutKey}-${isDaily}-${challenge?.seed ?? ''}`}
+            key={`${activeCategory}-${packSession?.packId ?? ''}-${packSession?.level ?? ''}-${packSession?.replayRound ?? 0}-${initialLayoutKey}-${isDaily}-${dailyDate ?? ''}-${challenge?.seed ?? ''}`}
             category={activeCategory}
             initialLayoutKey={initialLayoutKey}
             settings={state.settings}
             isDaily={isDaily}
+            dailyDate={dailyDate}
             challenge={challenge}
             packId={packSession?.packId}
             packLevel={packSession?.level}
+            packReplayRound={packSession?.replayRound ?? 0}
             onBack={() => {
               if (unlockQueue[0]) dismissUnlock();
               handleBack();

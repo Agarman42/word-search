@@ -2,6 +2,7 @@ import type { AppState, GameRecord, Settings, Stats } from '../types';
 import { DEFAULT_SETTINGS } from '../types';
 import { createDefaultAchievements } from './achievements';
 import { getWeekStart } from './daily';
+import { dailyDateFromRecord } from './dailyCompletion';
 import { updateCategoryMastery } from './mastery';
 
 const STORAGE_KEY = 'lexis-app-state-v2';
@@ -25,10 +26,15 @@ const DEFAULT_STATS: Stats = {
   weekWordsFound: 0,
   weekStartDate: getWeekStart(),
   packProgress: {},
+  packReplayRound: {},
 };
 
 function migrateStats(raw: Partial<Stats>): Stats {
-  return { ...DEFAULT_STATS, ...raw };
+  return {
+    ...DEFAULT_STATS,
+    ...raw,
+    packReplayRound: raw.packReplayRound ?? {},
+  };
 }
 
 function migrateSettings(raw: Partial<Settings> & { themeMode?: string }): Settings {
@@ -101,15 +107,10 @@ function rollWeek(stats: Stats): Stats {
 export function recordGameCompletion(stats: Stats, record: GameRecord): Stats {
   let s = rollWeek(stats);
 
-  // Don't re-count the same daily on the same local day
+  // Don't re-count a daily that is already marked done, including archive catch-up.
   if (record.isDaily) {
-    const day = new Date(record.completedAt);
-    const y = day.getFullYear();
-    const m = String(day.getMonth() + 1).padStart(2, '0');
-    const d = String(day.getDate()).padStart(2, '0');
-    const dateStr = `${y}-${m}-${d}`;
-    if (stats.completedDailyDates.includes(dateStr) && stats.lastDailyDate === dateStr) {
-      // Still allow streak helper to no-op; skip duplicate completion stats
+    const dateStr = dailyDateFromRecord(record.dailyDate, record.completedAt);
+    if (stats.completedDailyDates.includes(dateStr)) {
       return s;
     }
   }
@@ -162,6 +163,16 @@ export function recordGameCompletion(stats: Stats, record: GameRecord): Stats {
       s = {
         ...s,
         packProgress: { ...s.packProgress, [record.packId]: nextLevel },
+      };
+    }
+  }
+
+  if (record.isDaily) {
+    const dateStr = dailyDateFromRecord(record.dailyDate, record.completedAt);
+    if (!s.completedDailyDates.includes(dateStr)) {
+      s = {
+        ...s,
+        completedDailyDates: [...s.completedDailyDates, dateStr],
       };
     }
   }

@@ -3,7 +3,7 @@ import type { Cell } from '../types';
 /** Marker-stroke coverage as a fraction of one cell. */
 export const RIBBON_COVERAGE = 0.56;
 
-/** Stroke width in 0–100 SVG units so 8×8 is a marker and 15×15 is not a hairline. */
+/** Stroke width in 0-100 SVG units so 8×8 is a marker and 15×15 is not a hairline. */
 export function ribbonWidthPercent(gridSize: number, coverage = RIBBON_COVERAGE): number {
   if (gridSize <= 0) return 0;
   const tuned = coverage + Math.max(0, gridSize - 10) * 0.008;

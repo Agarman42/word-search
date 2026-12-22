@@ -13,7 +13,7 @@ describe('pickHomeAnnouncements', () => {
     ).toEqual([]);
   });
 
-  it('never stacks the daily nudge — Daily is already the home hero', () => {
+  it('never stacks the daily nudge, Daily is already the home hero', () => {
     expect(
       pickHomeAnnouncements({
         canInstall: false,

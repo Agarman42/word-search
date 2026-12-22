@@ -82,7 +82,7 @@ export function WordList({
       {expanded && (
         <div className="word-list-body">
           {zenMode && foundCount === 0 && (
-            <p className="zen-hint">Swipe the grid — words appear as you discover them.</p>
+            <p className="zen-hint">Swipe the grid, words appear as you discover them.</p>
           )}
           {zenMode && hiddenCount > 0 && (
             <p className="zen-remaining">{hiddenCount} still hidden</p>
