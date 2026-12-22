@@ -58,6 +58,16 @@ describe('streak freeze', () => {
     expect(next.streakFreezes).toBe(1);
   });
 
+  it('breaks the streak if a second day is missed before the freeze is restored', () => {
+    const afterFreeze = updateDailyStreak(base, '2026-12-22');
+    expect(afterFreeze.dailyStreak).toBe(5);
+    expect(afterFreeze.streakFreezes).toBe(0);
+    expect(getVisibleDailyStreak(afterFreeze, '2026-12-24')).toBe(0);
+    const broken = updateDailyStreak(afterFreeze, '2026-12-24');
+    expect(broken.dailyStreak).toBe(1);
+    expect(broken.streakFreezes).toBe(0);
+  });
+
   it('restores the freeze after 3 consecutive daily finishes', () => {
     const afterFreeze = updateDailyStreak(base, '2026-12-22');
     const day2 = updateDailyStreak(afterFreeze, '2026-12-23');
