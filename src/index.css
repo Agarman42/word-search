@@ -6606,7 +6606,7 @@ html.theme-dark .bottom-nav {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding-bottom: 12px;
+  padding-bottom: 16px;
   box-sizing: border-box;
 }
 
@@ -6614,7 +6614,8 @@ html.theme-dark .bottom-nav {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding-bottom: 20px;
+  padding-bottom: 24px;
+  scroll-padding-bottom: 24px;
 }
 
 html.theme-dark .puzzle-tabs {
@@ -6757,9 +6758,25 @@ html.theme-dark .option-btn.active {
     max-width: 1180px !important;
   }
 
+  .app[data-screen='home'] .app-main {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .app[data-screen='home'] .home-screen {
+    flex: 1;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
   .home-shell {
     max-width: 1080px;
-    padding-top: calc(var(--safe-top) + 24px);
+    width: 100%;
+    flex: 1;
+    min-height: calc(100dvh - var(--chrome-bottom) - 20px);
+    padding-top: calc(var(--safe-top) + 20px);
+    padding-bottom: 8px;
     display: grid;
     grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.72fr);
     grid-template-areas:
@@ -6770,7 +6787,8 @@ html.theme-dark .option-btn.active {
       "links rail"
       "stats rail";
     column-gap: 20px;
-    row-gap: 12px;
+    row-gap: 16px;
+    align-content: space-between;
     align-items: start;
   }
 
@@ -7254,7 +7272,7 @@ html.theme-dark .option-btn.active {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding-bottom: 28px;
+  padding-bottom: 36px;
 }
 
 .archive-top {
@@ -7265,7 +7283,7 @@ html.theme-dark .option-btn.active {
 
 .archive-top .screen-header {
   flex: 1;
-  padding: 0;
+  padding: 0 0 14px;
 }
 
 .archive-back {
@@ -7422,10 +7440,30 @@ html.theme-dark .pack-status-chip.is-complete {
   .home-archive-card,
   .home-packs-card {
     display: flex;
-    min-height: 124px;
+    min-height: 118px;
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
+  }
+
+  .puzzles-screen .screen-header {
+    margin-bottom: 12px;
+  }
+
+  .pack-cover-card.pack-cover-vertical {
+    min-height: 132px;
+  }
+
+  .pack-cover-body {
+    padding: 10px 12px;
+  }
+
+  .pack-level-dots {
+    margin: 6px 0 2px;
+  }
+
+  .pack-cover-footer {
+    margin-top: 6px;
   }
 
   .archive-list {
