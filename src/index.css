@@ -6776,7 +6776,7 @@ html.theme-dark .option-btn.active {
     max-width: 1080px;
     width: 100%;
     flex: 1;
-    min-height: calc(100dvh - var(--chrome-bottom) - 20px);
+    min-height: 0;
     padding-top: calc(var(--safe-top) + 20px);
     padding-bottom: 8px;
     display: grid;
@@ -6789,8 +6789,8 @@ html.theme-dark .option-btn.active {
       "links rail"
       "stats rail";
     column-gap: 20px;
-    row-gap: 16px;
-    align-content: space-between;
+    row-gap: 14px;
+    align-content: start;
     align-items: start;
   }
 
