@@ -1,5 +1,5 @@
 import type { Achievement, Stats } from '../types';
-import { PUZZLE_PACKS } from './packs';
+import { getPublicPacks } from './packs';
 
 export function getAchievementHint(achievement: Achievement, stats: Stats): string | null {
   if (achievement.unlockedAt) return null;
@@ -34,7 +34,7 @@ export function getAchievementHint(achievement: Achievement, stats: Stats): stri
     case 'blitz_10':
       return `Score 10+ words in Blitz (best: ${stats.blitzHighScore})`;
     case 'pack_complete': {
-      const closest = PUZZLE_PACKS.map((p) => ({
+      const closest = getPublicPacks().map((p) => ({
         name: p.name,
         left: Math.max(0, p.puzzleCount - (stats.packProgress[p.id] ?? 0)),
       })).sort((a, b) => a.left - b.left)[0];

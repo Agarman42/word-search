@@ -1,11 +1,15 @@
 import type { Stats } from '../types';
 import { hasCompletedOnboarding } from './onboarding';
-import { CURATED_PACK_IDS } from './curatedPacks';
-
 /** Versioned so a future wave can show again without reviving this one. */
-export const NEW_PACKS_WAVE_KEY = 'wordseek:new-packs:2026-08-family';
+export const NEW_PACKS_WAVE_KEY = 'wordseek:new-packs:2026-12-featured';
 
-export const FEATURED_NEW_PACK_IDS = CURATED_PACK_IDS;
+/** Public featured hunts a new player would actually want to open. */
+export const FEATURED_NEW_PACK_IDS = [
+  'ocean-creatures',
+  'myths-legends',
+  'passport-stamps',
+  'digital-frontier',
+] as const;
 
 export function isReturningVisitor(stats: Stats): boolean {
   if (stats.totalPuzzlesCompleted > 0) return true;

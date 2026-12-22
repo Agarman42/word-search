@@ -1,6 +1,6 @@
 import type { CategoryId, Stats } from '../types';
 import { getWeeklyRecap } from './daily';
-import { PUZZLE_PACKS } from './packs';
+import { getPublicPacks } from './packs';
 import { getCategory } from './wordLists';
 
 export interface PostDailyGoal {
@@ -15,7 +15,7 @@ export interface PostDailyGoal {
 /** Best next action after daily is done. */
 export function getPostDailyGoal(stats: Stats): PostDailyGoal {
   // Unfinished pack first
-  for (const pack of PUZZLE_PACKS) {
+  for (const pack of getPublicPacks()) {
     const progress = stats.packProgress[pack.id] ?? 0;
     if (progress < pack.puzzleCount) {
       return {

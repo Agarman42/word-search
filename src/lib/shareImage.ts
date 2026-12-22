@@ -1,7 +1,6 @@
 import type { Cell, GameRecord } from '../types';
 import { APP_NAME } from './brand';
 import { formatTime } from './gameLogic';
-import { ribbonWidthPercent } from './selectionStroke';
 
 export interface ShareFoundPath {
   word: string;
@@ -23,43 +22,7 @@ export function foundCellKeys(found: ShareFoundPath[]): Set<string> {
   return keys;
 }
 
-function strokeRibbon(
-  ctx: CanvasRenderingContext2D,
-  cells: Cell[],
-  ox: number,
-  oy: number,
-  cell: number,
-  color: string,
-  width: number,
-) {
-  if (cells.length === 0) return;
-  ctx.beginPath();
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
-  for (let i = 0; i < cells.length; i++) {
-    const x = ox + (cells[i].col + 0.5) * cell;
-    const y = oy + (cells[i].row + 0.5) * cell;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  if (cells.length === 1) {
-    ctx.arc(
-      ox + (cells[0].col + 0.5) * cell,
-      oy + (cells[0].row + 0.5) * cell,
-      width / 2,
-      0,
-      Math.PI * 2,
-    );
-    ctx.fillStyle = color;
-    ctx.fill();
-    return;
-  }
-  ctx.stroke();
-}
-
-/** Build a shareable PNG of this puzzle’s found paths. */
+/** Build a spoiler-free share PNG: result stats only, no solved board. */
 export async function renderShareImage(
   record: GameRecord,
   dailyNumber?: number,
@@ -74,10 +37,6 @@ export async function renderShareImage(
     canvas.height = h;
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
-
-    const paper = '#fffaf3';
-    const ink = '#1c1914';
-    const muted = '#6b6570';
 
     const bg = ctx.createLinearGradient(0, 0, w, h);
     bg.addColorStop(0, '#140f24');
@@ -94,61 +53,30 @@ export async function renderShareImage(
     ctx.fillStyle = '#f4f1ff';
     ctx.font = 'bold 34px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(APP_NAME, w / 2, 64);
+    ctx.fillText(APP_NAME, w / 2, 120);
 
     ctx.fillStyle = '#c4b5fd';
     ctx.font = '600 22px system-ui, sans-serif';
     const subtitle = dailyNumber
       ? `Daily #${dailyNumber}${snapshot?.categoryLabel ? ` · ${snapshot.categoryLabel}` : ''}`
       : snapshot?.categoryLabel ?? record.category;
-    ctx.fillText(subtitle, w / 2, 98);
+    ctx.fillText(subtitle, w / 2, 164);
 
-    const grid = snapshot?.grid;
-    const n = grid?.length ?? record.gridSize ?? 10;
-    const maxBoard = 500;
-    const cell = Math.floor(maxBoard / n);
-    const board = cell * n;
-    const ox = (w - board) / 2;
-    const oy = 124;
-
-    ctx.fillStyle = paper;
-    roundRect(ctx, ox - 14, oy - 14, board + 28, board + 28, 22);
+    ctx.fillStyle = 'rgba(255, 250, 243, 0.08)';
+    roundRect(ctx, 90, 220, 540, 280, 28);
     ctx.fill();
 
-    if (grid) {
-      ctx.strokeStyle = 'rgba(28, 25, 20, 0.1)';
-      ctx.lineWidth = 1;
-      for (let r = 0; r < n; r++) {
-        for (let c = 0; c < n; c++) {
-          ctx.strokeRect(ox + c * cell + 0.5, oy + r * cell + 0.5, cell - 1, cell - 1);
-        }
-      }
-    }
+    ctx.fillStyle = '#c4b5fd';
+    ctx.font = '600 22px system-ui, sans-serif';
+    ctx.fillText('Daily complete', w / 2, 280);
+    ctx.fillStyle = '#f4f1ff';
+    ctx.font = '600 20px system-ui, sans-serif';
+    ctx.fillText('The board stays hidden.', w / 2, 322);
+    ctx.fillStyle = '#a78bfa';
+    ctx.font = '500 18px system-ui, sans-serif';
+    ctx.fillText('Same puzzle for everyone today.', w / 2, 358);
 
-    const ribbonPx = (ribbonWidthPercent(n) / 100) * board;
-    if (snapshot?.found.length) {
-      for (const path of snapshot.found) {
-        strokeRibbon(ctx, path.cells, ox, oy, cell, path.color, ribbonPx);
-      }
-    }
-
-    if (grid) {
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const fontPx = Math.max(9, Math.floor(cell * 0.48));
-      ctx.font = `700 ${fontPx}px system-ui, sans-serif`;
-      const marked = foundCellKeys(snapshot?.found ?? []);
-      for (let r = 0; r < n; r++) {
-        for (let c = 0; c < n; c++) {
-          const letter = grid[r][c];
-          const onPath = marked.has(`${r},${c}`);
-          ctx.fillStyle = onPath ? ink : muted;
-          ctx.fillText(letter, ox + (c + 0.5) * cell, oy + (r + 0.5) * cell + 0.5);
-        }
-      }
-    }
-
-    const statsY = oy + board + 70;
+    const statsY = 560;
     const time = formatTime(record.timeMs);
     const flawless = record.wrongAttempts === 0;
     ctx.fillStyle = '#f4f1ff';

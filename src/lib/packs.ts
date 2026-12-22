@@ -56,7 +56,7 @@ export const PUZZLE_PACKS: PuzzlePack[] = [
     id: 'ocean-creatures',
     name: 'Ocean Creatures',
     icon: '🐋',
-    description: 'Dive deep — 10 aquatic word hunts',
+    description: 'Dive deep: 10 aquatic word hunts',
     category: 'animals',
     color: '#0891b2',
     coverGradient: 'linear-gradient(135deg, #0e7490 0%, #22d3ee 55%, #0891b2 100%)',
@@ -76,7 +76,7 @@ export const PUZZLE_PACKS: PuzzlePack[] = [
     id: 'champion-league',
     name: 'Champion League',
     icon: '🏆',
-    description: 'Sports words — 10 competitive rounds',
+    description: 'Sports words: 10 competitive rounds',
     category: 'sports',
     color: '#22c55e',
     coverGradient: 'linear-gradient(135deg, #15803d 0%, #4ade80 50%, #22c55e 100%)',
@@ -96,7 +96,7 @@ export const PUZZLE_PACKS: PuzzlePack[] = [
     id: 'wonders-of-earth',
     name: 'Wonders of Earth',
     icon: '🗺️',
-    description: 'Geography trek — 10 destinations',
+    description: 'Geography trek: 10 destinations',
     category: 'geography',
     color: '#3b82f6',
     coverGradient: 'linear-gradient(135deg, #1d4ed8 0%, #60a5fa 50%, #3b82f6 100%)',
@@ -106,7 +106,7 @@ export const PUZZLE_PACKS: PuzzlePack[] = [
     id: 'lab-coat',
     name: 'Lab Coat',
     icon: '🔬',
-    description: 'Science terms — 10 experiments in words',
+    description: 'Science terms: 10 experiments in words',
     category: 'science',
     color: '#06b6d4',
     coverGradient: 'linear-gradient(135deg, #0e7490 0%, #22d3ee 50%, #06b6d4 100%)',
@@ -136,7 +136,7 @@ export const PUZZLE_PACKS: PuzzlePack[] = [
     id: 'star-voyager',
     name: 'Star Voyager',
     icon: '🚀',
-    description: 'Space odyssey — 10 cosmic puzzles',
+    description: 'Space odyssey: 10 cosmic puzzles',
     category: 'space',
     color: '#4f46e5',
     coverGradient: 'linear-gradient(135deg, #312e81 0%, #818cf8 50%, #4f46e5 100%)',
@@ -156,7 +156,7 @@ export const PUZZLE_PACKS: PuzzlePack[] = [
     id: 'long-words',
     name: 'Long Words',
     icon: '📏',
-    description: '8–15 letter science words — 10 epic hunts',
+    description: '8–15 letter science words: 10 epic hunts',
     category: 'science',
     color: '#7c3aed',
     coverGradient: 'linear-gradient(135deg, #5b21b6 0%, #a78bfa 50%, #7c3aed 100%)',
@@ -230,6 +230,22 @@ export function getPackSeed(packId: string, level: number): string {
 
 export function getPackShuffleSeed(packId: string, level: number, variant: number): string {
   return `pack-${packId}-level-${level}-shuffle-${variant}`;
+}
+
+/** Personal lists stay in the repo for existing saves, but stay off public surfaces. */
+export const PERSONAL_PACK_IDS = [
+  'vacation-destinations',
+  'stadiums',
+  'pet-names',
+  'family-member-names',
+] as const;
+
+export function isPersonalPack(packId: string): boolean {
+  return (PERSONAL_PACK_IDS as readonly string[]).includes(packId);
+}
+
+export function getPublicPacks(): PuzzlePack[] {
+  return PUZZLE_PACKS.filter((pack) => !isPersonalPack(pack.id));
 }
 
 export function getPack(packId: string): PuzzlePack | undefined {

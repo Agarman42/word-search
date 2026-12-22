@@ -23,12 +23,12 @@ export function NewPacksPopup({ onSelectPack, onDismiss }: NewPacksPopupProps) {
       <div className="new-packs-card panel-card" onClick={(e) => e.stopPropagation()}>
         <header className="new-packs-header">
           <div className="new-packs-heading">
-            <p className="new-packs-eyebrow">Just added</p>
+            <p className="new-packs-eyebrow">Featured</p>
             <h2 id="new-packs-title" className="display-font">
-              Four new hunts
+              Four featured hunts
             </h2>
             <p className="new-packs-lede">
-              Vacation spots, stadiums, pets, and family — each hunt uses every name on the list.
+              Ocean, myths, travel, and tech. Pick a pack and start hunting.
             </p>
           </div>
           <button type="button" className="new-packs-close" onClick={onDismiss} aria-label="Close">

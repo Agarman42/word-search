@@ -230,7 +230,7 @@ export function Settings({
           <label className="toggle-row">
             <div className="setting-info">
               <span className="setting-label">Did-you-know facts</span>
-              <span className="setting-desc">{settings.showFacts ? 'On — under the board' : 'Off'}</span>
+              <span className="setting-desc">{settings.showFacts ? 'On, under the board' : 'Off'}</span>
             </div>
             <input
               type="checkbox"

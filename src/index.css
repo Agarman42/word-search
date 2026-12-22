@@ -189,6 +189,8 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
   max-width: 520px;
   margin: 0 auto;
   position: relative;
@@ -198,6 +200,7 @@ body {
 
 .app-main {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding-bottom: calc(
     var(--nav-height) + var(--dock-offset) + var(--version-height) +
@@ -6972,5 +6975,130 @@ html.theme-dark .option-btn.active {
     flex: 0 0 48px;
     min-height: 48px;
     padding-top: 0;
+  }
+}
+
+/* ── v2.6.4 chrome and content hygiene ── */
+
+.version-footer {
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  white-space: nowrap;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.version-footer span {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.app-main {
+  padding-bottom: calc(
+    var(--nav-height) + var(--dock-offset) + var(--version-height) +
+    var(--safe-bottom) + 36px
+  );
+}
+
+.app[data-screen='home'] .app-main {
+  padding-bottom: calc(
+    var(--nav-height) + var(--dock-offset) + var(--version-height) +
+    var(--safe-bottom) + 20px
+  );
+}
+
+.home-mode-chip,
+.home-content-balanced .home-mode-chip {
+  min-height: 44px;
+  padding: 10px 14px;
+}
+
+.theme-toggle,
+.theme-toggle.compact,
+.game-header-actions .theme-toggle.compact {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 12px;
+}
+
+.category-shuffle-btn,
+.puzzle-tab,
+.stats-hub-tab,
+.option-btn,
+.share-close,
+.btn-hint {
+  min-height: 44px;
+}
+
+.share-close {
+  min-width: 44px;
+  padding: 10px 12px;
+}
+
+.game-complete-overlay,
+.share-card-overlay {
+  padding: calc(12px + var(--safe-top)) 12px calc(16px + var(--version-height) + var(--safe-bottom));
+  overflow-y: auto;
+  align-items: center;
+}
+
+.game-complete-card,
+.share-card-visual {
+  max-width: 360px;
+  width: 100%;
+  max-height: calc(100dvh - 28px - var(--version-height) - var(--safe-top) - var(--safe-bottom));
+  overflow-y: auto;
+}
+
+.share-card-visual {
+  padding: 16px;
+}
+
+.share-visual-spoiler-note {
+  margin: 0 0 12px;
+  text-align: center;
+  font-size: 0.78rem;
+  opacity: 0.82;
+}
+
+.share-preview {
+  max-height: 5.6em;
+  overflow: auto;
+}
+
+@media (max-width: 420px) {
+  .version-brand,
+  .version-build,
+  .version-sep {
+    display: none;
+  }
+}
+
+@media (max-height: 720px) {
+  .complete-hero {
+    padding: 16px 18px 8px;
+  }
+
+  .complete-check-ring {
+    width: 52px;
+    height: 52px;
+    margin-bottom: 8px;
+  }
+
+  .complete-hero-stat {
+    padding: 4px 18px 10px;
+  }
+
+  .complete-hero-value {
+    font-size: 2.2rem;
+  }
+
+  .complete-flawless-chip,
+  .complete-achievement-banner {
+    margin-bottom: 10px;
+  }
+
+  .complete-actions {
+    padding-bottom: 14px;
   }
 }

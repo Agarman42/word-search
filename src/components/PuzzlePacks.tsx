@@ -1,4 +1,4 @@
-import { PUZZLE_PACKS } from '../lib/packs';
+import { getPublicPacks } from '../lib/packs';
 import type { CategoryId, Stats } from '../types';
 import { ScreenHeader } from './ScreenHeader';
 
@@ -37,7 +37,7 @@ function PackProgressArc({ pct, color }: { pct: number; color: string }) {
 export function PuzzlePacks({ stats, onSelectPack, embedded }: PuzzlePacksProps) {
   const content = (
     <div className="packs-list-vertical">
-      {PUZZLE_PACKS.map((pack) => {
+      {getPublicPacks().map((pack) => {
         const progress = stats.packProgress[pack.id] ?? 0;
         const pct = Math.round((progress / pack.puzzleCount) * 100);
         const complete = progress >= pack.puzzleCount;
@@ -77,7 +77,7 @@ export function PuzzlePacks({ stats, onSelectPack, embedded }: PuzzlePacksProps)
                   </span>
                   <span className="pack-cover-cta">
                     {complete
-                      ? 'Complete — replay'
+                      ? 'Complete, replay'
                       : pack.puzzleCount === 1
                         ? 'Play this hunt'
                         : `Play level ${nextLevel + 1}`}
