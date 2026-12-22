@@ -29,7 +29,7 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'WordSeek — Word Search',
+        name: 'WordSeek: Word Search',
         short_name: 'WordSeek',
         description: 'A premium word search puzzle experience',
         theme_color: '#08080d',

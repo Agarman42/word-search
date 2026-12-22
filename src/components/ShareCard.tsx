@@ -9,11 +9,9 @@ import {
   shareOrCopy,
 } from '../lib/share';
 import {
-  foundCellKeys,
   renderShareImage,
   type ShareBoardSnapshot,
 } from '../lib/shareImage';
-import { polylinePoints, ribbonWidthPercent } from '../lib/selectionStroke';
 import { getCategory } from '../lib/wordLists';
 import { IconSpark, IconStreak } from './Icons';
 
@@ -31,53 +29,6 @@ interface ShareCardProps {
   onClose: () => void;
 }
 
-function ShareBoardPreview({ snapshot }: { snapshot: ShareBoardSnapshot }) {
-  const n = snapshot.grid.length;
-  const width = ribbonWidthPercent(n);
-  const marked = foundCellKeys(snapshot.found);
-  return (
-    <div className="share-board-preview" style={{ '--n': n } as React.CSSProperties}>
-      <svg className="share-board-ribbons" viewBox="0 0 100 100" preserveAspectRatio="none">
-        {snapshot.found.map((path) =>
-          path.cells.length < 2 ? (
-            <circle
-              key={path.word}
-              cx={((path.cells[0].col + 0.5) / n) * 100}
-              cy={((path.cells[0].row + 0.5) / n) * 100}
-              r={width / 2}
-              fill={path.color}
-              opacity="0.9"
-            />
-          ) : (
-            <polyline
-              key={path.word}
-              points={polylinePoints(path.cells, n)}
-              fill="none"
-              stroke={path.color}
-              strokeWidth={width}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity="0.88"
-            />
-          ),
-        )}
-      </svg>
-      <div className="share-board-letters" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}>
-        {snapshot.grid.map((row, r) =>
-          row.map((letter, c) => (
-            <span
-              key={`${r}-${c}`}
-              className={`share-board-letter ${marked.has(`${r},${c}`) ? 'on-path' : ''}`}
-            >
-              {letter}
-            </span>
-          )),
-        )}
-      </div>
-    </div>
-  );
-}
-
 export function ShareCard({
   record,
   dailyNumber,
@@ -91,6 +42,7 @@ export function ShareCard({
   const shareText = generateShareText(record, dailyNumber);
   const challengeUrl = generateChallengeUrl(seed, record.category, challengeExtras);
   const flawless = record.wrongAttempts === 0;
+  const categoryLabel = snapshot?.categoryLabel ?? getCategory(record.category).name;
 
   const flash = (msg: string) => {
     setStatus(msg);
@@ -120,7 +72,6 @@ export function ShareCard({
         /* fall through */
       }
     }
-    // Fallback: download
     if (blob) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -153,12 +104,10 @@ export function ShareCard({
             <span className="share-visual-brand">{APP_NAME}</span>
             <span className="share-visual-daily">
               {dailyNumber ? `Daily #${dailyNumber}` : ''}
-              {snapshot?.categoryLabel
-                ? `${dailyNumber ? ' · ' : ''}${snapshot.categoryLabel}`
-                : ` · ${getCategory(record.category).name}`}
+              {`${dailyNumber ? ' · ' : ''}${categoryLabel}`}
             </span>
           </header>
-          {snapshot ? <ShareBoardPreview snapshot={snapshot} /> : null}
+          <p className="share-visual-spoiler-note">Board hidden so the puzzle stays fair.</p>
           <div className="share-visual-stats">
             <div className="share-visual-stat">
               <span className="share-visual-val">{formatTime(record.timeMs)}</span>

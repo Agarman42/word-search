@@ -75,7 +75,7 @@ export function StatsPanel({ stats, embedded }: StatsPanelProps) {
           </div>
           <div className="record-row">
             <span>Longest Streak</span>
-            <span>{stats.longestDailyStreak} days</span>
+            <span>{stats.longestDailyStreak} {stats.longestDailyStreak === 1 ? 'day' : 'days'}</span>
           </div>
           <div className="record-row">
             <span>Daily Challenges</span>

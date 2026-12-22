@@ -31,6 +31,9 @@
   --nav-height: 64px;
   --dock-offset: 16px;
   --version-height: 26px;
+  --chrome-bottom: calc(
+    var(--nav-height) + var(--dock-offset) + var(--version-height) + var(--safe-bottom)
+  );
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
@@ -189,6 +192,8 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
   max-width: 520px;
   margin: 0 auto;
   position: relative;
@@ -196,13 +201,15 @@ body {
   color: var(--text);
 }
 
+.app:not([data-screen='game']) {
+  padding-bottom: calc(var(--chrome-bottom) + 12px);
+}
+
 .app-main {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding-bottom: calc(
-    var(--nav-height) + var(--dock-offset) + var(--version-height) +
-    var(--safe-bottom) + 28px
-  );
+  padding-bottom: 16px;
   position: relative;
   z-index: 1;
 }
@@ -3426,10 +3433,7 @@ html.theme-dark .recent-game-row {
 .app[data-screen='home'] .app-main {
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-bottom: calc(
-    var(--nav-height) + var(--dock-offset) + var(--version-height) +
-    var(--safe-bottom) + 10px
-  );
+  padding-bottom: 12px;
 }
 
 .home-bg {
@@ -6581,10 +6585,36 @@ html.theme-dark .bottom-nav {
 }
 
 .puzzle-tabs-sticky {
-  position: sticky;
-  top: 0;
+  position: relative;
+  top: auto;
   z-index: 4;
   margin-bottom: var(--space-3);
+  flex-shrink: 0;
+}
+
+.app[data-screen='puzzles'] .app-main {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.puzzles-screen {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 12px;
+  box-sizing: border-box;
+}
+
+.puzzle-tab-panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 8px;
 }
 
 html.theme-dark .puzzle-tabs {
@@ -6972,5 +7002,128 @@ html.theme-dark .option-btn.active {
     flex: 0 0 48px;
     min-height: 48px;
     padding-top: 0;
+  }
+}
+
+/* ── v2.6.4 chrome and content hygiene ── */
+
+.version-footer {
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  white-space: nowrap;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.version-footer span {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.app-main {
+  padding-bottom: 16px;
+}
+
+.app[data-screen='home'] .app-main {
+  padding-bottom: 12px;
+}
+
+.app[data-screen='puzzles'] .app-main {
+  padding-bottom: 0;
+}
+
+.home-mode-chip,
+.home-content-balanced .home-mode-chip {
+  min-height: 44px;
+  padding: 10px 14px;
+}
+
+.theme-toggle,
+.theme-toggle.compact,
+.game-header-actions .theme-toggle.compact {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 12px;
+}
+
+.category-shuffle-btn,
+.puzzle-tab,
+.stats-hub-tab,
+.option-btn,
+.share-close,
+.btn-hint {
+  min-height: 44px;
+}
+
+.share-close {
+  min-width: 44px;
+  padding: 10px 12px;
+}
+
+.game-complete-overlay,
+.share-card-overlay {
+  padding: calc(12px + var(--safe-top)) 12px calc(16px + var(--version-height) + var(--safe-bottom));
+  overflow-y: auto;
+  align-items: center;
+}
+
+.game-complete-card,
+.share-card-visual {
+  max-width: 360px;
+  width: 100%;
+  max-height: calc(100dvh - 28px - var(--version-height) - var(--safe-top) - var(--safe-bottom));
+  overflow-y: auto;
+}
+
+.share-card-visual {
+  padding: 16px;
+}
+
+.share-visual-spoiler-note {
+  margin: 0 0 12px;
+  text-align: center;
+  font-size: 0.78rem;
+  opacity: 0.82;
+}
+
+.share-preview {
+  max-height: 5.6em;
+  overflow: auto;
+}
+
+@media (max-width: 420px) {
+  .version-brand,
+  .version-build,
+  .version-sep {
+    display: none;
+  }
+}
+
+@media (max-height: 720px) {
+  .complete-hero {
+    padding: 16px 18px 8px;
+  }
+
+  .complete-check-ring {
+    width: 52px;
+    height: 52px;
+    margin-bottom: 8px;
+  }
+
+  .complete-hero-stat {
+    padding: 4px 18px 10px;
+  }
+
+  .complete-hero-value {
+    font-size: 2.2rem;
+  }
+
+  .complete-flawless-chip,
+  .complete-achievement-banner {
+    margin-bottom: 10px;
+  }
+
+  .complete-actions {
+    padding-bottom: 14px;
   }
 }

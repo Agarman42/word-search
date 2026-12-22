@@ -123,7 +123,7 @@ export function GameComplete({
         {isPerfect && (
           <div className="complete-flawless-chip">
             <IconDiamond size={14} />
-            Flawless run — zero misses
+            Flawless run, zero misses
           </div>
         )}
 

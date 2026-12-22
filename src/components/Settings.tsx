@@ -3,7 +3,6 @@ import type { GameMode, Settings as SettingsType, SoundPack } from '../types';
 import { DIFFICULTY_PRESETS, applyDifficultyPreset } from '../lib/difficulty';
 import { WORD_LENGTH_PRESETS } from '../lib/wordLength';
 import type { WordLengthPreset } from '../types';
-import { getVersionLabel } from '../lib/version';
 import type { InstallMode } from '../lib/install';
 import { playSoundPackPreview } from '../lib/feedback';
 import { ScreenHeader } from './ScreenHeader';
@@ -230,7 +229,7 @@ export function Settings({
           <label className="toggle-row">
             <div className="setting-info">
               <span className="setting-label">Did-you-know facts</span>
-              <span className="setting-desc">{settings.showFacts ? 'On — under the board' : 'Off'}</span>
+              <span className="setting-desc">{settings.showFacts ? 'On, under the board' : 'Off'}</span>
             </div>
             <input
               type="checkbox"
@@ -328,7 +327,6 @@ export function Settings({
           <p className="about-text">
             Progress stays on this device. Daily puzzles are the same for everyone.
           </p>
-          <p className="about-version">{getVersionLabel()}</p>
         </section>
       </div>
 

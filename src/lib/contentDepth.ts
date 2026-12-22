@@ -1,6 +1,6 @@
 import { WORD_BANKS } from './wordBanks';
 import { CATEGORIES } from './wordLists';
-import { PUZZLE_PACKS } from './packs';
+import { getPublicPacks } from './packs';
 
 export interface ContentDepth {
   categoryCount: number;
@@ -35,8 +35,9 @@ export function getContentDepth(): ContentDepth {
 
   const categoryCount = CATEGORIES.length;
   const uniqueWords = countUniqueWords();
-  const packCount = PUZZLE_PACKS.length;
-  const packLevels = PUZZLE_PACKS.reduce((sum, p) => sum + p.puzzleCount, 0);
+  const publicPacks = getPublicPacks();
+  const packCount = publicPacks.length;
+  const packLevels = publicPacks.reduce((sum, p) => sum + p.puzzleCount, 0);
 
   cached = {
     categoryCount,

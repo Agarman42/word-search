@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Stats } from '../types';
 import {
+  FEATURED_NEW_PACK_IDS,
   NEW_PACKS_WAVE_KEY,
   dismissNewPacksWave,
   isReturningVisitor,
   shouldShowNewPacksPopup,
 } from './newPacksWave';
+import { isPersonalPack } from './packs';
 
 const emptyStats: Stats = {
   totalPuzzlesCompleted: 0,
@@ -66,5 +68,9 @@ describe('newPacksWave', () => {
     store['lexis-onboarding-v3'] = 'done';
     expect(isReturningVisitor(emptyStats)).toBe(true);
     expect(shouldShowNewPacksPopup(emptyStats)).toBe(true);
+  });
+
+  it('does not feature personal family or pet lists', () => {
+    expect(FEATURED_NEW_PACK_IDS.some((id) => isPersonalPack(id))).toBe(false);
   });
 });
