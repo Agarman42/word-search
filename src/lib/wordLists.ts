@@ -5,7 +5,7 @@ export const CATEGORIES: Category[] = [
   { id: 'animals', name: 'Animals', icon: '🦁', description: 'Creatures great and small', color: '#f59e0b', atlasX: 22, atlasY: 35 },
   { id: 'food', name: 'Food', icon: '🍕', description: 'Delicious bites from around the world', color: '#ef4444', atlasX: 50, atlasY: 20 },
   { id: 'sports', name: 'Sports', icon: '⚽', description: 'Athletic action and competition', color: '#22c55e', atlasX: 78, atlasY: 40 },
-  { id: 'movies', name: 'Movies', icon: '🎬', description: 'Silver screen classics and hits', color: '#a855f7', atlasX: 30, atlasY: 68 },
+  { id: 'movies', name: 'Movies', icon: '🎬', description: 'Genres, premieres, and film craft', color: '#a855f7', atlasX: 30, atlasY: 68 },
   { id: 'geography', name: 'Geography', icon: '🌍', description: 'Places, landmarks, and wonders', color: '#3b82f6', atlasX: 68, atlasY: 65 },
   { id: 'kids', name: 'Kids', icon: '🎈', description: 'Fun words for young explorers', color: '#ec4899', atlasX: 15, atlasY: 55 },
   { id: 'holiday', name: 'Holiday', icon: '🎄', description: 'Festive cheer all year round', color: '#14b8a6', atlasX: 55, atlasY: 48 },
