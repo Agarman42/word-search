@@ -59,5 +59,8 @@ describe('word bank rebuild', () => {
     expect(WORD_BANKS.history).toContain('BILLOFRIGHTS');
     expect(WORD_BANKS.science).toContain('AUTOCLAVE');
     expect(WORD_BANKS.space).toContain('MARTIAN');
+    expect(WORD_BANKS.music).toContain('RIFF');
+    expect(WORD_BANKS.music).not.toContain('RIFT');
+    expect(WORD_BANKS.geography).toContain('CHICHENITZA');
   });
 });

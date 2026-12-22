@@ -31,6 +31,9 @@
   --nav-height: 64px;
   --dock-offset: 16px;
   --version-height: 26px;
+  --chrome-bottom: calc(
+    var(--nav-height) + var(--dock-offset) + var(--version-height) + var(--safe-bottom)
+  );
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
@@ -198,14 +201,15 @@ body {
   color: var(--text);
 }
 
+.app:not([data-screen='game']) {
+  padding-bottom: calc(var(--chrome-bottom) + 12px);
+}
+
 .app-main {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding-bottom: calc(
-    var(--nav-height) + var(--dock-offset) + var(--version-height) +
-    var(--safe-bottom) + 28px
-  );
+  padding-bottom: 16px;
   position: relative;
   z-index: 1;
 }
@@ -3429,10 +3433,7 @@ html.theme-dark .recent-game-row {
 .app[data-screen='home'] .app-main {
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-bottom: calc(
-    var(--nav-height) + var(--dock-offset) + var(--version-height) +
-    var(--safe-bottom) + 10px
-  );
+  padding-bottom: 12px;
 }
 
 .home-bg {
@@ -6584,10 +6585,36 @@ html.theme-dark .bottom-nav {
 }
 
 .puzzle-tabs-sticky {
-  position: sticky;
-  top: 0;
+  position: relative;
+  top: auto;
   z-index: 4;
   margin-bottom: var(--space-3);
+  flex-shrink: 0;
+}
+
+.app[data-screen='puzzles'] .app-main {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.puzzles-screen {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 12px;
+  box-sizing: border-box;
+}
+
+.puzzle-tab-panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 8px;
 }
 
 html.theme-dark .puzzle-tabs {
@@ -6994,17 +7021,15 @@ html.theme-dark .option-btn.active {
 }
 
 .app-main {
-  padding-bottom: calc(
-    var(--nav-height) + var(--dock-offset) + var(--version-height) +
-    var(--safe-bottom) + 36px
-  );
+  padding-bottom: 16px;
 }
 
 .app[data-screen='home'] .app-main {
-  padding-bottom: calc(
-    var(--nav-height) + var(--dock-offset) + var(--version-height) +
-    var(--safe-bottom) + 20px
-  );
+  padding-bottom: 12px;
+}
+
+.app[data-screen='puzzles'] .app-main {
+  padding-bottom: 0;
 }
 
 .home-mode-chip,

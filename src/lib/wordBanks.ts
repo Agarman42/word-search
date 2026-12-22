@@ -358,7 +358,7 @@ export const WORD_BANKS: Record<CategoryId, string[]> = {
     'BEAT', 'TEMPO', 'PITCH', 'TONE', 'KEY', 'MODE',
     'MAJOR', 'MINOR', 'SHARP', 'FLAT', 'NATURAL', 'REST',
     'STAFF', 'CLEF', 'BAR', 'MEASURE', 'SONG', 'TUNE',
-    'LYRIC', 'VERSE', 'CHORUS', 'BRIDGE', 'HOOK', 'RIFT',
+    'LYRIC', 'VERSE', 'CHORUS', 'BRIDGE', 'HOOK', 'RIFF',
     'SOLO', 'DUET', 'TRIO', 'QUARTET', 'QUINTET', 'SEXTET',
     'SEPTET', 'OCTET', 'ENSEMBLE', 'ORCHESTRA', 'SYMPHONY', 'CONCERTO',
     'SONATA', 'OPERA', 'BALLET', 'OVERTURE', 'PRELUDE', 'INTERLUDE',
