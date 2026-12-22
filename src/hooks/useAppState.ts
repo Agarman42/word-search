@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Achievement, AppState, GameRecord, Settings } from '../types';
 import { checkAchievements, updateDailyStreak } from '../lib/achievements';
+import { isTodayDaily } from '../lib/dailyCompletion';
+import { bumpPackReplayRound } from '../lib/packPlay';
 import {
   loadAppState,
   recordGameCompletion,
@@ -55,7 +57,7 @@ export function useAppState() {
         s.achievements.filter((a) => a.unlockedAt).map((a) => a.id),
       );
       let stats = recordGameCompletion(s.stats, record);
-      if (record.isDaily) {
+      if (record.isDaily && isTodayDaily(record.dailyDate)) {
         stats = updateDailyStreak(stats);
       }
       const achievements = checkAchievements(s.achievements, stats, record);
@@ -77,6 +79,10 @@ export function useAppState() {
     setState((s) => ({ ...s, stats: toggleFavoriteWord(s.stats, word) }));
   }, []);
 
+  const onStartPackReplay = useCallback((packId: string) => {
+    setState((s) => ({ ...s, stats: bumpPackReplayRound(s.stats, packId) }));
+  }, []);
+
   return {
     state,
     unlockQueue,
@@ -88,5 +94,6 @@ export function useAppState() {
     onHintUsed,
     onGameComplete,
     onToggleFavorite,
+    onStartPackReplay,
   };
 }

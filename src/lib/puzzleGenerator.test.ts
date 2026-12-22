@@ -45,7 +45,7 @@ describe('generatePuzzle', () => {
   });
 
   it('mixes horizontal, vertical, and diagonal directions', () => {
-    // Sample several seeds — none should be 90% one axis
+    // Sample several seeds, none should be 90% one axis
     const seeds = ['mix-1', 'mix-2', 'mix-3', 'mix-4', 'mix-5', 'daily-mix', 'pack-mix'];
     for (const seed of seeds) {
       const p = generatePuzzle('animals', 10, 12, seed, {

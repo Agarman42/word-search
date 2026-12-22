@@ -68,7 +68,7 @@ export function WeeklyRecap({ stats, embedded, onPlayCategory }: WeeklyRecapProp
         </div>
         <div className="weekly-stat glass-panel">
           <span className="weekly-stat-val">
-            {recap.topCategory ? getCategory(recap.topCategory).icon : '—'}
+            {recap.topCategory ? getCategory(recap.topCategory).icon : '-'}
           </span>
           <span className="weekly-stat-lbl">Top category</span>
         </div>

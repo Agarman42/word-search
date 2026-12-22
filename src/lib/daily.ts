@@ -42,22 +42,22 @@ const COMMENTARY: Record<CategoryId, string[]> = {
   holiday: [
     'Festive cheer sparkles in every corner.',
     "Celebrate with today's hidden treasures.",
-    "Season's greetings — now go find them.",
+    "Season's greetings, now go find them.",
   ],
   science: [
-    "Hypothesize, then hunt — today's lab is the grid.",
+    "Hypothesize, then hunt. Today's lab is the grid.",
     'Microscopes not required; curiosity is.',
     'Elements of surprise in every line.',
   ],
   music: [
     'Find the rhythm hidden in the letters.',
-    'From sonatas to solos — words await.',
+    'From sonatas to solos, words await.',
     "Today's puzzle hits all the right notes.",
   ],
   nature: [
     'Wander wild paths through the letter maze.',
     'Weather, woodlands, and wonder today.',
-    "Nature's vocabulary is vast — start here.",
+    "Nature's vocabulary is vast, start here.",
   ],
   space: [
     'Launch into a cosmic word expedition.',
@@ -65,28 +65,28 @@ const COMMENTARY: Record<CategoryId, string[]> = {
     'Orbital thinking helps on this grid.',
   ],
   books: [
-    'Turn the page — every line tells a story.',
+    'Turn the page, every line tells a story.',
     'Plot twists hide in plain sight today.',
     'A literary hunt across the board.',
   ],
   mythology: [
     'Gods and legends hide among the letters.',
     'Ancient tales await a modern seeker.',
-    'Myths never die — find them in the grid.',
+    'Myths never die, find them in the grid.',
   ],
   history: [
-    'The past is written — can you still find it?',
+    'The past is written. Can you still find it?',
     'Empires rise and fall across the board.',
     'History rewards the careful eye.',
   ],
   travel: [
-    'Pack light — destinations hide in every line.',
+    'Pack light, destinations hide in every line.',
     'Wander the grid without a passport.',
     'Adventure starts with a single swipe.',
   ],
   technology: [
     'Bits and bytes woven into the maze.',
-    'Debug the grid — words are the code.',
+    'Debug the grid, words are the code.',
     'Future-facing finds for digital explorers.',
   ],
 };

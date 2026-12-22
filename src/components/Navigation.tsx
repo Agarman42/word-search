@@ -18,6 +18,7 @@ const PUZZLE_SCREENS: Screen[] = ['puzzles', 'categories', 'packs', 'atlas', 'we
 
 function resolveNavScreen(screen: Screen): Screen {
   if (screen === 'home' || screen === 'stats' || screen === 'settings') return screen;
+  if (screen === 'archive') return 'home';
   if (PUZZLE_SCREENS.includes(screen)) return 'puzzles';
   return 'home';
 }

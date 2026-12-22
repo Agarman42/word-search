@@ -355,7 +355,7 @@ html.theme-dark .panel-card {
   font-weight: 400;
 }
 
-/* Quiet library depth cue — secondary to tagline, not a CTA */
+/* Quiet library depth cue, secondary to tagline, not a CTA */
 .hero-depth {
   margin: 8px 0 0;
   padding: 0 8px;
@@ -2173,7 +2173,7 @@ html.theme-dark .seasonal-desc { color: var(--text-muted); }
 .cat-fx-food { background: radial-gradient(circle, #ef4444, transparent 70%); }
 .cat-fx-sports { background: radial-gradient(circle, #22c55e, transparent 70%); }
 
-/* Reveal animation — builds in swipe order with final found color */
+/* Reveal animation, builds in swipe order with final found color */
 .grid-cell.revealing {
   animation: letterRevealPop 0.14s var(--ease-spring);
   z-index: 5;
@@ -3277,7 +3277,7 @@ html.theme-dark .recent-game-row {
   margin-bottom: 2px;
 }
 
-/* Air out the Daily / Continue / Streak cluster — was the crunch zone */
+/* Air out the Daily / Continue / Streak cluster, was the crunch zone */
 .home-content-balanced .home-hero-cta {
   margin-top: 12px;
   gap: 12px;
@@ -3401,7 +3401,7 @@ html.theme-dark .recent-game-row {
   }
 }
 
-/* Tall phones / tablets — more air between sections */
+/* Tall phones / tablets, more air between sections */
 @media (min-height: 820px) {
   .home-stack-top {
     gap: 13px;
@@ -3821,7 +3821,7 @@ html.theme-dark .recent-game-row {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Sit in the reserved slot under the board — never overlay letters, never resize the grid.
+/* Sit in the reserved slot under the board, never overlay letters, never resize the grid.
    Must reset `bottom` from `.toast-dock`: relative + leftover bottom shifts the toast up over the grid. */
 .toast-dock-inline {
   position: static;
@@ -4337,7 +4337,7 @@ html.theme-dark .home-bg-fade {
   50% { box-shadow: 0 4px 28px rgba(124, 58, 237, 0.5); }
 }
 
-/* Streak card — high-visibility habit cue on home */
+/* Streak card, high-visibility habit cue on home */
 .home-streak-card {
   display: flex;
   align-items: center;
@@ -4650,7 +4650,7 @@ a:focus:not(:focus-visible) {
   padding-bottom: 12px !important;
 }
 
-/* Fixed above bottom nav — clear of iOS status bar / notch / control center */
+/* Fixed above bottom nav, clear of iOS status bar / notch / control center */
 .update-banner {
   position: fixed;
   left: 50%;
@@ -4719,7 +4719,7 @@ a:focus:not(:focus-visible) {
   border-radius: 12px;
 }
 
-/* Sprint A–C polish */
+/* Sprint A-C polish */
 .home-mode-row {
   display: flex;
   flex-wrap: wrap;
@@ -5350,7 +5350,7 @@ a:focus:not(:focus-visible) {
   margin-top: 2px;
 }
 
-/* Pack covers — vertical stack (like categories) */
+/* Pack covers, vertical stack (like categories) */
 .packs-list-vertical,
 .packs-carousel {
   display: flex;
@@ -5380,7 +5380,7 @@ a:focus:not(:focus-visible) {
 }
 
 .pack-cover-card:active:not(:disabled) { transform: scale(0.98); }
-.pack-cover-card.complete { opacity: 0.85; }
+.pack-cover-card.complete { opacity: 1; }
 
 .pack-cover-art {
   position: relative;
@@ -6606,7 +6606,7 @@ html.theme-dark .bottom-nav {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding-bottom: 12px;
+  padding-bottom: 16px;
   box-sizing: border-box;
 }
 
@@ -6614,7 +6614,8 @@ html.theme-dark .bottom-nav {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding-bottom: 8px;
+  padding-bottom: 24px;
+  scroll-padding-bottom: 24px;
 }
 
 html.theme-dark .puzzle-tabs {
@@ -6757,17 +6758,48 @@ html.theme-dark .option-btn.active {
     max-width: 1180px !important;
   }
 
-  .home-shell {
-    max-width: 1080px;
-    padding-top: calc(var(--safe-top) + 24px);
+  .app[data-screen='home'] .app-main {
+    display: flex;
+    flex-direction: column;
   }
 
-  .home-stage:has(.home-continue) {
+  .app[data-screen='home'] .home-screen {
+    flex: 1;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .home-shell {
+    max-width: 1080px;
+    width: 100%;
+    flex: 1;
+    min-height: calc(100dvh - var(--chrome-bottom) - 20px);
+    padding-top: calc(var(--safe-top) + 20px);
+    padding-bottom: 8px;
     display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.7fr);
-    gap: 20px;
+    grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.72fr);
+    grid-template-areas:
+      "brand brand"
+      "announce announce"
+      "daily rail"
+      "modes rail"
+      "links rail"
+      "stats rail";
+    column-gap: 20px;
+    row-gap: 16px;
+    align-content: space-between;
     align-items: start;
   }
+
+  .home-brand { grid-area: brand; }
+  .announcement-rail { grid-area: announce; }
+  .home-stage { display: contents; }
+  .home-primary { grid-area: daily; }
+  .home-rail { grid-area: rail; }
+  .home-modes { grid-area: modes; }
+  .home-links { grid-area: links; }
+  .home-stats-quiet { grid-area: stats; }
 
   .home-brand-name { font-size: 1.6rem; }
 
@@ -6993,7 +7025,7 @@ html.theme-dark .option-btn.active {
     max-width: 100% !important;
   }
 
-  /* Word list is beside the board — keep the toast under the grid in-column. */
+  /* Word list is beside the board, keep the toast under the grid in-column. */
   .app[data-screen='game'] .game-message-slot {
     position: relative;
     top: auto;
@@ -7025,7 +7057,11 @@ html.theme-dark .option-btn.active {
 }
 
 .app[data-screen='home'] .app-main {
-  padding-bottom: 12px;
+  padding-bottom: 16px;
+}
+
+.app[data-screen='archive'] .app-main {
+  padding-bottom: 20px;
 }
 
 .app[data-screen='puzzles'] .app-main {
@@ -7100,6 +7136,19 @@ html.theme-dark .option-btn.active {
 }
 
 @media (max-height: 720px) {
+  .home-shell {
+    gap: 10px;
+    padding-top: calc(var(--safe-top) + 8px);
+  }
+
+  .home-daily-btn {
+    padding: 14px 16px 12px;
+  }
+
+  .home-daily-title {
+    font-size: 1.35rem;
+  }
+
   .complete-hero {
     padding: 16px 18px 8px;
   }
@@ -7125,5 +7174,307 @@ html.theme-dark .option-btn.active {
 
   .complete-actions {
     padding-bottom: 14px;
+  }
+}
+
+/* v2.6.5 daily archive and pack replay */
+
+.home-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.home-archive-card {
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  text-align: left;
+  color: var(--text);
+  font-family: var(--font);
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.home-archive-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.home-archive-kicker {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.home-archive-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.home-archive-days {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.home-archive-day {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.home-archive-day.is-done {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.home-archive-cta {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.home-packs-card {
+  display: none;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px 16px;
+  text-align: left;
+  color: var(--text);
+  font-family: var(--font);
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.archive-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 36px;
+}
+
+.archive-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.archive-top .screen-header {
+  flex: 1;
+  padding: 0 0 14px;
+}
+
+.archive-back {
+  margin-top: 4px;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.archive-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+}
+
+.archive-summary-value {
+  display: block;
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.archive-summary-label,
+.archive-summary-copy {
+  display: block;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.archive-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.archive-section-title {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.archive-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.archive-card {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  text-align: left;
+  color: var(--text);
+  font-family: var(--font);
+  cursor: pointer;
+  min-height: 72px;
+}
+
+.archive-card-mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+}
+
+.archive-card-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.archive-card-kicker {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.archive-card-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.archive-card-sub {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.archive-card-status {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.archive-card-status.is-done {
+  color: var(--text-muted);
+}
+
+.archive-card.is-today {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--card-border));
+}
+
+.pack-cover-body .pack-status-chip {
+  align-self: flex-start;
+  margin-bottom: 6px;
+}
+
+.pack-status-chip {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--surface);
+  color: var(--text-secondary);
+}
+
+.pack-status-chip.is-in-progress {
+  background: color-mix(in srgb, var(--pack-color, var(--accent)) 16%, transparent);
+  color: var(--pack-color, var(--accent));
+}
+
+.pack-status-chip.is-complete {
+  background: color-mix(in srgb, #16a34a 16%, transparent);
+  color: #15803d;
+}
+
+html.theme-dark .pack-status-chip.is-complete {
+  color: #86efac;
+}
+
+@media (min-width: 900px) {
+  .home-shell {
+    padding-top: calc(var(--safe-top) + 16px);
+    padding-bottom: 4px;
+  }
+
+  .home-archive-card,
+  .home-packs-card {
+    display: flex;
+    min-height: 118px;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  .puzzles-screen .screen-header {
+    margin-bottom: 12px;
+  }
+
+  .pack-cover-card.pack-cover-vertical {
+    min-height: 132px;
+  }
+
+  .pack-cover-body {
+    padding: 10px 12px;
+  }
+
+  .pack-level-dots {
+    margin: 6px 0 2px;
+  }
+
+  .pack-cover-footer {
+    margin-top: 6px;
+  }
+
+  .archive-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .packs-list-vertical {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 }

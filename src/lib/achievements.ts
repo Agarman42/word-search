@@ -1,5 +1,5 @@
 import type { Achievement, CategoryId, GameRecord, Stats } from '../types';
-import { PUZZLE_PACKS } from './packs';
+import { getPublicPacks } from './packs';
 import { addDaysToDateString, todayString } from './rng';
 import { CATEGORIES } from './wordLists';
 
@@ -78,7 +78,7 @@ export function checkAchievements(
 
   const packProgress = stats.packProgress ?? {};
   if (
-    PUZZLE_PACKS.some(
+    getPublicPacks().some(
       (pack) => (packProgress[pack.id] ?? 0) >= pack.puzzleCount,
     )
   ) {

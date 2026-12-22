@@ -26,12 +26,12 @@ export const ONBOARDING_STEPS: {
   {
     type: 'welcome',
     title: 'Swipe. Find. Done.',
-    body: "A straight-line hunt. Today's daily is waiting — skip anytime.",
+    body: "A straight-line hunt. Today's daily is waiting, skip anytime.",
   },
   {
     type: 'demo-swipe',
     title: 'Drag a straight line',
-    body: 'Press a letter and swipe through the word. Horizontal, vertical, or diagonal — if it matches the list, it counts.',
+    body: 'Press a letter and swipe through the word. Horizontal, vertical, or diagonal, if it matches the list, it counts.',
   },
   {
     type: 'demo-wrong',

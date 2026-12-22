@@ -29,7 +29,8 @@ import { getWordFact, getGenericFact } from '../lib/facts';
 import { getCompletionMessage, getWordFoundMessage, getBlitzEndMessage } from '../lib/microcopy';
 import { generateChallengeUrl } from '../lib/share';
 import type { ShareBoardSnapshot } from '../lib/shareImage';
-import { getPack, getPackSeed, getPackShuffleSeed } from '../lib/packs';
+import { getPack } from '../lib/packs';
+import { getPackPlaySeed } from '../lib/packPlay';
 import { resolvePackLevelConfig } from '../lib/resolvePackLevel';
 import { isCuratedPack } from '../lib/curatedPacks';
 import { displayWord } from '../lib/wordDisplay';
@@ -46,9 +47,11 @@ interface GameProps {
   category: CategoryId;
   settings: Settings;
   isDaily: boolean;
+  dailyDate?: string | null;
   challenge?: ChallengeParams | null;
   packId?: string;
   packLevel?: number;
+  packReplayRound?: number;
   onBack: () => void;
   onComplete: (record: GameRecord) => void;
   onWordFound: () => void;
@@ -58,7 +61,7 @@ interface GameProps {
   blitzHighScore: number;
   dailyStreak: number;
   totalPuzzlesCompleted: number;
-  /** Recently seen words — skip for free play / packs so boards feel fresh. */
+  /** Recently seen words. Skip for free play / packs so boards feel fresh. */
   recentWords?: string[];
   newAchievement?: Achievement | null;
   showInstallNudge?: boolean;
@@ -89,9 +92,11 @@ export function Game({
   category,
   settings,
   isDaily,
+  dailyDate: dailyDateProp,
   challenge,
   packId,
   packLevel,
+  packReplayRound = 0,
   onBack,
   onComplete,
   onWordFound,
@@ -125,15 +130,16 @@ export function Game({
 
   const canShuffle = !isDaily && !challenge;
 
+  const dailyDate = dailyDateProp || todayString();
+
   const seed = useMemo(() => {
-    if (isDaily) return getDailySeed(todayString());
+    if (isDaily) return getDailySeed(dailyDate);
     if (challenge?.seed) return challenge.seed;
     if (isPack) {
-      if (layoutKey === 0) return getPackSeed(packId!, packLevel!);
-      return getPackShuffleSeed(packId!, packLevel!, layoutKey);
+      return getPackPlaySeed(packId!, packLevel!, packReplayRound, layoutKey);
     }
     return `${category}-${sessionSalt.current}-layout-${layoutKey}`;
-  }, [category, isDaily, challenge, isPack, packId, packLevel, layoutKey]);
+  }, [category, isDaily, dailyDate, challenge, isPack, packId, packLevel, packReplayRound, layoutKey]);
 
   const packLevelConfig = useMemo(() => {
     if (isPack && packId != null && packLevel != null) {
@@ -172,7 +178,7 @@ export function Game({
     return getPuzzleOptions(settings, gridSize);
   }, [isDaily, challenge, packLevelConfig, settings, gridSize]);
 
-  // Daily / challenge boards stay shared — never filter by local history.
+  // Daily / challenge boards stay shared. Never filter by local history.
   const excludeWords = useMemo(
     () => (isDaily || challenge || isCuratedPack(packId) ? [] : recentWords),
     [isDaily, challenge, packId, recentWords],
@@ -225,7 +231,6 @@ export function Game({
   const pendingWrongRef = useRef(false);
   const wrongAttemptsRef = useRef(0);
   const finalTimeRef = useRef(0);
-  const dailyDate = todayString();
 
   foundCountRef.current = foundWords.size;
   wrongAttemptsRef.current = wrongAttempts;
@@ -333,6 +338,7 @@ export function Game({
         wrongAttempts: misses,
         completedAt: Date.now(),
         isDaily,
+        ...(isDaily ? { dailyDate } : {}),
         ...(isPack ? { packId, packLevel } : {}),
         ...(hintUsed ? { usedHint: true } : {}),
       };
@@ -349,6 +355,7 @@ export function Game({
       puzzle.words,
       foundWords,
       isDaily,
+      dailyDate,
       isPack,
       packId,
       packLevel,
@@ -497,8 +504,12 @@ export function Game({
       : cat.name;
 
   const headerSub = isPack && pack
-    ? `Level ${packLevel! + 1}/${pack.puzzleCount}`
-    : null;
+    ? packReplayRound > 0
+      ? `Replay · Level ${packLevel! + 1}/${pack.puzzleCount}`
+      : `Level ${packLevel! + 1}/${pack.puzzleCount}`
+    : isDaily && dailyDate !== todayString()
+      ? 'Archive puzzle'
+      : null;
 
   const toasts: ToastItem[] = [];
   if (showUndo) {
@@ -586,7 +597,7 @@ export function Game({
               onClick={handleNewLayout}
               disabled={completed}
               aria-label="New layout"
-              title="New layout — same theme, fresh puzzle"
+              title="New layout, same theme, fresh puzzle"
             >
               <IconShuffle size={18} />
             </button>
@@ -768,6 +779,7 @@ export function Game({
             wrongAttempts: wrongAttemptsRef.current,
             completedAt: Date.now(),
             isDaily: true,
+            dailyDate,
           }}
           dailyNumber={getDailyNumber(dailyDate)}
           seed={seed}

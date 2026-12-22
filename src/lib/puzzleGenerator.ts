@@ -86,7 +86,7 @@ function clampOptions(gridSize: number, options: PuzzleOptions): PuzzleOptions {
   };
 }
 
-/** Proper Fisher–Yates shuffle using seeded rng. */
+/** Proper Fisher-Yates shuffle using seeded rng. */
 function shuffle<T>(arr: T[], rng: () => number): T[] {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
@@ -240,7 +240,7 @@ function tryPlace(
         return scoreB - scoreA;
       });
 
-      // Try top candidates (not only first — first may still fail rare race)
+      // Try top candidates (not only first, first may still fail rare race)
       let placedWord = false;
       const tryN = Math.min(positions.length, 24);
       for (let i = 0; i < tryN; i++) {

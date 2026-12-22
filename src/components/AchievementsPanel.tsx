@@ -52,7 +52,7 @@ export function AchievementsPanel({ achievements, stats, embedded }: Achievement
 
       {unlocked.length > 0 && (
         <section className="achievement-section">
-          <h3>Unlocked — tap to share</h3>
+          <h3>Unlocked, tap to share</h3>
           <div className="achievement-gallery">
             {unlocked.map((a) => (
               <button

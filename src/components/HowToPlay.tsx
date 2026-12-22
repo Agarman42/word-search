@@ -35,7 +35,7 @@ export function HowToPlay({ onClose }: HowToPlayProps) {
           <h3>Quick tips</h3>
           <ul>
             <li>Daily refreshes at midnight. Play it to keep a streak.</li>
-            <li>Misses never block a finish — only accuracy and Flawless.</li>
+            <li>Misses never block a finish, only accuracy and Flawless.</li>
             <li>Tap a list word to pulse it on the grid.</li>
           </ul>
         </section>

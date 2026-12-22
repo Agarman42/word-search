@@ -36,7 +36,8 @@ export type Screen =
   | 'achievements'
   | 'atlas'
   | 'weekly'
-  | 'packs';
+  | 'packs'
+  | 'archive';
 
 export type PuzzleTab = 'categories' | 'packs' | 'atlas';
 
@@ -110,6 +111,8 @@ export interface GameRecord {
   packId?: string;
   packLevel?: number;
   usedHint?: boolean;
+  /** Calendar date of the daily puzzle, including archive catch-up. */
+  dailyDate?: string;
 }
 
 export interface Stats {
@@ -126,12 +129,14 @@ export interface Stats {
   completedDailyDates: string[];
   recentGames: GameRecord[];
   favoriteWords: string[];
-  /** Recently seen puzzle words (most recent first) — avoid immediate repeats. */
+  /** Recently seen puzzle words (most recent first), used to avoid immediate repeats. */
   recentWords: string[];
   blitzHighScore: number;
   weekWordsFound: number;
   weekStartDate: string | null;
   packProgress: Partial<Record<string, number>>;
+  /** Incremented each time a finished pack is replayed, so the board is fresh. */
+  packReplayRound?: Partial<Record<string, number>>;
 }
 
 export interface Achievement {
