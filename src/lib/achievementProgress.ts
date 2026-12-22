@@ -1,5 +1,6 @@
 import type { Achievement, Stats } from '../types';
 import { getPublicPacks } from './packs';
+import { getVisibleDailyStreak } from './streakFreeze';
 
 export function getAchievementHint(achievement: Achievement, stats: Stats): string | null {
   if (achievement.unlockedAt) return null;
@@ -10,15 +11,15 @@ export function getAchievementHint(achievement: Achievement, stats: Stats): stri
     case 'first_puzzle':
       return 'Complete one full puzzle';
     case 'streak_3': {
-      const left = Math.max(0, 3 - stats.dailyStreak);
+      const left = Math.max(0, 3 - getVisibleDailyStreak(stats));
       return `${left} more daily ${left === 1 ? 'day' : 'days'} for streak`;
     }
     case 'streak_7': {
-      const left = Math.max(0, 7 - stats.dailyStreak);
+      const left = Math.max(0, 7 - getVisibleDailyStreak(stats));
       return `${left} ${left === 1 ? 'day' : 'days'} to week warrior`;
     }
     case 'streak_30': {
-      const left = Math.max(0, 30 - stats.dailyStreak);
+      const left = Math.max(0, 30 - getVisibleDailyStreak(stats));
       return `${left} ${left === 1 ? 'day' : 'days'} to dedicated`;
     }
     case 'words_50':

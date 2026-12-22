@@ -10,6 +10,13 @@ import { getArchiveSummary, getDailyArchive } from '../lib/dailyArchive';
 import { getPublicPacks } from '../lib/packs';
 import { getPackPlayState } from '../lib/packPlay';
 import { getContinueLabel, getContinueSession } from '../lib/continueSession';
+import {
+  freezeWouldSaveStreak,
+  getStreakFreezeDetail,
+  getStreakFreezeLabel,
+  getStreakFreezes,
+  getVisibleDailyStreak,
+} from '../lib/streakFreeze';
 import { APP_NAME, APP_TAGLINE } from '../lib/brand';
 import { getCategory } from '../lib/wordLists';
 import { HomeBackground } from './HomeBackground';
@@ -76,7 +83,10 @@ export function Home({
   const isNewPlayer = stats.totalPuzzlesCompleted === 0;
   const continueSession = getContinueSession(stats, settings);
   const tomorrowCat = getCategory(getDailyCategory(getTomorrowDateString(today)));
-  const streakAtRisk = stats.dailyStreak >= 2 && !dailyCompleted;
+  const visibleStreak = getVisibleDailyStreak(stats, today);
+  const freezeReady = getStreakFreezes(stats) > 0;
+  const freezeSaving = freezeWouldSaveStreak(stats, today);
+  const streakAtRisk = visibleStreak >= 2 && !dailyCompleted;
   const dailyNumber = getDailyNumber(today);
   const archive = getDailyArchive(stats.completedDailyDates, today, 7);
   const archiveSummary = getArchiveSummary(archive);
@@ -130,14 +140,16 @@ export function Home({
                   ? `Tomorrow is ${tomorrowCat.name}`
                   : commentary}
               </span>
-              {stats.dailyStreak > 0 && (
+              {visibleStreak > 0 && (
                 <span className={`home-daily-streak ${streakAtRisk ? 'is-risk' : ''}`}>
                   <IconStreak size={14} />
-                  {streakAtRisk
-                    ? `${stats.dailyStreak}-day streak at risk`
-                    : dailyCompleted
-                      ? `${stats.dailyStreak}-day streak locked in`
-                      : `${stats.dailyStreak}-day streak`}
+                  {freezeSaving
+                    ? `${visibleStreak}-day streak saved by a freeze if you play today`
+                    : streakAtRisk
+                      ? `${visibleStreak}-day streak at risk`
+                      : dailyCompleted
+                        ? `${visibleStreak}-day streak locked in`
+                        : `${visibleStreak}-day streak`}
                 </span>
               )}
             </button>
@@ -158,6 +170,12 @@ export function Home({
                 </span>
               </button>
             )}
+
+            <div className={`home-freeze-card panel-card ${freezeReady ? 'is-ready' : 'is-used'}`}>
+              <span className="home-archive-kicker">Streak freeze</span>
+              <span className="home-archive-title">{getStreakFreezeLabel(stats, today)}</span>
+              <span className="home-freeze-detail">{getStreakFreezeDetail(stats)}</span>
+            </div>
 
             <button type="button" className="home-archive-card panel-card" onClick={onArchive}>
               <span className="home-archive-copy">

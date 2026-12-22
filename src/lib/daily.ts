@@ -1,4 +1,5 @@
 import type { CategoryId, Stats } from '../types';
+import { getVisibleDailyStreak } from './streakFreeze';
 
 const DAILY_CATEGORIES: CategoryId[] = [
   'animals', 'food', 'sports', 'movies', 'geography', 'kids', 'holiday',
@@ -209,7 +210,7 @@ export function getWeeklyRecap(stats: Stats): WeeklyRecapData {
     wordsFound: stats.weekWordsFound,
     puzzlesCompleted: weekGames.length,
     dailiesCompleted: dailies,
-    bestStreak: stats.dailyStreak,
+    bestStreak: getVisibleDailyStreak(stats),
     topCategory,
     dayActivity,
     bestDay,

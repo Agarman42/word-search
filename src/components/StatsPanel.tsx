@@ -5,6 +5,11 @@ import { getWeeklyWordActivity, getBestCategory } from '../lib/statsActivity';
 import { ScreenHeader } from './ScreenHeader';
 import { getEmptyStatsMessage } from '../lib/microcopy';
 import { CategoryIcon, IconSpark } from './Icons';
+import {
+  getStreakFreezeLabel,
+  getStreakFreezes,
+  getVisibleDailyStreak,
+} from '../lib/streakFreeze';
 
 interface StatsPanelProps {
   stats: Stats;
@@ -25,6 +30,7 @@ export function StatsPanel({ stats, embedded }: StatsPanelProps) {
   const bestCat = getBestCategory(stats);
 
   const weekWords = weekActivity.reduce((a, b) => a + b, 0);
+  const visibleStreak = getVisibleDailyStreak(stats);
 
   const body = (
     <>
@@ -38,15 +44,16 @@ export function StatsPanel({ stats, embedded }: StatsPanelProps) {
       {!isEmpty && (
         <div className="stats-highlight panel-card">
           <span className="stats-highlight-value">
-            {stats.dailyStreak > 0 ? stats.dailyStreak : weekWords}
+            {visibleStreak > 0 ? visibleStreak : weekWords}
           </span>
           <span className="stats-highlight-label">
-            {stats.dailyStreak > 0 ? 'day streak' : 'words this week'}
+            {visibleStreak > 0 ? 'day streak' : 'words this week'}
           </span>
           <span className="stats-highlight-meta">
             {stats.totalPuzzlesCompleted} finished · {accuracy}% accurate
             {bestCat ? ` · ${bestCat.name}` : ''}
           </span>
+          <span className="stats-highlight-meta">{getStreakFreezeLabel(stats)}</span>
         </div>
       )}
 
@@ -76,6 +83,10 @@ export function StatsPanel({ stats, embedded }: StatsPanelProps) {
           <div className="record-row">
             <span>Longest Streak</span>
             <span>{stats.longestDailyStreak} {stats.longestDailyStreak === 1 ? 'day' : 'days'}</span>
+          </div>
+          <div className="record-row">
+            <span>Streak freeze</span>
+            <span>{getStreakFreezes(stats) > 0 ? 'Ready' : 'Used'}</span>
           </div>
           <div className="record-row">
             <span>Daily Challenges</span>

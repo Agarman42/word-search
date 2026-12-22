@@ -1,7 +1,9 @@
 import type { Achievement, CategoryId, GameRecord, Stats } from '../types';
 import { getPublicPacks } from './packs';
-import { addDaysToDateString, todayString } from './rng';
 import { CATEGORIES } from './wordLists';
+import { getVisibleDailyStreak, updateDailyStreak } from './streakFreeze';
+
+export { updateDailyStreak };
 
 export const ACHIEVEMENT_DEFS: Omit<Achievement, 'unlockedAt'>[] = [
   { id: 'first_word', title: 'First Find', description: 'Discover your first word', icon: '✨' },
@@ -61,9 +63,10 @@ export function checkAchievements(
   if (stats.totalPuzzlesCompleted >= 1) unlock('first_puzzle');
   if (stats.totalPuzzlesCompleted >= 10) unlock('puzzles_10');
   if (stats.totalPuzzlesCompleted >= 50) unlock('puzzles_50');
-  if (stats.dailyStreak >= 3) unlock('streak_3');
-  if (stats.dailyStreak >= 7) unlock('streak_7');
-  if (stats.dailyStreak >= 30) unlock('streak_30');
+  const visibleStreak = getVisibleDailyStreak(stats);
+  if (visibleStreak >= 3) unlock('streak_3');
+  if (visibleStreak >= 7) unlock('streak_7');
+  if (visibleStreak >= 30) unlock('streak_30');
   if (stats.completedDailyDates.length >= 7) unlock('daily_7');
   if (stats.totalPlayTimeMs >= 3600000) unlock('marathon');
 
@@ -109,26 +112,4 @@ export function checkAchievements(
   return achievements.map((a) =>
     updates.has(a.id) ? { ...a, unlockedAt: updates.get(a.id)! } : a,
   );
-}
-
-export function updateDailyStreak(stats: Stats): Stats {
-  const today = todayString();
-  if (stats.lastDailyDate === today) return stats;
-
-  const yesterdayStr = addDaysToDateString(today, -1);
-
-  let streak = 1;
-  if (stats.lastDailyDate === yesterdayStr) {
-    streak = stats.dailyStreak + 1;
-  }
-
-  return {
-    ...stats,
-    dailyStreak: streak,
-    longestDailyStreak: Math.max(stats.longestDailyStreak, streak),
-    lastDailyDate: today,
-    completedDailyDates: stats.completedDailyDates.includes(today)
-      ? stats.completedDailyDates
-      : [...stats.completedDailyDates, today],
-  };
 }
