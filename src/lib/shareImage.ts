@@ -2,6 +2,7 @@ import type { Cell, GameRecord } from '../types';
 import { APP_NAME } from './brand';
 import { formatTime } from './gameLogic';
 import { todayString } from './rng';
+import { shareTileColor } from './shareGrid';
 
 export interface ShareFoundPath {
   word: string;
@@ -23,7 +24,11 @@ export function foundCellKeys(found: ShareFoundPath[]): Set<string> {
   return keys;
 }
 
-/** Build a spoiler-free share PNG: result stats only, no solved board. */
+export function foundWordLengths(snapshot?: ShareBoardSnapshot | null): number[] {
+  return (snapshot?.found ?? []).map((path) => path.word.length || path.cells.length);
+}
+
+/** Build a spoiler-free share PNG: emoji-style result grid, no board letters. */
 export async function renderShareImage(
   record: GameRecord,
   dailyNumber?: number,
@@ -33,7 +38,7 @@ export async function renderShareImage(
   try {
     const canvas = document.createElement('canvas');
     const w = 720;
-    const h = 900;
+    const h = 980;
     canvas.width = w;
     canvas.height = h;
     const ctx = canvas.getContext('2d');
@@ -54,36 +59,44 @@ export async function renderShareImage(
     ctx.fillStyle = '#f4f1ff';
     ctx.font = 'bold 34px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(APP_NAME, w / 2, 120);
+    ctx.fillText(APP_NAME, w / 2, 88);
 
     ctx.fillStyle = '#c4b5fd';
     ctx.font = '600 22px system-ui, sans-serif';
     const subtitle = dailyNumber
       ? `Daily #${dailyNumber}${snapshot?.categoryLabel ? ` · ${snapshot.categoryLabel}` : ''}`
       : snapshot?.categoryLabel ?? record.category;
-    ctx.fillText(subtitle, w / 2, 164);
+    ctx.fillText(subtitle, w / 2, 126);
+
+    const lengths = foundWordLengths(snapshot);
+    const rows = lengths.length ? lengths : Array.from({ length: record.wordCount }, () => 4);
+    const tile = 22;
+    const gap = 6;
+    const maxLen = Math.max(...rows, 1);
+    const gridW = maxLen * tile + (maxLen - 1) * gap;
+    const startX = (w - gridW) / 2;
+    let y = 168;
+    rows.forEach((len, i) => {
+      const rowW = len * tile + (len - 1) * gap;
+      const x0 = startX + (gridW - rowW) / 2;
+      ctx.fillStyle = shareTileColor(i);
+      for (let c = 0; c < len; c++) {
+        roundRect(ctx, x0 + c * (tile + gap), y, tile, tile, 5);
+        ctx.fill();
+      }
+      y += tile + gap;
+    });
 
     const isPastDaily = !!record.dailyDate && record.dailyDate !== todayString();
-
-    ctx.fillStyle = 'rgba(255, 250, 243, 0.08)';
-    roundRect(ctx, 90, 220, 540, 280, 28);
-    ctx.fill();
-
-    ctx.fillStyle = '#c4b5fd';
-    ctx.font = '600 22px system-ui, sans-serif';
-    ctx.fillText('Daily complete', w / 2, 280);
-    ctx.fillStyle = '#f4f1ff';
-    ctx.font = '600 20px system-ui, sans-serif';
-    ctx.fillText('The board stays hidden.', w / 2, 322);
     ctx.fillStyle = '#a78bfa';
-    ctx.font = '500 18px system-ui, sans-serif';
+    ctx.font = '500 16px system-ui, sans-serif';
     ctx.fillText(
       isPastDaily ? 'Same puzzle for everyone that day.' : 'Same puzzle for everyone today.',
       w / 2,
-      358,
+      Math.min(y + 28, 760),
     );
 
-    const statsY = 560;
+    const statsY = 820;
     const time = formatTime(record.timeMs);
     const flawless = record.wrongAttempts === 0;
     ctx.fillStyle = '#f4f1ff';
@@ -108,7 +121,7 @@ export async function renderShareImage(
 
     ctx.fillStyle = '#c4b5fd';
     ctx.font = '500 18px system-ui, sans-serif';
-    ctx.fillText('WordSeek · Swipe. Find. Master.', w / 2, 868);
+    ctx.fillText('WordSeek · Swipe. Find. Master.', w / 2, 948);
 
     return await new Promise((resolve) => {
       canvas.toBlob((b) => resolve(b), 'image/png');

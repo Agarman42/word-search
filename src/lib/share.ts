@@ -2,21 +2,34 @@ import type { CategoryId, ChallengeParams, GameRecord, PuzzleOptions } from '../
 import { APP_NAME } from './brand';
 import { encodeChallengePayload } from './challenge';
 import { formatTime } from './gameLogic';
+import { buildShareEmojiGrid } from './shareGrid';
 
-export function generateShareText(record: GameRecord, dailyNumber?: number): string {
+export interface ShareTextExtras {
+  streak?: number;
+  wordLengths?: number[];
+}
+
+export function generateShareText(
+  record: GameRecord,
+  dailyNumber?: number,
+  extras: ShareTextExtras = {},
+): string {
   const emoji = record.wrongAttempts === 0 ? '💎' : '✦';
   const time = formatTime(record.timeMs);
   const mistakes =
     record.wrongAttempts === 0
       ? 'flawless'
       : `${record.wrongAttempts} miss${record.wrongAttempts > 1 ? 'es' : ''}`;
+  const grid = extras.wordLengths?.length ? `${buildShareEmojiGrid(extras.wordLengths)}\n` : '';
+  const streak =
+    extras.streak && extras.streak > 0 ? ` · ${extras.streak}-day streak` : '';
 
   if (record.isDaily && dailyNumber) {
     const url = typeof window !== 'undefined' ? window.location.href.split('#')[0] : '';
-    return `${APP_NAME} Daily #${dailyNumber} ${emoji}\n${time} · ${mistakes}\n${url}`;
+    return `${APP_NAME} Daily #${dailyNumber} ${emoji}\n${grid}${time} · ${mistakes}${streak}\n${url}`;
   }
 
-  return `${APP_NAME} ${record.category} ${emoji}\n${time} · ${record.wordCount} words · ${mistakes}`;
+  return `${APP_NAME} ${record.category} ${emoji}\n${grid}${time} · ${record.wordCount} words · ${mistakes}${streak}`;
 }
 
 export function generateChallengeUrl(

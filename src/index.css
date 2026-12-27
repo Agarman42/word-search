@@ -7544,3 +7544,161 @@ html.theme-dark .pack-status-chip.is-complete {
     height: 100%;
   }
 }
+
+/* v2.7.0: share grid, stars, mute, word chips, return loop */
+.share-emoji-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0 10px;
+}
+
+.share-emoji-row {
+  display: flex;
+  gap: 3px;
+}
+
+.share-emoji-tile {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+
+.share-summary {
+  margin: 0 0 12px;
+  text-align: center;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.share-preview {
+  max-height: 11em;
+  background: var(--surface);
+  color: var(--text);
+}
+
+html.theme-dark .share-preview {
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--text-secondary);
+}
+
+.complete-stars {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 4px 0 10px;
+  font-size: 1.35rem;
+  letter-spacing: 0.04em;
+}
+
+.complete-star {
+  color: var(--text-muted);
+  opacity: 0.45;
+}
+
+.complete-star.is-on {
+  color: #f59e0b;
+  opacity: 1;
+}
+
+.complete-return-card {
+  margin: 8px 20px 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.complete-return-streak,
+.complete-return-next,
+.complete-return-wait {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.complete-return-streak {
+  font-weight: 700;
+}
+
+.complete-return-next,
+.complete-return-wait {
+  color: var(--text-secondary);
+}
+
+.pack-star-total {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #d97706;
+}
+
+.pack-level-dot.is-perfect {
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+}
+
+.word-list-peek {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 10px;
+  width: 100%;
+}
+
+.word-peek-chip {
+  border: none;
+  cursor: pointer;
+  font-family: var(--font);
+  opacity: 1;
+}
+
+.game-board-wrap.is-found-pulse {
+  animation: boardFoundPulse 0.42s var(--ease-spring);
+}
+
+@keyframes boardFoundPulse {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.012); }
+  100% { transform: scale(1); }
+}
+
+.reduce-motion .game-board-wrap.is-found-pulse {
+  animation: none;
+}
+
+.btn-mute {
+  color: var(--text-secondary);
+}
+
+.home-daily-sub {
+  max-width: 100%;
+}
+
+@media (max-width: 420px) {
+  .home-shell {
+    gap: 10px;
+    padding-bottom: 4px;
+  }
+
+  .home-daily-btn {
+    padding: 14px 16px 12px;
+  }
+
+  .home-freeze-card,
+  .home-archive-card,
+  .home-packs-card {
+    padding: 10px 12px;
+  }
+
+  .share-visual-card {
+    padding: 12px;
+  }
+
+  .share-card-visual {
+    padding: 12px;
+  }
+}

@@ -9,9 +9,11 @@ import {
   shareOrCopy,
 } from '../lib/share';
 import {
+  foundWordLengths,
   renderShareImage,
   type ShareBoardSnapshot,
 } from '../lib/shareImage';
+import { shareTileColor } from '../lib/shareGrid';
 import { getCategory } from '../lib/wordLists';
 import { IconSpark, IconStreak } from './Icons';
 
@@ -39,7 +41,8 @@ export function ShareCard({
   onClose,
 }: ShareCardProps) {
   const [status, setStatus] = useState<string | null>(null);
-  const shareText = generateShareText(record, dailyNumber);
+  const wordLengths = foundWordLengths(snapshot);
+  const shareText = generateShareText(record, dailyNumber, { streak, wordLengths });
   const challengeUrl = generateChallengeUrl(seed, record.category, challengeExtras);
   const flawless = record.wrongAttempts === 0;
   const categoryLabel = snapshot?.categoryLabel ?? getCategory(record.category).name;
@@ -107,7 +110,22 @@ export function ShareCard({
               {`${dailyNumber ? ' · ' : ''}${categoryLabel}`}
             </span>
           </header>
-          <p className="share-visual-spoiler-note">Board hidden so the puzzle stays fair.</p>
+          {wordLengths.length > 0 && (
+            <div className="share-emoji-grid" aria-label="Spoiler-free result grid">
+              {wordLengths.map((len, i) => (
+                <div key={`${len}-${i}`} className="share-emoji-row">
+                  {Array.from({ length: len }).map((_, c) => (
+                    <span
+                      key={c}
+                      className="share-emoji-tile"
+                      style={{ background: shareTileColor(i) }}
+                    />
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+          <p className="share-visual-spoiler-note">Letters stay hidden so the puzzle stays fair.</p>
           <div className="share-visual-stats">
             <div className="share-visual-stat">
               <span className="share-visual-val">{formatTime(record.timeMs)}</span>
@@ -134,14 +152,18 @@ export function ShareCard({
         </div>
 
         <h3 id="share-card-title">Share your result</h3>
-        <pre className="share-preview">{shareText}</pre>
+        <p className="share-summary">
+          {formatTime(record.timeMs)}
+          {flawless ? ' · Flawless' : ` · ${record.wrongAttempts} miss${record.wrongAttempts === 1 ? '' : 'es'}`}
+          {streak > 0 ? ` · ${streak}-day streak` : ''}
+        </p>
         {status && <p className="share-status">{status}</p>}
         <div className="share-actions">
-          <button className="btn btn-primary btn-glow" onClick={shareImage}>
-            Share image
+          <button className="btn btn-primary btn-glow" onClick={shareTextResult}>
+            Share result
           </button>
-          <button className="btn btn-glass" onClick={shareTextResult}>
-            Share text
+          <button className="btn btn-glass" onClick={shareImage}>
+            Share image
           </button>
           <button className="btn btn-glass" onClick={copyLink}>
             Copy challenge link

@@ -23,7 +23,14 @@ import {
   triggerHaptic,
 } from '../lib/feedback';
 import { getPuzzleOptions, getEffectiveGridSettings } from '../lib/difficulty';
-import { getDailyNumber } from '../lib/daily';
+import {
+  formatCountdown,
+  getDailyCategory,
+  getDailyNumber,
+  getTomorrowDateString,
+  msUntilNextLocalMidnight,
+} from '../lib/daily';
+import { scoreLevelStars } from '../lib/packStars';
 import { CATEGORY_THEMES } from '../lib/categoryThemes';
 import { getWordFact, getGenericFact } from '../lib/facts';
 import { getCompletionMessage, getWordFoundMessage, getBlitzEndMessage } from '../lib/microcopy';
@@ -34,7 +41,7 @@ import { getPackPlaySeed } from '../lib/packPlay';
 import { resolvePackLevelConfig } from '../lib/resolvePackLevel';
 import { isCuratedPack } from '../lib/curatedPacks';
 import { displayWord } from '../lib/wordDisplay';
-import { CategoryIcon, IconBack, IconHint, IconPack, IconShuffle, IconSpark } from './Icons';
+import { CategoryIcon, IconBack, IconHint, IconMute, IconPack, IconShuffle, IconSound, IconSpark } from './Icons';
 import { Grid, getFoundColor, getFoundPattern } from './Grid';
 import { WordList } from './WordList';
 import { ShareCard } from './ShareCard';
@@ -69,6 +76,7 @@ interface GameProps {
   onInstall?: () => void;
   onDismissInstall?: () => void;
   onToggleLight?: (light: boolean) => void;
+  onToggleMute?: () => void;
   initialLayoutKey?: number;
   /** After complete: next pack level, new free-play layout, or exit daily. */
   onContinueNext: () => void;
@@ -116,6 +124,7 @@ export function Game({
   onContinueNext,
   onMainMenu,
   hasNextPackLevel = false,
+  onToggleMute,
 }: GameProps) {
   const isPack = packId != null && packLevel != null;
   const pack = isPack ? getPack(packId) : undefined;
@@ -591,6 +600,16 @@ export function Game({
           </div>
         </div>
         <div className="game-header-actions">
+          {onToggleMute && (
+            <button
+              className="btn-icon-only btn-mute"
+              onClick={onToggleMute}
+              aria-label={settings.sound && settings.soundPack !== 'off' ? 'Mute sound' : 'Unmute sound'}
+              title={settings.sound && settings.soundPack !== 'off' ? 'Mute' : 'Unmute'}
+            >
+              {settings.sound && settings.soundPack !== 'off' ? <IconSound size={18} /> : <IconMute size={18} />}
+            </button>
+          )}
           {canShuffle && (
             <button
               className="btn-icon-only btn-shuffle"
@@ -648,7 +667,7 @@ export function Game({
 
       <div className="game-play-area">
         <div className="game-board-column">
-          <div className="game-board-wrap">
+          <div className={`game-board-wrap ${lastFound ? 'is-found-pulse' : ''}`}>
             {!gridReady ? (
               <GridSkeleton size={gridSize} />
             ) : (
@@ -739,6 +758,18 @@ export function Game({
           onDismissInstall={onDismissInstall}
           onShare={isDaily ? () => setShowShare(true) : undefined}
           hasNextPackLevel={isPack && hasNextPackLevel}
+          starsEarned={
+            isPack
+              ? scoreLevelStars({ wrongAttempts, usedHint: hintUsed })
+              : 0
+          }
+          dailyStreak={dailyStreak}
+          tomorrowLabel={
+            isDaily
+              ? getCategory(getDailyCategory(getTomorrowDateString(dailyDate))).name
+              : undefined
+          }
+          nextDailyIn={isDaily ? formatCountdown(msUntilNextLocalMidnight()) : undefined}
           onCopyChallenge={
             !isDaily && !isPack
               ? async () => {

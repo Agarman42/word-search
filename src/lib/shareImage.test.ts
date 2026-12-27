@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { foundCellKeys, type ShareFoundPath } from './shareImage';
+import { foundCellKeys, foundWordLengths, type ShareFoundPath } from './shareImage';
 
 describe('foundCellKeys', () => {
   it('marks every cell on each found path', () => {
@@ -27,5 +27,18 @@ describe('foundCellKeys', () => {
     expect(keys.has('0,2')).toBe(true);
     expect(keys.has('1,2')).toBe(true);
     expect(keys.has('1,0')).toBe(false);
+  });
+
+  it('reads found word lengths for the spoiler-free share grid', () => {
+    expect(
+      foundWordLengths({
+        grid: [],
+        categoryLabel: 'Nature',
+        found: [
+          { word: 'BREEZE', color: '#7c3aed', cells: [] },
+          { word: 'MIST', color: '#0891b2', cells: [] },
+        ],
+      }),
+    ).toEqual([6, 4]);
   });
 });

@@ -200,6 +200,9 @@ export function Grid({
     const cell = getCellFromPoint(e.clientX, e.clientY);
     if (!cell) return;
     const path = getLineCells(startCellRef.current, cell, gridSize);
+    if (path.length !== currentCellsRef.current.length) {
+      triggerHaptic(settings.haptics, 'light');
+    }
     currentCellsRef.current = path;
     setCurrentCells(path);
   };

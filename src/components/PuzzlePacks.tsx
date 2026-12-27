@@ -1,5 +1,6 @@
 import { getPublicPacks } from '../lib/packs';
 import { getPackPlayState } from '../lib/packPlay';
+import { getLevelStars, getPackStarTotal } from '../lib/packStars';
 import type { CategoryId, Stats } from '../types';
 import { ScreenHeader } from './ScreenHeader';
 
@@ -42,6 +43,8 @@ export function PuzzlePacks({ stats, onSelectPack, embedded }: PuzzlePacksProps)
         const play = getPackPlayState(stats, pack.id);
         if (!play) return null;
         const { progress, puzzleCount, pct, nextLevel, status, statusLabel, ctaLabel } = play;
+        const starTotal = getPackStarTotal(stats, pack.id);
+        const maxStars = puzzleCount * 3;
 
         return (
           <button
@@ -63,13 +66,20 @@ export function PuzzlePacks({ stats, onSelectPack, embedded }: PuzzlePacksProps)
               <span className="pack-cover-name">{pack.name}</span>
               <span className="pack-cover-desc">{pack.description}</span>
               <div className="pack-level-dots" aria-hidden="true">
-                {Array.from({ length: pack.puzzleCount }).map((_, i) => (
-                  <span
-                    key={i}
-                    className={`pack-level-dot ${i < progress ? 'done' : i === nextLevel && status !== 'complete' ? 'next' : ''}`}
-                  />
-                ))}
+                {Array.from({ length: pack.puzzleCount }).map((_, i) => {
+                  const stars = getLevelStars(stats, pack.id, i);
+                  return (
+                    <span
+                      key={i}
+                      className={`pack-level-dot ${i < progress ? 'done' : i === nextLevel && status !== 'complete' ? 'next' : ''} ${stars >= 3 ? 'is-perfect' : ''}`}
+                      title={stars > 0 ? `${stars} stars` : undefined}
+                    />
+                  );
+                })}
               </div>
+              {starTotal > 0 && (
+                <span className="pack-star-total">{starTotal}/{maxStars} stars</span>
+              )}
               <div className="pack-cover-footer">
                 <PackProgressArc pct={pct} color={pack.color} />
                 <div className="pack-cover-progress-copy">

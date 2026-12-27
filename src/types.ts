@@ -143,6 +143,8 @@ export interface Stats {
   packProgress: Partial<Record<string, number>>;
   /** Incremented each time a finished pack is replayed, so the board is fresh. */
   packReplayRound?: Partial<Record<string, number>>;
+  /** Best star rating (1 to 3) for each pack level. Missing on older saves. */
+  packStars?: Partial<Record<string, number[]>>;
 }
 
 export interface Achievement {
