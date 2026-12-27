@@ -452,6 +452,18 @@ export default function App() {
             onInstall={handleInstall}
             onDismissInstall={dismissCompleteNudge}
             onToggleLight={(v) => patchSettings({ lightBackground: v })}
+            onToggleMute={() => {
+              const muted = !state.settings.sound || state.settings.soundPack === 'off';
+              patchSettings(
+                muted
+                  ? {
+                      sound: true,
+                      soundPack:
+                        state.settings.soundPack === 'off' ? 'classic' : state.settings.soundPack,
+                    }
+                  : { sound: false },
+              );
+            }}
             onContinueNext={handleGameContinue}
             onMainMenu={handleMainMenu}
             hasNextPackLevel={

@@ -60,23 +60,18 @@ export function WordList({
       </button>
 
       {!expanded && !zenMode && hiddenCount > 0 && (
-        <button className="word-list-peek" onClick={handleToggle} aria-label="Expand word list">
-          {unfound.slice(0, 3).map((w) => (
-            <span
+        <div className="word-list-peek" role="list" aria-label="Words still hidden">
+          {unfound.map((w) => (
+            <button
               key={w.word}
+              type="button"
               className={`word-peek-chip ${hintWord === w.word ? 'hint' : ''}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                handleWordTap(w);
-              }}
+              onClick={() => handleWordTap(w)}
             >
               {displayWord(w.word)}
-            </span>
+            </button>
           ))}
-          {hiddenCount > 3 && (
-            <span className="word-peek-more">+{hiddenCount - 3}</span>
-          )}
-        </button>
+        </div>
       )}
 
       {expanded && (

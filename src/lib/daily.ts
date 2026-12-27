@@ -105,6 +105,20 @@ export function getDailyCategory(dateStr: string): CategoryId {
   return DAILY_CATEGORIES[idx];
 }
 
+export function msUntilNextLocalMidnight(now: Date = new Date()): number {
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return Math.max(0, next.getTime() - now.getTime());
+}
+
+export function formatCountdown(ms: number): string {
+  const totalMin = Math.max(0, Math.ceil(ms / 60000));
+  const hours = Math.floor(totalMin / 60);
+  const minutes = totalMin % 60;
+  if (hours <= 0) return `${minutes}m`;
+  if (minutes === 0) return `${hours}h`;
+  return `${hours}h ${minutes}m`;
+}
+
 export function getTomorrowDateString(dateStr: string): string {
   const d = new Date(dateStr + 'T12:00:00');
   d.setDate(d.getDate() + 1);

@@ -4,6 +4,7 @@ import { createDefaultAchievements } from './achievements';
 import { getWeekStart } from './daily';
 import { dailyDateFromRecord } from './dailyCompletion';
 import { updateCategoryMastery } from './mastery';
+import { recordPackStars, scoreLevelStars } from './packStars';
 
 const STORAGE_KEY = 'lexis-app-state-v2';
 
@@ -30,6 +31,7 @@ const DEFAULT_STATS: Stats = {
   weekStartDate: getWeekStart(),
   packProgress: {},
   packReplayRound: {},
+  packStars: {},
 };
 
 function migrateStats(raw: Partial<Stats>): Stats {
@@ -37,6 +39,7 @@ function migrateStats(raw: Partial<Stats>): Stats {
     ...DEFAULT_STATS,
     ...raw,
     packReplayRound: raw.packReplayRound ?? {},
+    packStars: raw.packStars ?? {},
     streakFreezes: raw.streakFreezes ?? 1,
     streakFreezeRestore: raw.streakFreezeRestore ?? 0,
     lastStreakFreezeDate: raw.lastStreakFreezeDate ?? null,
@@ -171,6 +174,15 @@ export function recordGameCompletion(stats: Stats, record: GameRecord): Stats {
         packProgress: { ...s.packProgress, [record.packId]: nextLevel },
       };
     }
+    s = recordPackStars(
+      s,
+      record.packId,
+      record.packLevel,
+      scoreLevelStars({
+        wrongAttempts: record.wrongAttempts,
+        usedHint: record.usedHint,
+      }),
+    );
   }
 
   if (record.isDaily) {

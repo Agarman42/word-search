@@ -1,11 +1,15 @@
+import { useEffect, useState } from 'react';
 import type { CategoryId, GameMode, Settings, Stats } from '../types';
 import { todayString } from '../lib/rng';
 import {
+  formatCountdown,
   getDailyCommentary,
   getDailyNumber,
   getDailyCategory,
   getTomorrowDateString,
+  msUntilNextLocalMidnight,
 } from '../lib/daily';
+import { getAllStarTotal } from '../lib/packStars';
 import { getArchiveSummary, getDailyArchive } from '../lib/dailyArchive';
 import { getPublicPacks } from '../lib/packs';
 import { getPackPlayState } from '../lib/packPlay';
@@ -23,10 +27,7 @@ import { HomeBackground } from './HomeBackground';
 import { AnnouncementRail } from './AnnouncementRail';
 import type { InstallMode } from '../lib/install';
 import {
-  IconCalendar,
   IconContinue,
-  IconPack,
-  IconPlay,
   IconStreak,
   LogoMark,
 } from './Icons';
@@ -61,7 +62,6 @@ export function Home({
   settings,
   lightBackground,
   onToggleLight,
-  onPlay,
   onDaily,
   onArchive,
   onContinue,
@@ -94,6 +94,15 @@ export function Home({
   const publicPacks = getPublicPacks();
   const packsComplete = publicPacks.filter((pack) => getPackPlayState(stats, pack.id)?.status === 'complete').length;
   const packsOpen = publicPacks.length - packsComplete;
+  const starTotal = getAllStarTotal(stats);
+  const [nextDailyIn, setNextDailyIn] = useState(() => formatCountdown(msUntilNextLocalMidnight()));
+
+  useEffect(() => {
+    const tick = () => setNextDailyIn(formatCountdown(msUntilNextLocalMidnight()));
+    tick();
+    const id = window.setInterval(tick, 30000);
+    return () => window.clearInterval(id);
+  }, []);
 
   return (
     <div className="screen home-screen">
@@ -137,21 +146,23 @@ export function Home({
               </span>
               <span className="home-daily-sub">
                 {dailyCompleted
-                  ? `Tomorrow is ${tomorrowCat.name}`
+                  ? `Tomorrow is ${tomorrowCat.name} · next daily in ${nextDailyIn}`
                   : commentary}
               </span>
-              {visibleStreak > 0 && (
-                <span className={`home-daily-streak ${streakAtRisk ? 'is-risk' : ''}`}>
-                  <IconStreak size={14} />
-                  {freezeSaving
+              <span className={`home-daily-streak ${streakAtRisk ? 'is-risk' : ''}`}>
+                <IconStreak size={14} />
+                {visibleStreak <= 0
+                  ? dailyCompleted
+                    ? 'Streak started'
+                    : 'Start a streak today'
+                  : freezeSaving
                     ? `${visibleStreak}-day streak saved by a freeze if you play today`
                     : streakAtRisk
                       ? `${visibleStreak}-day streak at risk`
                       : dailyCompleted
                         ? `${visibleStreak}-day streak locked in`
                         : `${visibleStreak}-day streak`}
-                </span>
-              )}
+              </span>
             </button>
           </section>
 
@@ -171,11 +182,13 @@ export function Home({
               </button>
             )}
 
-            <div className={`home-freeze-card panel-card ${freezeReady ? 'is-ready' : 'is-used'}`}>
-              <span className="home-archive-kicker">Streak freeze</span>
-              <span className="home-archive-title">{getStreakFreezeLabel(stats, today)}</span>
-              <span className="home-freeze-detail">{getStreakFreezeDetail(stats)}</span>
-            </div>
+            {(visibleStreak > 0 || freezeReady) && (
+              <div className={`home-freeze-card panel-card ${freezeReady ? 'is-ready' : 'is-used'}`}>
+                <span className="home-archive-kicker">Streak freeze</span>
+                <span className="home-archive-title">{getStreakFreezeLabel(stats, today)}</span>
+                <span className="home-freeze-detail">{getStreakFreezeDetail(stats)}</span>
+              </div>
+            )}
 
             <button type="button" className="home-archive-card panel-card" onClick={onArchive}>
               <span className="home-archive-copy">
@@ -203,9 +216,11 @@ export function Home({
             <button type="button" className="home-packs-card panel-card" onClick={onPacks}>
               <span className="home-archive-kicker">Puzzle packs</span>
               <span className="home-archive-title">
-                {packsComplete > 0
-                  ? `${packsComplete} finished · ${packsOpen} still open`
-                  : `${publicPacks.length} public packs to play`}
+                {starTotal > 0
+                  ? `${starTotal} stars · ${packsOpen} packs still open`
+                  : packsComplete > 0
+                    ? `${packsComplete} finished · ${packsOpen} still open`
+                    : `${publicPacks.length} themed packs to play`}
               </span>
               <span className="home-archive-cta">
                 {packsComplete > 0 ? 'Replay or continue' : 'Browse packs'}
@@ -227,22 +242,10 @@ export function Home({
           <button type="button" className="home-mode-chip" onClick={() => onStartMode('coop')}>
             Co-op
           </button>
+          <button type="button" className="home-mode-chip" onClick={onWeekly}>
+            Weekly
+          </button>
         </div>
-
-        <nav className="home-links" aria-label="More">
-          <button type="button" onClick={onArchive}>
-            <IconCalendar size={14} /> Archive
-          </button>
-          <button type="button" onClick={onPacks}>
-            <IconPack size={14} /> Packs
-          </button>
-          <button type="button" onClick={onPlay}>
-            <IconPlay size={14} /> Browse
-          </button>
-          <button type="button" onClick={onWeekly}>
-            <IconCalendar size={14} /> Weekly
-          </button>
-        </nav>
 
         {!isNewPlayer && (
           <p className="home-stats-quiet">

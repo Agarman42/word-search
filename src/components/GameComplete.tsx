@@ -33,6 +33,10 @@ interface GameCompleteProps {
   continueLabel?: string;
   onMainMenu: () => void;
   hasNextPackLevel?: boolean;
+  starsEarned?: number;
+  dailyStreak?: number;
+  tomorrowLabel?: string;
+  nextDailyIn?: string;
 }
 
 export function GameComplete({
@@ -61,6 +65,10 @@ export function GameComplete({
   continueLabel = 'Continue',
   onMainMenu,
   hasNextPackLevel = false,
+  starsEarned = 0,
+  dailyStreak = 0,
+  tomorrowLabel,
+  nextDailyIn,
 }: GameCompleteProps) {
   const [challengeCopied, setChallengeCopied] = useState(false);
   const headline = isBlitz ? 'Blitz complete!' : 'You found them all!';
@@ -124,6 +132,30 @@ export function GameComplete({
           <div className="complete-flawless-chip">
             <IconDiamond size={14} />
             Flawless run, zero misses
+          </div>
+        )}
+
+        {isPack && starsEarned > 0 && (
+          <div className="complete-stars" aria-label={`${starsEarned} of 3 stars`}>
+            {[1, 2, 3].map((n) => (
+              <span key={n} className={`complete-star ${n <= starsEarned ? 'is-on' : ''}`}>
+                ★
+              </span>
+            ))}
+          </div>
+        )}
+
+        {isDaily && (
+          <div className="complete-return-card">
+            {dailyStreak > 0 && (
+              <p className="complete-return-streak">{dailyStreak}-day streak locked in</p>
+            )}
+            {tomorrowLabel && (
+              <p className="complete-return-next">Tomorrow: {tomorrowLabel}</p>
+            )}
+            {nextDailyIn && (
+              <p className="complete-return-wait">Next daily in {nextDailyIn}</p>
+            )}
           </div>
         )}
 
