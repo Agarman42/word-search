@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { cellKey, findMatchingWord, getLineCells } from '../lib/gameLogic';
+import { cellKey, findMatchingWord, snapLineFromPointer } from '../lib/gameLogic';
 import type { Cell, PlacedWord } from '../types';
 
 const DEMO_GRID = [
@@ -105,9 +105,19 @@ export function OnboardingDemo({ mode, onSuccess }: OnboardingDemoProps) {
         }}
         onPointerMove={(e) => {
           if (!selecting || !startCell || pointerIdRef.current !== e.pointerId) return;
-          const cell = getCellFromPoint(e.clientX, e.clientY);
-          if (!cell) return;
-          setCurrentCells(getLineCells(startCell, cell, gridSize));
+          const el = gridRef.current;
+          if (!el) return;
+          const rect = el.getBoundingClientRect();
+          setCurrentCells(
+            snapLineFromPointer(
+              startCell,
+              e.clientX - rect.left,
+              e.clientY - rect.top,
+              rect.width,
+              rect.height,
+              gridSize,
+            ),
+          );
         }}
         onPointerUp={handleUp}
         onPointerCancel={handleUp}

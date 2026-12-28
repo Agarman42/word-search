@@ -70,7 +70,12 @@ describe('newPacksWave', () => {
   it('treats completed onboarding as a return visit', () => {
     store['lexis-onboarding-v3'] = 'done';
     expect(isReturningVisitor(emptyStats)).toBe(true);
-    expect(shouldShowNewPacksPopup(emptyStats)).toBe(true);
+    expect(shouldShowNewPacksPopup(emptyStats)).toBe(false);
+  });
+
+  it('waits until the first puzzle is finished before featuring packs', () => {
+    store['lexis-onboarding-v3'] = 'done';
+    expect(shouldShowNewPacksPopup({ ...emptyStats, totalPuzzlesCompleted: 1 })).toBe(true);
   });
 
   it('does not feature personal family or pet lists', () => {

@@ -83,7 +83,7 @@ export function WordList({
             <p className="zen-remaining">{hiddenCount} still hidden</p>
           )}
           {!zenMode && (
-            <p className="word-list-hint">Tap a word to pulse its location on the grid</p>
+            <p className="word-list-hint">Tap a word to flash its first letter</p>
           )}
           <ul className="word-list-columns">
             {visibleWords.map((w) => {

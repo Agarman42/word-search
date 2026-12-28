@@ -100,9 +100,33 @@ export const SEASONAL_EVENTS: SeasonalEvent[] = [
   },
 ];
 
+export const PACK_SEASON_MONTHS: Record<string, number[]> = {
+  'spooky-search': [10],
+  'winter-fest': [12],
+  'ocean-creatures': [6, 7, 8],
+};
+
 export function getActiveSeason(date: Date = new Date()): SeasonalEvent | null {
   const month = date.getMonth() + 1;
   return SEASONAL_EVENTS.find((e) => e.months.includes(month)) ?? null;
+}
+
+export function getPackSeasonChip(packId: string, date: Date = new Date()): string | null {
+  const months = PACK_SEASON_MONTHS[packId];
+  if (!months) return null;
+  return months.includes(date.getMonth() + 1) ? 'In season' : 'Out of season';
+}
+
+export function sortPacksForSeason<T extends { id: string }>(packs: T[], date: Date = new Date()): T[] {
+  const month = date.getMonth() + 1;
+  return [...packs].sort((a, b) => {
+    const rank = (id: string) => {
+      const months = PACK_SEASON_MONTHS[id];
+      if (!months) return 1;
+      return months.includes(month) ? 0 : 2;
+    };
+    return rank(a.id) - rank(b.id);
+  });
 }
 
 /** Resolve where the seasonal CTA should start (next pack level if in progress). */

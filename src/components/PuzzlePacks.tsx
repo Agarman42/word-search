@@ -1,4 +1,5 @@
 import { getPublicPacks } from '../lib/packs';
+import { getPackSeasonChip, sortPacksForSeason } from '../lib/seasonal';
 import { getPackPlayState } from '../lib/packPlay';
 import { getLevelStars, getPackStarTotal } from '../lib/packStars';
 import type { CategoryId, Stats } from '../types';
@@ -39,10 +40,11 @@ function PackProgressArc({ pct, color }: { pct: number; color: string }) {
 export function PuzzlePacks({ stats, onSelectPack, embedded }: PuzzlePacksProps) {
   const content = (
     <div className="packs-list-vertical">
-      {getPublicPacks().map((pack) => {
+      {sortPacksForSeason(getPublicPacks()).map((pack) => {
         const play = getPackPlayState(stats, pack.id);
         if (!play) return null;
         const { progress, puzzleCount, pct, nextLevel, status, statusLabel, ctaLabel } = play;
+        const seasonChip = getPackSeasonChip(pack.id);
         const starTotal = getPackStarTotal(stats, pack.id);
         const maxStars = puzzleCount * 3;
 
@@ -63,6 +65,7 @@ export function PuzzlePacks({ stats, onSelectPack, embedded }: PuzzlePacksProps)
             </div>
             <div className="pack-cover-body">
               <span className={`pack-status-chip is-${status}`}>{statusLabel}</span>
+              {seasonChip && <span className={`pack-season-chip ${seasonChip === 'In season' ? 'is-in' : 'is-out'}`}>{seasonChip}</span>}
               <span className="pack-cover-name">{pack.name}</span>
               <span className="pack-cover-desc">{pack.description}</span>
               <div className="pack-level-dots" aria-hidden="true">

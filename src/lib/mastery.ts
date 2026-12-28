@@ -8,7 +8,7 @@ const TIER_THRESHOLDS: { tier: MasteryTier; completions: number }[] = [
 ];
 
 export const MASTERY_INFO: Record<MasteryTier, { label: string; icon: string; color: string }> = {
-  none: { label: 'Uncharted', icon: '○', color: '#5e5e72' },
+  none: { label: 'Not started', icon: '○', color: '#5e5e72' },
   bronze: { label: 'Bronze', icon: '🥉', color: '#cd7f32' },
   silver: { label: 'Silver', icon: '🥈', color: '#c0c0c0' },
   gold: { label: 'Gold', icon: '🥇', color: '#ffd700' },

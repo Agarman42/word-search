@@ -10,7 +10,9 @@ import {
   msUntilNextLocalMidnight,
 } from '../lib/daily';
 import { getAllStarTotal } from '../lib/packStars';
-import { getArchiveSummary, getDailyArchive } from '../lib/dailyArchive';
+import { DAILY_ARCHIVE_DAYS, getArchiveSummary, getDailyArchive } from '../lib/dailyArchive';
+import { getPostDailyGoal } from '../lib/homeGoals';
+import { foundCountLabel, getDailyInProgress } from '../lib/inProgress';
 import { getPublicPacks } from '../lib/packs';
 import { getPackPlayState } from '../lib/packPlay';
 import { getContinueLabel, getContinueSession } from '../lib/continueSession';
@@ -68,6 +70,7 @@ export function Home({
   onPacks,
   onWeekly,
   onStartMode,
+  onPostDailyGoal,
   dailyCompleted,
   showDailyNudge,
   onDismissDailyNudge,
@@ -88,9 +91,12 @@ export function Home({
   const freezeSaving = freezeWouldSaveStreak(stats, today);
   const streakAtRisk = visibleStreak >= 2 && !dailyCompleted;
   const dailyNumber = getDailyNumber(today);
-  const archive = getDailyArchive(stats.completedDailyDates, today, 7);
+  const archive = getDailyArchive(stats.completedDailyDates, today, DAILY_ARCHIVE_DAYS);
+  const dailyResume = dailyCompleted ? null : getDailyInProgress(today);
+  const dailyResumeLabel = foundCountLabel(dailyResume);
+  const postDailyGoal = dailyCompleted ? getPostDailyGoal(stats) : null;
   const archiveSummary = getArchiveSummary(archive);
-  const pastDays = archive.slice(1);
+  const pastDays = archive.slice(1, 7);
   const publicPacks = getPublicPacks();
   const packsComplete = publicPacks.filter((pack) => getPackPlayState(stats, pack.id)?.status === 'complete').length;
   const packsOpen = publicPacks.length - packsComplete;
@@ -136,18 +142,24 @@ export function Home({
           <section className="home-primary">
             <button
               className={`home-daily-btn ${dailyCompleted ? 'is-done' : ''} ${streakAtRisk ? 'is-risk' : ''}`}
-              onClick={onDaily}
+              onClick={dailyCompleted && postDailyGoal ? onPostDailyGoal : onDaily}
             >
               <span className="home-daily-kicker">
                 {dailyCompleted ? "Today's puzzle" : `Daily #${dailyNumber}`}
               </span>
               <span className="home-daily-title">
-                {dailyCompleted ? 'Done' : 'Play today'}
+                {dailyCompleted
+                  ? postDailyGoal?.label ?? 'Done'
+                  : dailyResumeLabel
+                    ? 'Continue'
+                    : 'Play today'}
               </span>
               <span className="home-daily-sub">
                 {dailyCompleted
-                  ? `Tomorrow is ${tomorrowCat.name} · next daily in ${nextDailyIn}`
-                  : commentary}
+                  ? `${postDailyGoal?.sublabel ?? `Tomorrow is ${tomorrowCat.name}`} · next daily in ${nextDailyIn}`
+                  : dailyResumeLabel
+                    ? `${dailyResumeLabel} · pick up where you left off`
+                    : commentary}
               </span>
               <span className={`home-daily-streak ${streakAtRisk ? 'is-risk' : ''}`}>
                 <IconStreak size={14} />
@@ -182,7 +194,7 @@ export function Home({
               </button>
             )}
 
-            {(visibleStreak > 0 || freezeReady) && (
+            {(visibleStreak > 0 || freezeSaving) && (
               <div className={`home-freeze-card panel-card ${freezeReady ? 'is-ready' : 'is-used'}`}>
                 <span className="home-archive-kicker">Streak freeze</span>
                 <span className="home-archive-title">{getStreakFreezeLabel(stats, today)}</span>

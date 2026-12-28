@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CategoryId, Cell, PlacedWord, Settings } from '../types';
-import { cellKey, findMatchingWord, getLineCells, getRevealCells } from '../lib/gameLogic';
+import { cellKey, findMatchingWord, snapLineFromPointer, getRevealCells } from '../lib/gameLogic';
 import { getCategoryFoundColor } from '../lib/categoryThemes';
 import {
   cellCenterPercent,
@@ -195,11 +195,25 @@ export function Grid({
     triggerHaptic(settings.haptics, 'light');
   };
 
+  const pathFromPointer = (clientX: number, clientY: number): Cell[] | null => {
+    const el = gridRef.current;
+    const start = startCellRef.current;
+    if (!el || !start) return null;
+    const rect = el.getBoundingClientRect();
+    return snapLineFromPointer(
+      start,
+      clientX - rect.left,
+      clientY - rect.top,
+      rect.width,
+      rect.height,
+      gridSize,
+    );
+  };
+
   const handlePointerMove = (e: React.PointerEvent) => {
     if (!selecting || !startCellRef.current || pointerIdRef.current !== e.pointerId) return;
-    const cell = getCellFromPoint(e.clientX, e.clientY);
-    if (!cell) return;
-    const path = getLineCells(startCellRef.current, cell, gridSize);
+    const path = pathFromPointer(e.clientX, e.clientY);
+    if (!path) return;
     if (path.length !== currentCellsRef.current.length) {
       triggerHaptic(settings.haptics, 'light');
     }
@@ -221,9 +235,9 @@ export function Grid({
       const color = getCategoryFoundColor(category, foundWords.size);
       const cells = getRevealCells(match, matchedCells);
       setCommitTrail({ word: match.word, cells, color });
+      playFoundSound(sound, foundWords.size, match.word.length);
       triggerHapticByLength(settings.haptics, match.word.length);
       runRevealAnimation(match, matchedCells, () => {
-        playFoundSound(sound, foundWords.size, match.word.length);
         triggerHaptic(settings.haptics, 'success');
         onWordFound(match);
         onRevealComplete?.(match);
