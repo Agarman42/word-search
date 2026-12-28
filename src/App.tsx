@@ -22,6 +22,7 @@ import { AchievementsPanel } from './components/AchievementsPanel';
 import { WeeklyRecap } from './components/WeeklyRecap';
 import { Onboarding } from './components/Onboarding';
 import { Navigation } from './components/Navigation';
+import { ScreenHeader } from './components/ScreenHeader';
 import { AmbientBackground } from './components/AmbientBackground';
 import { VersionFooter } from './components/VersionFooter';
 import { AchievementUnlock } from './components/AchievementUnlock';
@@ -484,6 +485,7 @@ export default function App() {
         )}
         {screen === 'stats' && (
           <div className="screen stats-hub-screen">
+            <ScreenHeader title="Stats" subtitle="Streaks, records, and awards" />
             <div className="stats-hub-tabs" role="tablist">
               {(
                 [

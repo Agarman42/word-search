@@ -13,10 +13,10 @@ interface PuzzleHubProps {
   onSelectPack: (packId: string, level: number, category: CategoryId) => void;
 }
 
-const TABS: { id: PuzzleTab; label: string; icon: string }[] = [
-  { id: 'categories', label: 'Categories', icon: '🎯' },
-  { id: 'packs', label: 'Packs', icon: '📦' },
-  { id: 'atlas', label: 'Atlas', icon: '🗺️' },
+const TABS: { id: PuzzleTab; label: string }[] = [
+  { id: 'categories', label: 'Categories' },
+  { id: 'packs', label: 'Packs' },
+  { id: 'atlas', label: 'Atlas' },
 ];
 
 export function PuzzleHub({
@@ -45,7 +45,6 @@ export function PuzzleHub({
             className={`puzzle-tab ${tab === t.id ? 'active' : ''}`}
             onClick={() => setTab(t.id)}
           >
-            <span className="puzzle-tab-icon">{t.icon}</span>
             {t.label}
           </button>
         ))}

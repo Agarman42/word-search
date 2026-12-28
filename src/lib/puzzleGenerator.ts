@@ -231,14 +231,18 @@ function tryPlace(
 
       if (positions.length === 0) break;
 
-      // Prefer preferred kind, then underrepresented kinds via score
-      positions.sort((a, b) => {
-        const prefA = a.kind === preferredKind ? 50 : 0;
-        const prefB = b.kind === preferredKind ? 50 : 0;
-        const scoreA = placementScore(a, counts, placed.length, attemptRng) + prefA;
-        const scoreB = placementScore(b, counts, placed.length, attemptRng) + prefB;
-        return scoreB - scoreA;
+      // Score once per candidate. Calling rng inside sort made daily boards
+      // depend on comparator call order, so two players could see different grids.
+      const scored = positions.map((pos) => {
+        const pref = pos.kind === preferredKind ? 50 : 0;
+        return {
+          pos,
+          score: placementScore(pos, counts, placed.length, attemptRng) + pref,
+        };
       });
+      scored.sort((a, b) => b.score - a.score || a.pos.r - b.pos.r || a.pos.c - b.pos.c || a.pos.dr - b.pos.dr || a.pos.dc - b.pos.dc);
+      positions.length = 0;
+      for (const item of scored) positions.push(item.pos);
 
       // Try top candidates (not only first, first may still fail rare race)
       let placedWord = false;

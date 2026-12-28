@@ -11,6 +11,47 @@ export function cellsEqual(a: Cell, b: Cell): boolean {
   return a.row === b.row && a.col === b.col;
 }
 
+/** Dead zone before a drag leaves the start cell, in cell units. */
+export const SNAP_DEADZONE = 0.32;
+
+/**
+ * Diagonals get a slightly wider cone than axes so a finger that is close
+ * to 45 degrees still locks onto the diagonal hunt.
+ */
+const DIAGONAL_CONE_DEG = 28;
+
+const SNAP_DIRS: { deg: number; dr: number; dc: number }[] = [
+  { deg: 0, dr: 0, dc: 1 },
+  { deg: 45, dr: 1, dc: 1 },
+  { deg: 90, dr: 1, dc: 0 },
+  { deg: 135, dr: 1, dc: -1 },
+  { deg: 180, dr: 0, dc: -1 },
+  { deg: 225, dr: -1, dc: -1 },
+  { deg: 270, dr: -1, dc: 0 },
+  { deg: 315, dr: -1, dc: 1 },
+];
+
+function angleDelta(a: number, b: number): number {
+  const d = Math.abs(a - b) % 360;
+  return d > 180 ? 360 - d : d;
+}
+
+function pickSnapDirection(nx: number, ny: number): { dr: number; dc: number } {
+  let angle = (Math.atan2(ny, nx) * 180) / Math.PI;
+  if (angle < 0) angle += 360;
+  let best = SNAP_DIRS[0];
+  let bestScore = Infinity;
+  for (const dir of SNAP_DIRS) {
+    const half = dir.deg % 90 === 0 ? 45 - DIAGONAL_CONE_DEG : DIAGONAL_CONE_DEG;
+    const score = angleDelta(angle, dir.deg) / half;
+    if (score < bestScore) {
+      bestScore = score;
+      best = dir;
+    }
+  }
+  return { dr: best.dr, dc: best.dc };
+}
+
 export function getLineCells(start: Cell, end: Cell, gridSize: number): Cell[] {
   const dr = end.row - start.row;
   const dc = end.col - start.col;
@@ -47,6 +88,58 @@ export function getLineCells(start: Cell, end: Cell, gridSize: number): Cell[] {
   }
 
   return cells;
+}
+
+/**
+ * Snap a pointer drag using real cell size. Tall phone cells no longer
+ * force a 45 degree finger path to read as vertical.
+ */
+export function snapLineFromVector(
+  start: Cell,
+  dxPx: number,
+  dyPx: number,
+  cellW: number,
+  cellH: number,
+  gridSize: number,
+): Cell[] {
+  const width = Math.max(cellW, 1);
+  const height = Math.max(cellH, 1);
+  const dx = dxPx / width;
+  const dy = dyPx / height;
+  const dist = Math.hypot(dx, dy);
+  if (dist < SNAP_DEADZONE) return [start];
+
+  const dir = pickSnapDirection(dx / dist, dy / dist);
+  const stepLenSq = dir.dc * dir.dc + dir.dr * dir.dr;
+  const projected = (dx * dir.dc + dy * dir.dr) / stepLenSq;
+  const steps = Math.max(0, Math.round(projected));
+
+  const cells: Cell[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const r = start.row + dir.dr * i;
+    const c = start.col + dir.dc * i;
+    if (r >= 0 && r < gridSize && c >= 0 && c < gridSize) {
+      cells.push({ row: r, col: c });
+    } else {
+      break;
+    }
+  }
+  return cells.length > 0 ? cells : [start];
+}
+
+export function snapLineFromPointer(
+  start: Cell,
+  pointerX: number,
+  pointerY: number,
+  gridWidth: number,
+  gridHeight: number,
+  gridSize: number,
+): Cell[] {
+  const cellW = gridWidth / gridSize;
+  const cellH = gridHeight / gridSize;
+  const startX = (start.col + 0.5) * cellW;
+  const startY = (start.row + 0.5) * cellH;
+  return snapLineFromVector(start, pointerX - startX, pointerY - startY, cellW, cellH, gridSize);
 }
 
 export function getWordFromCells(grid: string[][], cells: Cell[]): string {

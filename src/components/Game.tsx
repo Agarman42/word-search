@@ -38,6 +38,12 @@ import { generateChallengeUrl } from '../lib/share';
 import type { ShareBoardSnapshot } from '../lib/shareImage';
 import { getPack } from '../lib/packs';
 import { getPackPlaySeed } from '../lib/packPlay';
+import {
+  clearInProgress,
+  loadInProgress,
+  makeProgressKey,
+  saveInProgress,
+} from '../lib/inProgress';
 import { resolvePackLevelConfig } from '../lib/resolvePackLevel';
 import { isCuratedPack } from '../lib/curatedPacks';
 import { displayWord } from '../lib/wordDisplay';
@@ -141,7 +147,18 @@ export function Game({
 
   const dailyDate = dailyDateProp || todayString();
 
-  const seed = useMemo(() => {
+  const progressKey = makeProgressKey({
+    category,
+    isDaily,
+    dailyDate,
+    packId,
+    packLevel,
+    packReplayRound,
+    challengeSeed: challenge?.seed,
+  });
+  const [savedProgress] = useState(() => loadInProgress(progressKey));
+
+  const computedSeed = useMemo(() => {
     if (isDaily) return getDailySeed(dailyDate);
     if (challenge?.seed) return challenge.seed;
     if (isPack) {
@@ -149,6 +166,20 @@ export function Game({
     }
     return `${category}-${sessionSalt.current}-layout-${layoutKey}`;
   }, [category, isDaily, dailyDate, challenge, isPack, packId, packLevel, packReplayRound, layoutKey]);
+
+  const seed = useMemo(() => {
+    if (!savedProgress?.seed) return computedSeed;
+    if (isDaily || isPack || challenge) {
+      return savedProgress.seed === computedSeed ? savedProgress.seed : computedSeed;
+    }
+    if (layoutKey !== initialLayoutKey) return computedSeed;
+    return savedProgress.seed;
+  }, [savedProgress, computedSeed, isDaily, isPack, challenge, layoutKey, initialLayoutKey]);
+
+  const resumeActive =
+    !!savedProgress &&
+    savedProgress.seed === seed &&
+    (savedProgress.found.length > 0 || savedProgress.hintUsed);
 
   const packLevelConfig = useMemo(() => {
     if (isPack && packId != null && packLevel != null) {
@@ -213,11 +244,29 @@ export function Game({
     [settings.sound, settings.soundPack],
   );
 
-  const [foundWords, setFoundWords] = useState<Map<string, string>>(new Map());
-  const [foundPatterns, setFoundPatterns] = useState<Map<string, number>>(new Map());
-  const [wrongAttempts, setWrongAttempts] = useState(0);
-  const [elapsed, setElapsed] = useState(0);
-  const [blitzRemaining, setBlitzRemaining] = useState(BLITZ_DURATION_MS);
+  const [foundWords, setFoundWords] = useState<Map<string, string>>(() => {
+    const next = new Map<string, string>();
+    if (!resumeActive || !savedProgress) return next;
+    for (const item of savedProgress.found) next.set(item.word, item.color);
+    return next;
+  });
+  const [foundPatterns, setFoundPatterns] = useState<Map<string, number>>(() => {
+    const next = new Map<string, number>();
+    if (!resumeActive || !savedProgress) return next;
+    for (const item of savedProgress.found) next.set(item.word, item.pattern);
+    return next;
+  });
+  const [wrongAttempts, setWrongAttempts] = useState(() =>
+    resumeActive && savedProgress ? savedProgress.wrongAttempts : 0,
+  );
+  const [elapsed, setElapsed] = useState(() =>
+    resumeActive && savedProgress ? savedProgress.elapsedMs : 0,
+  );
+  const [blitzRemaining, setBlitzRemaining] = useState(() =>
+    resumeActive && savedProgress?.blitzRemainingMs != null
+      ? savedProgress.blitzRemainingMs
+      : BLITZ_DURATION_MS,
+  );
   const [completed, setCompleted] = useState(false);
   const [progressSweep, setProgressSweep] = useState(false);
   const [lastFound, setLastFound] = useState<string | null>(null);
@@ -226,14 +275,21 @@ export function Game({
   const [coopPlayer, setCoopPlayer] = useState(1);
   const [completionMsg, setCompletionMsg] = useState('');
   const [hintCell, setHintCell] = useState<Cell | null>(null);
-  const [hintWord, setHintWord] = useState<string | null>(null);
-  const [hintUsed, setHintUsed] = useState(false);
+  const [hintWord, setHintWord] = useState<string | null>(() =>
+    resumeActive && savedProgress ? savedProgress.hintWord : null,
+  );
+  const [hintUsed, setHintUsed] = useState(() =>
+    resumeActive && savedProgress ? savedProgress.hintUsed : false,
+  );
   const [showUndo, setShowUndo] = useState(false);
   const [isLandscape, setIsLandscape] = useState(false);
   const [gridReady, setGridReady] = useState(false);
   const [pulseCells, setPulseCells] = useState<Cell[]>([]);
   const pulseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const startTime = useRef(Date.now());
+  const startTime = useRef(
+    resumeActive && savedProgress ? Date.now() - savedProgress.elapsedMs : Date.now(),
+  );
+  const finishingRef = useRef(false);
   const blitzEnded = useRef(false);
   const foundCountRef = useRef(0);
   const undoTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -268,7 +324,7 @@ export function Game({
   const handleWordTap = useCallback((word: PlacedWord) => {
     if (foundWords.has(word.word)) return;
     if (pulseTimeoutRef.current) clearTimeout(pulseTimeoutRef.current);
-    setPulseCells(word.cells);
+    setPulseCells(word.cells[0] ? [word.cells[0]] : []);
     pulseTimeoutRef.current = setTimeout(() => {
       setPulseCells([]);
       pulseTimeoutRef.current = null;
@@ -294,16 +350,103 @@ export function Game({
     setBlitzRemaining(BLITZ_DURATION_MS);
     startTime.current = Date.now();
     blitzEnded.current = false;
+    finishingRef.current = false;
   }, []);
+
+  const persistProgress = useCallback(() => {
+    if (completed || finishingRef.current || foundWords.size === 0) return;
+    if (!isBlitz && foundWords.size >= puzzle.words.length && puzzle.words.length > 0) return;
+    saveInProgress({
+      key: progressKey,
+      seed,
+      category,
+      isDaily,
+      dailyDate: isDaily ? dailyDate : undefined,
+      packId,
+      packLevel,
+      packReplayRound,
+      challengeSeed: challenge?.seed,
+      found: [...foundWords.entries()].map(([word, color]) => ({
+        word,
+        color,
+        pattern: foundPatterns.get(word) ?? 0,
+      })),
+      hintUsed,
+      hintWord,
+      wrongAttempts,
+      elapsedMs: isBlitz ? BLITZ_DURATION_MS - blitzRemaining : Date.now() - startTime.current,
+      blitzRemainingMs: isBlitz ? blitzRemaining : undefined,
+      startedAt: startTime.current,
+      savedAt: Date.now(),
+    });
+  }, [
+    completed,
+    foundWords,
+    foundPatterns,
+    progressKey,
+    seed,
+    category,
+    isDaily,
+    dailyDate,
+    packId,
+    packLevel,
+    packReplayRound,
+    challenge?.seed,
+    hintUsed,
+    hintWord,
+    wrongAttempts,
+    isBlitz,
+    blitzRemaining,
+    puzzle.words.length,
+  ]);
+
+  const persistRef = useRef(persistProgress);
+  persistRef.current = persistProgress;
+
+  useEffect(() => {
+    persistRef.current();
+  }, [foundWords, hintUsed, wrongAttempts, completed]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => persistRef.current(), 2000);
+    return () => {
+      window.clearInterval(id);
+      persistRef.current();
+    };
+  }, []);
+
+  useEffect(() => {
+    const allowed = new Set(puzzle.words.map((w) => w.word));
+    setFoundWords((prev) => {
+      const next = new Map([...prev].filter(([word]) => allowed.has(word)));
+      return next.size === prev.size ? prev : next;
+    });
+    setFoundPatterns((prev) => {
+      const next = new Map([...prev].filter(([word]) => allowed.has(word)));
+      return next.size === prev.size ? prev : next;
+    });
+    if (resumeActive && savedProgress && savedProgress.found.length >= puzzle.words.length && puzzle.words.length > 0) {
+      clearInProgress(progressKey);
+    }
+  }, [puzzle, resumeActive, savedProgress, progressKey]);
+
+  useEffect(() => {
+    if (!resumeActive || !hintWord) return;
+    const placed = puzzle.words.find((w) => w.word === hintWord);
+    if (placed) setHintCell(placed.cells[0] ?? null);
+  }, [resumeActive, hintWord, puzzle.words]);
 
   const handleNewLayout = useCallback(() => {
     if (!canShuffle) return;
+    clearInProgress(progressKey);
     setLayoutKey((k) => k + 1);
     resetPuzzleState();
-  }, [canShuffle, resetPuzzleState]);
+  }, [canShuffle, progressKey, resetPuzzleState]);
 
   const finishGame = useCallback(
-    (wordsFoundCount: number, timeUp = false) => {
+    (wordsFoundCount: number) => {
+      finishingRef.current = true;
+      clearInProgress(progressKey);
       // Commit any pending miss so flawless / stats stay consistent
       let misses = wrongAttemptsRef.current;
       if (pendingWrongRef.current) {
@@ -352,7 +495,6 @@ export function Game({
         ...(hintUsed ? { usedHint: true } : {}),
       };
       onComplete(record);
-      if (isDaily && !timeUp) setShowShare(true);
     },
     [
       isBlitz,
@@ -370,6 +512,7 @@ export function Game({
       packLevel,
       hintUsed,
       onComplete,
+      progressKey,
     ],
   );
 
@@ -389,7 +532,7 @@ export function Game({
       setBlitzRemaining(Math.max(0, rem));
       if (rem <= 0 && !blitzEnded.current) {
         blitzEnded.current = true;
-        finishGame(foundCountRef.current, true);
+        finishGame(foundCountRef.current);
       }
     }, 100);
     return () => clearInterval(interval);

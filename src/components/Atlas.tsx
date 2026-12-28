@@ -47,7 +47,7 @@ export function Atlas({ stats, onSelectCategory, embedded }: AtlasProps) {
     <>
       <p className="atlas-lead">
         {exploredCount === 0
-          ? 'Uncharted. Tap a region to light your first path.'
+          ? 'Tap a region to start exploring.'
           : `${exploredCount} of ${CATEGORIES.length} regions explored · paths light as you play`}
       </p>
       <div className="atlas-map glass-panel">
@@ -87,8 +87,8 @@ export function Atlas({ stats, onSelectCategory, embedded }: AtlasProps) {
                 '--node-color': cat.color,
               } as React.CSSProperties}
               onClick={() => onSelectCategory(cat.id)}
-              title={explored ? cat.name : `${cat.name}, uncharted`}
-              aria-label={explored ? cat.name : `${cat.name}, uncharted, tap to play`}
+              title={explored ? cat.name : `${cat.name}, not started`}
+              aria-label={explored ? cat.name : `${cat.name}, not started, tap to play`}
             >
               <span className="atlas-node-icon">
                 <CategoryIcon id={cat.id} size={explored ? 18 : 16} />

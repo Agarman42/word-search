@@ -31,7 +31,7 @@ export const ONBOARDING_STEPS: {
   {
     type: 'demo-swipe',
     title: 'Drag a straight line',
-    body: 'Press a letter and swipe through the word. Horizontal, vertical, or diagonal, if it matches the list, it counts.',
+    body: 'Press a letter and drag through the word. Horizontal, vertical, or diagonal, if it matches the list, it counts.',
   },
   {
     type: 'demo-wrong',

@@ -71,7 +71,11 @@ export function GameComplete({
   nextDailyIn,
 }: GameCompleteProps) {
   const [challengeCopied, setChallengeCopied] = useState(false);
-  const headline = isBlitz ? 'Blitz complete!' : 'You found them all!';
+  const headline = isBlitz
+    ? wordsFound > 0
+      ? 'Blitz complete!'
+      : 'Time is up'
+    : 'You found them all!';
 
   const handleCopyChallenge = async () => {
     if (!onCopyChallenge) return;
@@ -101,6 +105,7 @@ export function GameComplete({
       )}
 
       <div className="game-complete-card">
+        <div className="complete-scroll">
         <div className="complete-hero">
           <div className="complete-check-ring">
             {isPerfect ? (
@@ -192,6 +197,7 @@ export function GameComplete({
           </div>
         </div>
 
+        </div>
         <div className="complete-actions">
           {isDaily && onShare && (
             <button className="btn btn-primary btn-glow btn-complete-primary" onClick={onShare}>

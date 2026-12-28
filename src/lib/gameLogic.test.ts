@@ -4,6 +4,9 @@ import {
   selectionMatchesWord,
   getRevealCells,
   findMatchingWord,
+  getLineCells,
+  snapLineFromPointer,
+  snapLineFromVector,
   SELECTION_GRACE,
 } from './gameLogic';
 import type { PlacedWord } from '../types';
@@ -58,6 +61,44 @@ describe('getRevealCells', () => {
   it('returns reverse cells for reverse swipe', () => {
     const rev = [...cat.cells].reverse();
     expect(getRevealCells(cat, rev)).toEqual(rev);
+  });
+});
+
+describe('snapLineFromVector', () => {
+  const start = { row: 4, col: 4 };
+
+  it('stays on the start cell inside the dead zone', () => {
+    expect(snapLineFromVector(start, 4, 4, 36, 55, 10)).toEqual([start]);
+  });
+
+  it('locks a visual 45 degree drag onto a diagonal even when cells are tall', () => {
+    // Phone-like cells: 36 wide, 55 tall. A 45 degree finger path is not 45 degrees in cell index space.
+    const path = snapLineFromVector(start, 72, 72, 36, 55, 10);
+    expect(path[0]).toEqual(start);
+    expect(path.length).toBeGreaterThan(1);
+    const last = path[path.length - 1];
+    expect(last.row - start.row).toBe(last.col - start.col);
+    expect(last.row).toBeGreaterThan(start.row);
+  });
+
+  it('still prefers a straight horizontal swipe', () => {
+    const path = snapLineFromVector(start, 110, 8, 36, 55, 10);
+    expect(path.every((c) => c.row === start.row)).toBe(true);
+    expect(path[path.length - 1].col).toBeGreaterThan(start.col);
+  });
+
+  it('maps pointer coordinates through the grid box', () => {
+    const path = snapLineFromPointer(start, 4.5 * 36, 6.5 * 55, 360, 550, 10);
+    expect(path[0]).toEqual(start);
+    expect(path[path.length - 1]).toEqual({ row: 6, col: 4 });
+  });
+
+  it('keeps cell-index snapping for square steps', () => {
+    expect(getLineCells({ row: 0, col: 0 }, { row: 2, col: 2 }, 8)).toEqual([
+      { row: 0, col: 0 },
+      { row: 1, col: 1 },
+      { row: 2, col: 2 },
+    ]);
   });
 });
 
