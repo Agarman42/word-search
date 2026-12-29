@@ -429,15 +429,15 @@ html.theme-dark .panel-card {
 }
 
 .btn-glass {
-  background: #f9fafb;
+  background: var(--card-bg);
   color: var(--text);
   padding: 16px 20px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--card-border);
 }
 
 .btn-glass:hover {
-  background: #f3f4f6;
-  border-color: #d1d5db;
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
 }
 
 html.theme-dark .btn-glass {
@@ -1326,7 +1326,7 @@ html.theme-dark .game-complete-overlay {
 }
 
 .complete-hero-stat {
-  padding: 8px 24px 20px;
+  padding: 4px 24px 10px;
 }
 
 .complete-hero-value {
@@ -1404,7 +1404,7 @@ html.theme-dark .complete-achievement-banner {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-  padding: 0 20px 20px;
+  padding: 0 20px 12px;
 }
 
 .complete-stat-pill {
@@ -1437,6 +1437,7 @@ html.theme-dark .complete-achievement-banner {
   padding: 16px 20px 22px;
   background: var(--bg-elevated);
   border-top: 1px solid var(--border);
+  flex: 0 0 auto;
 }
 
 .btn-complete-primary {
@@ -2195,8 +2196,24 @@ html.theme-dark .seasonal-desc { color: var(--text-muted); }
 }
 
 @keyframes letterRevealPop {
-  from { transform: scale(0.9); }
-  to { transform: scale(1); }
+  0% { transform: scale(0.86); }
+  70% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+.grid-cell.found {
+  animation: foundSettle 0.32s var(--ease-spring);
+}
+
+@keyframes foundSettle {
+  0% { transform: scale(0.96); }
+  60% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+.reduce-motion .grid-cell.found,
+.reduce-motion .grid-cell.revealing {
+  animation: none;
 }
 
 .reveal-line-trail {
@@ -4785,7 +4802,7 @@ a:focus:not(:focus-visible) {
 }
 
 .stats-hub-screen {
-  padding-bottom: 8px;
+  padding-bottom: 28px;
 }
 
 .stats-embedded .screen-header,
@@ -7140,7 +7157,12 @@ html.theme-dark .option-btn.active {
   max-width: 360px;
   width: 100%;
   max-height: calc(100dvh - 28px - var(--version-height) - var(--safe-top) - var(--safe-bottom));
+  overflow: hidden;
+}
+
+.game-complete-card .complete-scroll {
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .share-card-visual {
@@ -7273,17 +7295,22 @@ html.theme-dark .option-btn.active {
 }
 
 .home-archive-day {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.68rem;
+  font-size: 0.58rem;
   font-weight: 700;
   color: var(--text-muted);
   background: var(--surface);
   border: 1px solid var(--border);
+}
+
+.home-archive-day.is-today {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .home-archive-day.is-done {
@@ -7334,7 +7361,7 @@ html.theme-dark .option-btn.active {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding-bottom: 36px;
+  padding-bottom: 64px;
 }
 
 .archive-top {
@@ -7770,4 +7797,162 @@ html.theme-dark .share-preview {
 
 .stats-hub-screen .screen-header {
   margin-bottom: 12px;
+}
+
+/* v2.9.0: daily calendar, copy result, and store-ready polish */
+
+.home-copy-result {
+  width: 100%;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 12px 16px;
+  font-weight: 600;
+}
+
+.home-primary .home-continue {
+  margin-top: 10px;
+}
+
+.stats-streak-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.stats-streak-pair .stats-highlight {
+  margin-bottom: 0;
+}
+
+.daily-calendar {
+  padding: 14px 12px 16px;
+  margin-bottom: 14px;
+}
+
+.daily-calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.daily-calendar-title-wrap {
+  text-align: center;
+  min-width: 0;
+}
+
+.daily-calendar-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.daily-calendar-meta {
+  margin: 2px 0 0;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.daily-calendar-nav {
+  min-width: 64px;
+  min-height: 44px;
+  padding: 8px 10px;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.daily-calendar-nav:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.daily-calendar-weekdays,
+.daily-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.daily-calendar-weekdays {
+  margin-bottom: 6px;
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.daily-calendar-day {
+  min-height: 34px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 0.82rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+button.daily-calendar-day {
+  cursor: pointer;
+}
+
+.daily-calendar-day.is-out {
+  opacity: 0.38;
+}
+
+.daily-calendar-day.is-today {
+  border-color: var(--accent);
+}
+
+.daily-calendar-day.is-open {
+  background: color-mix(in srgb, var(--accent) 10%, var(--card-bg));
+}
+
+.daily-calendar-day.is-done {
+  background: var(--accent);
+  color: #fff;
+}
+
+.daily-calendar-day.is-future {
+  opacity: 0.35;
+}
+
+.share-actions .btn,
+.complete-actions .btn {
+  justify-content: center;
+}
+
+@media (max-width: 420px) {
+  .daily-calendar-day {
+    min-height: 36px;
+    font-size: 0.76rem;
+  }
+
+  .complete-hero {
+    padding: 18px 18px 10px;
+  }
+
+  .complete-check-ring {
+    width: 56px;
+    height: 56px;
+    margin-bottom: 10px;
+  }
+
+  .complete-headline {
+    font-size: 1.28rem;
+  }
+
+  .complete-stat-row {
+    padding-bottom: 8px;
+  }
+
+  .complete-actions {
+    padding: 12px 16px 16px;
+  }
 }

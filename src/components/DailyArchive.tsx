@@ -1,8 +1,10 @@
 import type { Stats } from '../types';
 import { getArchiveSummary, getDailyArchive, type DailyArchiveEntry } from '../lib/dailyArchive';
 import { todayString } from '../lib/rng';
+import { formatTime } from '../lib/gameLogic';
 import { CategoryIcon, IconBack } from './Icons';
 import { ScreenHeader } from './ScreenHeader';
+import { DailyCalendar } from './DailyCalendar';
 
 interface DailyArchiveProps {
   stats: Stats;
@@ -12,9 +14,11 @@ interface DailyArchiveProps {
 
 function ArchiveRow({
   entry,
+  timeMs,
   onPlay,
 }: {
   entry: DailyArchiveEntry;
+  timeMs?: number;
   onPlay: (date: string) => void;
 }) {
   const status = entry.completed ? 'Done' : entry.isToday ? 'Play today' : 'Play';
@@ -35,7 +39,11 @@ function ArchiveRow({
         <span className="archive-card-title">{entry.label}</span>
         <span className="archive-card-sub">
           {entry.categoryName}
-          {entry.completed ? ' · Solved' : ' · Words stay hidden until you play'}
+          {entry.completed
+            ? timeMs != null
+              ? ` · Solved in ${formatTime(timeMs)}`
+              : ' · Solved'
+            : ' · Words stay hidden until you play'}
         </span>
       </span>
       <span className={`archive-card-status ${entry.completed ? 'is-done' : ''}`}>{status}</span>
@@ -57,10 +65,16 @@ export function DailyArchive({ stats, onBack, onPlayDate }: DailyArchiveProps) {
           <IconBack />
         </button>
         <ScreenHeader
-          title="Daily archive"
+          title="Daily calendar"
           subtitle="Catch up on recent puzzles. Today's daily stays the main path."
         />
       </div>
+
+      <DailyCalendar
+        completedDates={stats.completedDailyDates}
+        dailyResults={stats.dailyResults}
+        onPlayDate={onPlayDate}
+      />
 
       <div className="archive-summary panel-card">
         <div>
@@ -79,7 +93,11 @@ export function DailyArchive({ stats, onBack, onPlayDate }: DailyArchiveProps) {
       {todayEntry && (
         <section className="archive-section" aria-label="Today">
           <h3 className="archive-section-title">Today</h3>
-          <ArchiveRow entry={todayEntry} onPlay={onPlayDate} />
+          <ArchiveRow
+            entry={todayEntry}
+            timeMs={stats.dailyResults?.[todayEntry.date]?.timeMs}
+            onPlay={onPlayDate}
+          />
         </section>
       )}
 
@@ -87,7 +105,12 @@ export function DailyArchive({ stats, onBack, onPlayDate }: DailyArchiveProps) {
         <h3 className="archive-section-title">Past dailies</h3>
         <div className="archive-list">
           {pastEntries.map((entry) => (
-            <ArchiveRow key={entry.date} entry={entry} onPlay={onPlayDate} />
+            <ArchiveRow
+              key={entry.date}
+              entry={entry}
+              timeMs={stats.dailyResults?.[entry.date]?.timeMs}
+              onPlay={onPlayDate}
+            />
           ))}
         </div>
       </section>

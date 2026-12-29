@@ -26,6 +26,7 @@ interface GameCompleteProps {
   onInstall?: () => void;
   onDismissInstall?: () => void;
   onShare?: () => void;
+  onCopyResult?: () => void | Promise<void>;
   onCopyChallenge?: () => void | Promise<void>;
   onPlayAgain?: () => void;
   playAgainLabel?: string;
@@ -35,6 +36,7 @@ interface GameCompleteProps {
   hasNextPackLevel?: boolean;
   starsEarned?: number;
   dailyStreak?: number;
+  bestStreak?: number;
   tomorrowLabel?: string;
   nextDailyIn?: string;
 }
@@ -58,6 +60,7 @@ export function GameComplete({
   onInstall,
   onDismissInstall,
   onShare,
+  onCopyResult,
   onCopyChallenge,
   onPlayAgain,
   playAgainLabel = 'Play again',
@@ -67,10 +70,12 @@ export function GameComplete({
   hasNextPackLevel = false,
   starsEarned = 0,
   dailyStreak = 0,
+  bestStreak = 0,
   tomorrowLabel,
   nextDailyIn,
 }: GameCompleteProps) {
   const [challengeCopied, setChallengeCopied] = useState(false);
+  const [resultCopied, setResultCopied] = useState(false);
   const headline = isBlitz
     ? wordsFound > 0
       ? 'Blitz complete!'
@@ -82,6 +87,13 @@ export function GameComplete({
     await onCopyChallenge();
     setChallengeCopied(true);
     setTimeout(() => setChallengeCopied(false), 2000);
+  };
+
+  const handleCopyResult = async () => {
+    if (!onCopyResult) return;
+    await onCopyResult();
+    setResultCopied(true);
+    setTimeout(() => setResultCopied(false), 2000);
   };
 
   return (
@@ -118,7 +130,7 @@ export function GameComplete({
           </div>
           <p className="complete-eyebrow">
             {isBlitz ? "Time's up" : isDaily ? 'Daily complete' : isPack ? 'Level clear' : 'Puzzle solved'}
-            {modeLabel ? ` · ${modeLabel}` : ''}
+            {!isDaily && modeLabel ? ` · ${modeLabel}` : ''}
           </p>
           <h2 className="complete-headline">{headline}</h2>
           <p className="complete-message">{completionMsg}</p>
@@ -131,6 +143,17 @@ export function GameComplete({
           <span className="complete-hero-label">
             {isBlitz ? 'words found' : 'your time'}
           </span>
+        </div>
+
+        <div className="complete-stat-row">
+          <div className="complete-stat-pill">
+            <span className="complete-stat-pill-val"><CountUp value={wordsFound} /></span>
+            <span className="complete-stat-pill-lbl">Words</span>
+          </div>
+          <div className="complete-stat-pill">
+            <span className="complete-stat-pill-val"><CountUp value={wrongAttempts} /></span>
+            <span className="complete-stat-pill-lbl">Misses</span>
+          </div>
         </div>
 
         {isPerfect && (
@@ -153,7 +176,10 @@ export function GameComplete({
         {isDaily && (
           <div className="complete-return-card">
             {dailyStreak > 0 && (
-              <p className="complete-return-streak">{dailyStreak}-day streak locked in</p>
+              <p className="complete-return-streak">
+                {dailyStreak}-day streak locked in
+                {bestStreak > 0 ? ` · Best ${bestStreak}` : ''}
+              </p>
             )}
             {tomorrowLabel && (
               <p className="complete-return-next">Tomorrow: {tomorrowLabel}</p>
@@ -186,21 +212,18 @@ export function GameComplete({
           </div>
         )}
 
-        <div className="complete-stat-row">
-          <div className="complete-stat-pill">
-            <span className="complete-stat-pill-val"><CountUp value={wordsFound} /></span>
-            <span className="complete-stat-pill-lbl">Words</span>
-          </div>
-          <div className="complete-stat-pill">
-            <span className="complete-stat-pill-val"><CountUp value={wrongAttempts} /></span>
-            <span className="complete-stat-pill-lbl">Misses</span>
-          </div>
-        </div>
-
         </div>
         <div className="complete-actions">
+          {onCopyResult && isDaily && (
+            <button className="btn btn-primary btn-glow btn-complete-primary" onClick={handleCopyResult}>
+              {resultCopied ? 'Copied result' : 'Copy result'}
+            </button>
+          )}
           {isDaily && onShare && (
-            <button className="btn btn-primary btn-glow btn-complete-primary" onClick={onShare}>
+            <button
+              className={`btn ${onCopyResult ? 'btn-glass btn-complete-secondary' : 'btn-primary btn-glow btn-complete-primary'}`}
+              onClick={onShare}
+            >
               Share daily
             </button>
           )}
@@ -222,6 +245,16 @@ export function GameComplete({
           {isDaily && (
             <button className="btn btn-glass btn-complete-secondary" onClick={onContinue}>
               {continueLabel}
+            </button>
+          )}
+          {onCopyResult && !isDaily && (
+            <button className="btn btn-glass btn-complete-secondary" onClick={handleCopyResult}>
+              {resultCopied ? 'Copied result' : 'Copy result'}
+            </button>
+          )}
+          {!isDaily && !isPack && onShare && (
+            <button className="btn btn-glass btn-complete-secondary" onClick={onShare}>
+              Share result
             </button>
           )}
           {!isDaily && !isPack && onPlayAgain && (

@@ -11,6 +11,7 @@ import {
 } from '../lib/daily';
 import { getAllStarTotal } from '../lib/packStars';
 import { DAILY_ARCHIVE_DAYS, getArchiveSummary, getDailyArchive } from '../lib/dailyArchive';
+import { getRecentDailyStrip } from '../lib/dailyCalendar';
 import { getPostDailyGoal } from '../lib/homeGoals';
 import { foundCountLabel, getDailyInProgress } from '../lib/inProgress';
 import { getPublicPacks } from '../lib/packs';
@@ -25,6 +26,8 @@ import {
 } from '../lib/streakFreeze';
 import { APP_NAME, APP_TAGLINE } from '../lib/brand';
 import { getCategory } from '../lib/wordLists';
+import { formatTime } from '../lib/gameLogic';
+import { copyToClipboard, generateDailyShareText } from '../lib/share';
 import { HomeBackground } from './HomeBackground';
 import { AnnouncementRail } from './AnnouncementRail';
 import type { InstallMode } from '../lib/install';
@@ -87,6 +90,7 @@ export function Home({
   const continueSession = getContinueSession(stats, settings);
   const tomorrowCat = getCategory(getDailyCategory(getTomorrowDateString(today)));
   const visibleStreak = getVisibleDailyStreak(stats, today);
+  const bestStreak = stats.longestDailyStreak;
   const freezeReady = getStreakFreezes(stats) > 0;
   const freezeSaving = freezeWouldSaveStreak(stats, today);
   const streakAtRisk = visibleStreak >= 2 && !dailyCompleted;
@@ -96,12 +100,14 @@ export function Home({
   const dailyResumeLabel = foundCountLabel(dailyResume);
   const postDailyGoal = dailyCompleted ? getPostDailyGoal(stats) : null;
   const archiveSummary = getArchiveSummary(archive);
-  const pastDays = archive.slice(1, 7);
+  const weekStrip = getRecentDailyStrip(stats.completedDailyDates, today);
+  const todayResult = stats.dailyResults?.[today];
   const publicPacks = getPublicPacks();
   const packsComplete = publicPacks.filter((pack) => getPackPlayState(stats, pack.id)?.status === 'complete').length;
   const packsOpen = publicPacks.length - packsComplete;
   const starTotal = getAllStarTotal(stats);
   const [nextDailyIn, setNextDailyIn] = useState(() => formatCountdown(msUntilNextLocalMidnight()));
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     const tick = () => setNextDailyIn(formatCountdown(msUntilNextLocalMidnight()));
@@ -109,6 +115,16 @@ export function Home({
     const id = window.setInterval(tick, 30000);
     return () => window.clearInterval(id);
   }, []);
+
+  const copyTodayResult = async () => {
+    if (!todayResult) return;
+    const text = generateDailyShareText(today, todayResult, visibleStreak);
+    const ok = await copyToClipboard(text);
+    if (ok) {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    }
+  };
 
   return (
     <div className="screen home-screen">
@@ -142,21 +158,23 @@ export function Home({
           <section className="home-primary">
             <button
               className={`home-daily-btn ${dailyCompleted ? 'is-done' : ''} ${streakAtRisk ? 'is-risk' : ''}`}
-              onClick={dailyCompleted && postDailyGoal ? onPostDailyGoal : onDaily}
+              onClick={dailyCompleted ? onArchive : onDaily}
             >
               <span className="home-daily-kicker">
-                {dailyCompleted ? "Today's puzzle" : `Daily #${dailyNumber}`}
+                {dailyCompleted ? `Daily #${dailyNumber} solved` : `Daily #${dailyNumber}`}
               </span>
               <span className="home-daily-title">
                 {dailyCompleted
-                  ? postDailyGoal?.label ?? 'Done'
+                  ? todayResult
+                    ? formatTime(todayResult.timeMs)
+                    : 'Solved'
                   : dailyResumeLabel
                     ? 'Continue'
                     : 'Play today'}
               </span>
               <span className="home-daily-sub">
                 {dailyCompleted
-                  ? `${postDailyGoal?.sublabel ?? `Tomorrow is ${tomorrowCat.name}`} · next daily in ${nextDailyIn}`
+                  ? `Tomorrow is ${tomorrowCat.name} · next daily in ${nextDailyIn}`
                   : dailyResumeLabel
                     ? `${dailyResumeLabel} · pick up where you left off`
                     : commentary}
@@ -174,12 +192,29 @@ export function Home({
                       : dailyCompleted
                         ? `${visibleStreak}-day streak locked in`
                         : `${visibleStreak}-day streak`}
+                {bestStreak > 0 ? ` · Best ${bestStreak}` : ''}
               </span>
             </button>
+
+            {dailyCompleted && todayResult && (
+              <button type="button" className="btn btn-glass home-copy-result" onClick={copyTodayResult}>
+                {copied ? 'Copied result' : 'Copy result'}
+              </button>
+            )}
+
+            {dailyCompleted && postDailyGoal && (
+              <button type="button" className="home-continue" onClick={onPostDailyGoal}>
+                <IconContinue size={18} />
+                <span>
+                  <span className="home-continue-label">{postDailyGoal.label}</span>
+                  <span className="home-continue-sub">{postDailyGoal.sublabel}</span>
+                </span>
+              </button>
+            )}
           </section>
 
           <aside className="home-rail">
-            {continueSession && (
+            {continueSession && !dailyCompleted && (
               <button
                 className="home-continue"
                 onClick={() => onContinue(continueSession.category)}
@@ -204,20 +239,20 @@ export function Home({
 
             <button type="button" className="home-archive-card panel-card" onClick={onArchive}>
               <span className="home-archive-copy">
-                <span className="home-archive-kicker">Daily archive</span>
+                <span className="home-archive-kicker">Daily calendar</span>
                 <span className="home-archive-title">
                   {archiveSummary.pastOpen > 0
                     ? `${archiveSummary.pastOpen} past ${archiveSummary.pastOpen === 1 ? 'daily' : 'dailies'} to catch up`
                     : 'Recent dailies are solved'}
                 </span>
                 <span className="home-archive-days" aria-hidden="true">
-                  {pastDays.map((day) => (
+                  {weekStrip.map((day) => (
                     <span
                       key={day.date}
-                      className={`home-archive-day ${day.completed ? 'is-done' : ''}`}
-                      title={day.label}
+                      className={`home-archive-day ${day.completed ? 'is-done' : ''} ${day.isToday ? 'is-today' : ''}`}
+                      title={day.date}
                     >
-                      {day.weekday.slice(0, 1)}
+                      {day.weekday}
                     </span>
                   ))}
                 </span>
@@ -262,6 +297,7 @@ export function Home({
         {!isNewPlayer && (
           <p className="home-stats-quiet">
             {stats.totalPuzzlesCompleted} finished · {stats.totalWordsFound} words found
+            {bestStreak > 0 ? ` · Best streak ${bestStreak}` : ''}
           </p>
         )}
       </div>

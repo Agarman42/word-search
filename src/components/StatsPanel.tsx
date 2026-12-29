@@ -10,6 +10,7 @@ import {
   getStreakFreezes,
   getVisibleDailyStreak,
 } from '../lib/streakFreeze';
+import { DailyCalendar } from './DailyCalendar';
 
 interface StatsPanelProps {
   stats: Stats;
@@ -29,7 +30,6 @@ export function StatsPanel({ stats, embedded }: StatsPanelProps) {
   const maxWeek = Math.max(...weekActivity, 1);
   const bestCat = getBestCategory(stats);
 
-  const weekWords = weekActivity.reduce((a, b) => a + b, 0);
   const visibleStreak = getVisibleDailyStreak(stats);
 
   const body = (
@@ -41,14 +41,19 @@ export function StatsPanel({ stats, embedded }: StatsPanelProps) {
         </div>
       )}
 
+      <div className="stats-streak-pair">
+        <div className="stats-highlight panel-card">
+          <span className="stats-highlight-value">{visibleStreak}</span>
+          <span className="stats-highlight-label">current streak</span>
+        </div>
+        <div className="stats-highlight panel-card">
+          <span className="stats-highlight-value">{stats.longestDailyStreak}</span>
+          <span className="stats-highlight-label">best streak</span>
+        </div>
+      </div>
+
       {!isEmpty && (
         <div className="stats-highlight panel-card">
-          <span className="stats-highlight-value">
-            {visibleStreak > 0 ? visibleStreak : weekWords}
-          </span>
-          <span className="stats-highlight-label">
-            {visibleStreak > 0 ? 'day streak' : 'words this week'}
-          </span>
           <span className="stats-highlight-meta">
             {stats.totalPuzzlesCompleted} finished · {accuracy}% accurate
             {bestCat ? ` · ${bestCat.name}` : ''}
@@ -56,6 +61,11 @@ export function StatsPanel({ stats, embedded }: StatsPanelProps) {
           <span className="stats-highlight-meta">{getStreakFreezeLabel(stats)}</span>
         </div>
       )}
+
+      <DailyCalendar
+        completedDates={stats.completedDailyDates}
+        dailyResults={stats.dailyResults}
+      />
 
       {!isEmpty && (
         <div className="stats-sparkline-card panel-card">

@@ -34,7 +34,8 @@ import { scoreLevelStars } from '../lib/packStars';
 import { CATEGORY_THEMES } from '../lib/categoryThemes';
 import { getWordFact, getGenericFact } from '../lib/facts';
 import { getCompletionMessage, getWordFoundMessage, getBlitzEndMessage } from '../lib/microcopy';
-import { generateChallengeUrl } from '../lib/share';
+import { copyToClipboard, generateChallengeUrl, generateShareText } from '../lib/share';
+import { foundWordLengths } from '../lib/shareImage';
 import type { ShareBoardSnapshot } from '../lib/shareImage';
 import { getPack } from '../lib/packs';
 import { getPackPlaySeed } from '../lib/packPlay';
@@ -73,6 +74,7 @@ interface GameProps {
   favoriteWords: string[];
   blitzHighScore: number;
   dailyStreak: number;
+  bestStreak?: number;
   totalPuzzlesCompleted: number;
   /** Recently seen words. Skip for free play / packs so boards feel fresh. */
   recentWords?: string[];
@@ -119,6 +121,7 @@ export function Game({
   favoriteWords,
   blitzHighScore,
   dailyStreak,
+  bestStreak = 0,
   totalPuzzlesCompleted,
   recentWords = [],
   newAchievement,
@@ -490,6 +493,7 @@ export function Game({
         wrongAttempts: misses,
         completedAt: Date.now(),
         isDaily,
+        wordLengths: wordsPlayed.map((w) => w.length),
         ...(isDaily ? { dailyDate } : {}),
         ...(isPack ? { packId, packLevel } : {}),
         ...(hintUsed ? { usedHint: true } : {}),
@@ -899,7 +903,32 @@ export function Game({
           installMode={installMode}
           onInstall={onInstall}
           onDismissInstall={onDismissInstall}
-          onShare={isDaily ? () => setShowShare(true) : undefined}
+          onShare={() => setShowShare(true)}
+          onCopyResult={async () => {
+            const record: GameRecord = {
+              id: '',
+              category,
+              mode,
+              gridSize,
+              wordCount: puzzle.words.length,
+              timeMs: finalTimeRef.current || elapsed,
+              wrongAttempts: wrongAttemptsRef.current,
+              completedAt: Date.now(),
+              isDaily,
+              dailyDate: isDaily ? dailyDate : undefined,
+              wordLengths: puzzle.words.map((w) => w.word.length),
+            };
+            const text = generateShareText(
+              record,
+              isDaily ? getDailyNumber(dailyDate) : undefined,
+              {
+                streak: isDaily ? dailyStreak : 0,
+                wordLengths: foundWordLengths(shareSnapshot),
+              },
+            );
+            await copyToClipboard(text);
+          }}
+          bestStreak={bestStreak}
           hasNextPackLevel={isPack && hasNextPackLevel}
           starsEarned={
             isPack
@@ -952,12 +981,13 @@ export function Game({
             timeMs: finalTimeRef.current || elapsed,
             wrongAttempts: wrongAttemptsRef.current,
             completedAt: Date.now(),
-            isDaily: true,
-            dailyDate,
+            isDaily,
+            dailyDate: isDaily ? dailyDate : undefined,
+            wordLengths: puzzle.words.map((w) => w.word.length),
           }}
-          dailyNumber={getDailyNumber(dailyDate)}
+          dailyNumber={isDaily ? getDailyNumber(dailyDate) : undefined}
           seed={seed}
-          streak={dailyStreak}
+          streak={isDaily ? dailyStreak : 0}
           challengeExtras={{
             gridSize,
             wordCount: puzzle.words.length,

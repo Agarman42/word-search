@@ -445,6 +445,7 @@ export default function App() {
             favoriteWords={state.stats.favoriteWords}
             blitzHighScore={state.stats.blitzHighScore}
             dailyStreak={state.stats.dailyStreak}
+            bestStreak={state.stats.longestDailyStreak}
             totalPuzzlesCompleted={state.stats.totalPuzzlesCompleted}
             recentWords={state.stats.recentWords ?? []}
             newAchievement={unlockQueue[0] ?? null}

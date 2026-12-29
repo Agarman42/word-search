@@ -29,13 +29,17 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
+        id: '/word-search/',
         name: 'WordSeek: Word Search',
         short_name: 'WordSeek',
-        description: 'A premium word search puzzle experience',
+        description: 'A daily word search puzzle with streaks, packs, and spoiler-free sharing.',
         theme_color: '#08080d',
         background_color: '#08080d',
         display: 'standalone',
         orientation: 'any',
+        lang: 'en',
+        dir: 'ltr',
+        categories: ['games', 'puzzle'],
         start_url: '/word-search/',
         scope: '/word-search/',
         icons: [
