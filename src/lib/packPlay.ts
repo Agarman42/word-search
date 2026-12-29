@@ -1,5 +1,5 @@
 import type { Stats } from '../types';
-import { getPack, getPackSeed, getPackShuffleSeed, isPersonalPack } from './packs';
+import { getPack, getPackSeed, getPackShuffleSeed, isPersonalPack, isPlusPack } from './packs';
 
 export type PackStatus = 'not-started' | 'in-progress' | 'complete';
 
@@ -80,8 +80,13 @@ export function getPackPlaySeed(
   return getPackShuffleSeed(packId, level, layoutKey);
 }
 
-export function canOpenPackOnPublicSurface(packId: string): boolean {
-  return !!getPack(packId) && !isPersonalPack(packId);
+export function canOpenPackOnPublicSurface(
+  packId: string,
+  commerceEnabled = false,
+): boolean {
+  if (!getPack(packId) || isPersonalPack(packId)) return false;
+  if (isPlusPack(packId)) return commerceEnabled;
+  return true;
 }
 
 export function bumpPackReplayRound(stats: Stats, packId: string): Stats {

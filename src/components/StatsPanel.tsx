@@ -11,13 +11,23 @@ import {
   getVisibleDailyStreak,
 } from '../lib/streakFreeze';
 import { DailyCalendar } from './DailyCalendar';
+import { getPlusStatsSummary } from '../lib/plus/stats';
 
 interface StatsPanelProps {
   stats: Stats;
   embedded?: boolean;
+  commerceEnabled?: boolean;
+  hasPlus?: boolean;
+  onOpenPlus?: () => void;
 }
 
-export function StatsPanel({ stats, embedded }: StatsPanelProps) {
+export function StatsPanel({
+  stats,
+  embedded,
+  commerceEnabled = false,
+  hasPlus = false,
+  onOpenPlus,
+}: StatsPanelProps) {
   const accuracy =
     stats.totalWordsFound + stats.totalWrongAttempts > 0
       ? Math.round(
@@ -66,6 +76,41 @@ export function StatsPanel({ stats, embedded }: StatsPanelProps) {
         completedDates={stats.completedDailyDates}
         dailyResults={stats.dailyResults}
       />
+
+      {commerceEnabled && !hasPlus && (
+        <button type="button" className="plus-lock-card panel-card" onClick={onOpenPlus}>
+          <span className="plus-lock-kicker">WordSeek Plus</span>
+          <span className="plus-lock-title">Deeper stats</span>
+          <span className="plus-lock-copy">See 30-day daily rate, average time, and favorite category.</span>
+        </button>
+      )}
+
+      {commerceEnabled && hasPlus && (() => {
+        const plus = getPlusStatsSummary(stats);
+        return (
+          <section className="stats-section">
+            <h3>Plus stats</h3>
+            <div className="plus-stats-grid">
+              <div className="plus-stat panel-card">
+                <strong>{plus.dailyRate30}%</strong>
+                <span>dailies in 30 days</span>
+              </div>
+              <div className="plus-stat panel-card">
+                <strong>{plus.averageDailyMs != null ? formatTime(plus.averageDailyMs) : 'None yet'}</strong>
+                <span>average daily time</span>
+              </div>
+              <div className="plus-stat panel-card">
+                <strong>{plus.dailiesSolved30}</strong>
+                <span>dailies solved lately</span>
+              </div>
+              <div className="plus-stat panel-card">
+                <strong>{plus.accuracy}%</strong>
+                <span>overall accuracy</span>
+              </div>
+            </div>
+          </section>
+        );
+      })()}
 
       {!isEmpty && (
         <div className="stats-sparkline-card panel-card">

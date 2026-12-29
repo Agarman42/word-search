@@ -84,6 +84,8 @@ describe('public pack play state', () => {
     expect(canOpenPackOnPublicSurface('vacation-destinations')).toBe(false);
     expect(canOpenPackOnPublicSurface('stadiums')).toBe(false);
     expect(canOpenPackOnPublicSurface('ocean-creatures')).toBe(true);
+    expect(canOpenPackOnPublicSurface('night-market')).toBe(false);
+    expect(canOpenPackOnPublicSurface('night-market', true)).toBe(true);
     for (const pack of getPublicPacks()) {
       expect(isPersonalPack(pack.id)).toBe(false);
       expect(canOpenPackOnPublicSurface(pack.id)).toBe(true);

@@ -38,6 +38,7 @@ import { copyToClipboard, generateChallengeUrl, generateShareText } from '../lib
 import { foundWordLengths } from '../lib/shareImage';
 import type { ShareBoardSnapshot } from '../lib/shareImage';
 import { getPack } from '../lib/packs';
+import { trackEvent } from '../lib/plus/analytics';
 import { getPackPlaySeed } from '../lib/packPlay';
 import {
   clearInProgress,
@@ -499,6 +500,9 @@ export function Game({
         ...(hintUsed ? { usedHint: true } : {}),
       };
       onComplete(record);
+      if (isDaily) {
+        trackEvent('daily_complete', { date: dailyDate ?? '' });
+      }
     },
     [
       isBlitz,

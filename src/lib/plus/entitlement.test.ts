@@ -1,0 +1,62 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  ENTITLEMENT_STORAGE_KEY,
+  entitlementNeedsServerCheck,
+  grantPlusEntitlement,
+  loadEntitlement,
+  parseEntitlement,
+} from './entitlement';
+
+describe('plus entitlement', () => {
+  const store = new Map<string, string>();
+
+  beforeEach(() => {
+    store.clear();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('starts locked and persists a test grant', () => {
+    expect(loadEntitlement().plus).toBe(false);
+    const granted = grantPlusEntitlement('test', 'test_abc', 1000);
+    expect(granted.plus).toBe(true);
+    expect(loadEntitlement().receiptId).toBe('test_abc');
+    expect(store.get(ENTITLEMENT_STORAGE_KEY)).toContain('test_abc');
+  });
+
+  it('treats broken storage as locked', () => {
+    expect(parseEntitlement('not-json').plus).toBe(false);
+  });
+
+  it('asks for a later server check on non-test grants', () => {
+    expect(
+      entitlementNeedsServerCheck({
+        plus: true,
+        source: 'stripe',
+        purchasedAt: 1,
+        receiptId: 'cs_123',
+        verifiedAt: null,
+      }),
+    ).toBe(true);
+    expect(
+      entitlementNeedsServerCheck({
+        plus: true,
+        source: 'test',
+        purchasedAt: 1,
+        receiptId: 'test_1',
+        verifiedAt: 1,
+      }),
+    ).toBe(false);
+  });
+});

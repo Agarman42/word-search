@@ -28,6 +28,7 @@ import { APP_NAME, APP_TAGLINE } from '../lib/brand';
 import { getCategory } from '../lib/wordLists';
 import { formatTime } from '../lib/gameLogic';
 import { copyToClipboard, generateDailyShareText } from '../lib/share';
+import { trackEvent } from '../lib/plus/analytics';
 import { HomeBackground } from './HomeBackground';
 import { AnnouncementRail } from './AnnouncementRail';
 import type { InstallMode } from '../lib/install';
@@ -60,6 +61,9 @@ interface HomeProps {
   onInstall: () => void;
   onDismissInstall: () => void;
   onSeasonalPlay: () => void;
+  commerceEnabled?: boolean;
+  hasPlus?: boolean;
+  onOpenPlus?: () => void;
 }
 
 export function Home({
@@ -82,6 +86,9 @@ export function Home({
   onInstall,
   onDismissInstall,
   onSeasonalPlay,
+  commerceEnabled = false,
+  hasPlus = false,
+  onOpenPlus,
 }: HomeProps) {
   const today = todayString();
   const dailyCat = getDailyCategory(today);
@@ -121,6 +128,7 @@ export function Home({
     const text = generateDailyShareText(today, todayResult, visibleStreak);
     const ok = await copyToClipboard(text);
     if (ok) {
+      trackEvent('share', { method: 'home_copy' });
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     }
@@ -259,6 +267,18 @@ export function Home({
               </span>
               <span className="home-archive-cta">Open</span>
             </button>
+
+            {commerceEnabled && (
+              <button type="button" className="plus-entry-card panel-card" onClick={onOpenPlus}>
+                <span className="plus-entry-kicker">WordSeek Plus</span>
+                <span className="plus-entry-title">{hasPlus ? 'Plus is unlocked' : 'See what Plus adds'}</span>
+                <span className="plus-entry-copy">
+                  {hasPlus
+                    ? 'Archive, packs, boards, themes, and deeper stats'
+                    : 'Today stays free. Extra archive and packs wait here.'}
+                </span>
+              </button>
+            )}
 
             <button type="button" className="home-packs-card panel-card" onClick={onPacks}>
               <span className="home-archive-kicker">Puzzle packs</span>

@@ -15,6 +15,7 @@ import {
 } from '../lib/shareImage';
 import { shareTileColor } from '../lib/shareGrid';
 import { getCategory } from '../lib/wordLists';
+import { trackEvent } from '../lib/plus/analytics';
 import { IconSpark, IconStreak } from './Icons';
 
 interface ShareCardProps {
@@ -54,11 +55,15 @@ export function ShareCard({
 
   const copyResult = async () => {
     const ok = await copyToClipboard(shareText);
+    if (ok) trackEvent('share', { method: 'copy' });
     flash(ok ? 'Copied!' : 'Copy failed');
   };
 
   const shareTextResult = async () => {
     const result = await shareOrCopy(shareText);
+    if (result === 'shared' || result === 'copied') {
+      trackEvent('share', { method: result });
+    }
     flash(result === 'shared' ? 'Shared!' : result === 'copied' ? 'Copied!' : 'Could not share');
   };
 

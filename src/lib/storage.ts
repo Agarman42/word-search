@@ -106,6 +106,9 @@ function migrateSettings(raw: Partial<Settings> & { themeMode?: string }): Setti
   if (!raw.wordLengthPreset) {
     s.wordLengthPreset = 'mixed';
   }
+  if (!raw.boardTheme) {
+    s.boardTheme = 'classic';
+  }
   return s;
 }
 
