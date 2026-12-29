@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { directionBalanceScore, generatePuzzle } from './puzzleGenerator';
+import { DAILY_PUZZLE_CONFIG, directionBalanceScore, generatePuzzle, getDailySeed } from './puzzleGenerator';
+import { getDailyCategory } from './daily';
 
 function countDirs(words: { cells: { row: number; col: number }[] }[]) {
   let H = 0;
@@ -30,6 +31,36 @@ describe('generatePuzzle', () => {
     });
     expect(a.grid).toEqual(b.grid);
     expect(a.words.map((w) => w.word)).toEqual(b.words.map((w) => w.word));
+  });
+
+  it('seeds the daily from the local date so every player gets the same board', () => {
+    const date = '2026-12-29';
+    expect(getDailySeed(date)).toBe('daily-2026-12-29');
+    const category = getDailyCategory(date);
+    const a = generatePuzzle(
+      category,
+      DAILY_PUZZLE_CONFIG.gridSize,
+      DAILY_PUZZLE_CONFIG.wordCount,
+      getDailySeed(date),
+      DAILY_PUZZLE_CONFIG.options,
+    );
+    const b = generatePuzzle(
+      category,
+      DAILY_PUZZLE_CONFIG.gridSize,
+      DAILY_PUZZLE_CONFIG.wordCount,
+      getDailySeed(date),
+      DAILY_PUZZLE_CONFIG.options,
+    );
+    expect(a.grid).toEqual(b.grid);
+    expect(a.words.map((w) => w.word)).toEqual(b.words.map((w) => w.word));
+    const other = generatePuzzle(
+      getDailyCategory('2026-12-30'),
+      DAILY_PUZZLE_CONFIG.gridSize,
+      DAILY_PUZZLE_CONFIG.wordCount,
+      getDailySeed('2026-12-30'),
+      DAILY_PUZZLE_CONFIG.options,
+    );
+    expect(other.seed).not.toBe(a.seed);
   });
 
   it('keeps the daily board identical across repeated generation', () => {

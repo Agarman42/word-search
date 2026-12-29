@@ -1,12 +1,14 @@
-import type { AppState, GameRecord, Settings, Stats } from '../types';
+import type { AppState, DailyResult, GameRecord, Settings, Stats } from '../types';
 import { DEFAULT_SETTINGS } from '../types';
 import { createDefaultAchievements } from './achievements';
-import { getWeekStart } from './daily';
+import { getDailyNumber, getWeekStart } from './daily';
 import { dailyDateFromRecord } from './dailyCompletion';
 import { updateCategoryMastery } from './mastery';
 import { recordPackStars, scoreLevelStars } from './packStars';
 
-const STORAGE_KEY = 'lexis-app-state-v2';
+export const STORAGE_KEY = 'lexis-app-state-v2';
+export const STORAGE_BACKUP_KEY = 'lexis-app-state-backup';
+export const SCHEMA_VERSION = 3;
 
 const DEFAULT_STATS: Stats = {
   totalPuzzlesCompleted: 0,
@@ -23,6 +25,7 @@ const DEFAULT_STATS: Stats = {
   streakFreezeRestore: 0,
   lastStreakFreezeDate: null,
   completedDailyDates: [],
+  dailyResults: {},
   recentGames: [],
   favoriteWords: [],
   recentWords: [],
@@ -34,7 +37,28 @@ const DEFAULT_STATS: Stats = {
   packStars: {},
 };
 
+function resultsFromRecentGames(
+  recentGames: GameRecord[] | undefined,
+  existing: Partial<Record<string, DailyResult>> | undefined,
+): Partial<Record<string, DailyResult>> {
+  const next: Partial<Record<string, DailyResult>> = { ...(existing ?? {}) };
+  for (const game of recentGames ?? []) {
+    if (!game.isDaily) continue;
+    const dateStr = dailyDateFromRecord(game.dailyDate, game.completedAt);
+    if (next[dateStr]) continue;
+    next[dateStr] = {
+      timeMs: game.timeMs,
+      wrongAttempts: game.wrongAttempts,
+      completedAt: game.completedAt,
+      wordLengths: game.wordLengths ?? [],
+      dailyNumber: getDailyNumber(dateStr),
+    };
+  }
+  return next;
+}
+
 function migrateStats(raw: Partial<Stats>): Stats {
+  const recentGames = raw.recentGames ?? [];
   return {
     ...DEFAULT_STATS,
     ...raw,
@@ -43,7 +67,35 @@ function migrateStats(raw: Partial<Stats>): Stats {
     streakFreezes: raw.streakFreezes ?? 1,
     streakFreezeRestore: raw.streakFreezeRestore ?? 0,
     lastStreakFreezeDate: raw.lastStreakFreezeDate ?? null,
+    dailyResults: resultsFromRecentGames(recentGames, raw.dailyResults),
+    completedDailyDates: raw.completedDailyDates ?? [],
+    recentGames,
   };
+}
+
+function emptyState(): AppState {
+  return {
+    settings: { ...DEFAULT_SETTINGS },
+    stats: { ...DEFAULT_STATS, dailyResults: {} },
+    achievements: createDefaultAchievements(),
+    schemaVersion: SCHEMA_VERSION,
+  };
+}
+
+function parseState(raw: string): AppState | null {
+  try {
+    const parsed = JSON.parse(raw) as AppState;
+    if (!parsed || typeof parsed !== 'object') return null;
+    const settings = migrateSettings({ ...DEFAULT_SETTINGS, ...parsed.settings });
+    return {
+      settings,
+      stats: migrateStats(parsed.stats ?? {}),
+      achievements: mergeAchievements(parsed.achievements ?? []),
+      schemaVersion: SCHEMA_VERSION,
+    };
+  } catch {
+    return null;
+  }
 }
 
 function migrateSettings(raw: Partial<Settings> & { themeMode?: string }): Settings {
@@ -60,37 +112,45 @@ function migrateSettings(raw: Partial<Settings> & { themeMode?: string }): Setti
 export function loadAppState(): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
+    if (raw) {
+      const state = parseState(raw);
+      if (state) return state;
+    } else {
       const legacy = localStorage.getItem('lexis-app-state-v1');
       if (legacy) {
         const parsed = JSON.parse(legacy) as AppState;
         const state = {
           settings: migrateSettings({ ...DEFAULT_SETTINGS, ...parsed.settings }),
-          stats: migrateStats(parsed.stats),
-          achievements: mergeAchievements(parsed.achievements),
+          stats: migrateStats(parsed.stats ?? {}),
+          achievements: mergeAchievements(parsed.achievements ?? []),
+          schemaVersion: SCHEMA_VERSION,
         };
         saveAppState(state);
         return state;
       }
-      return {
-        settings: { ...DEFAULT_SETTINGS },
-        stats: { ...DEFAULT_STATS },
-        achievements: createDefaultAchievements(),
-      };
+      return emptyState();
     }
-    const parsed = JSON.parse(raw) as AppState;
-    const settings = migrateSettings({ ...DEFAULT_SETTINGS, ...parsed.settings });
-    return {
-      settings,
-      stats: migrateStats(parsed.stats),
-      achievements: mergeAchievements(parsed.achievements),
-    };
+
+    const backup = localStorage.getItem(STORAGE_BACKUP_KEY);
+    if (backup) {
+      const restored = parseState(backup);
+      if (restored) {
+        saveAppState(restored);
+        return restored;
+      }
+    }
+    return emptyState();
   } catch {
-    return {
-      settings: { ...DEFAULT_SETTINGS },
-      stats: { ...DEFAULT_STATS },
-      achievements: createDefaultAchievements(),
-    };
+    try {
+      const backup = localStorage.getItem(STORAGE_BACKUP_KEY);
+      if (backup) {
+        const restored = parseState(backup);
+        if (restored) return restored;
+      }
+    } catch {
+      /* ignore */
+    }
+    return emptyState();
   }
 }
 
@@ -104,7 +164,19 @@ function mergeAchievements(saved: AppState['achievements']): AppState['achieveme
 }
 
 export function saveAppState(state: AppState): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try {
+    const prev = localStorage.getItem(STORAGE_KEY);
+    if (prev) {
+      const parsed = parseState(prev);
+      if (parsed) localStorage.setItem(STORAGE_BACKUP_KEY, prev);
+    }
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ ...state, schemaVersion: SCHEMA_VERSION }),
+    );
+  } catch {
+    /* quota or private mode */
+  }
 }
 
 function rollWeek(stats: Stats): Stats {
@@ -191,6 +263,22 @@ export function recordGameCompletion(stats: Stats, record: GameRecord): Stats {
       s = {
         ...s,
         completedDailyDates: [...s.completedDailyDates, dateStr],
+      };
+    }
+    const prevResult = s.dailyResults?.[dateStr];
+    if (!prevResult) {
+      s = {
+        ...s,
+        dailyResults: {
+          ...(s.dailyResults ?? {}),
+          [dateStr]: {
+            timeMs: record.timeMs,
+            wrongAttempts: record.wrongAttempts,
+            completedAt: record.completedAt,
+            wordLengths: record.wordLengths ?? [],
+            dailyNumber: getDailyNumber(dateStr),
+          },
+        },
       };
     }
   }

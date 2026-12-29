@@ -113,6 +113,16 @@ export interface GameRecord {
   usedHint?: boolean;
   /** Calendar date of the daily puzzle, including archive catch-up. */
   dailyDate?: string;
+  /** Letter counts for a spoiler-free share grid. */
+  wordLengths?: number[];
+}
+
+export interface DailyResult {
+  timeMs: number;
+  wrongAttempts: number;
+  completedAt: number;
+  wordLengths: number[];
+  dailyNumber: number;
 }
 
 export interface Stats {
@@ -133,6 +143,8 @@ export interface Stats {
   /** Date a freeze last saved the streak, if any. */
   lastStreakFreezeDate: string | null;
   completedDailyDates: string[];
+  /** Finish times for solved dailies, keyed by local YYYY-MM-DD. */
+  dailyResults?: Partial<Record<string, DailyResult>>;
   recentGames: GameRecord[];
   favoriteWords: string[];
   /** Recently seen puzzle words (most recent first), used to avoid immediate repeats. */
@@ -159,6 +171,8 @@ export interface AppState {
   settings: Settings;
   stats: Stats;
   achievements: Achievement[];
+  /** Bumped when the save shape changes. Missing on older saves. */
+  schemaVersion?: number;
 }
 
 export interface ChallengeParams {

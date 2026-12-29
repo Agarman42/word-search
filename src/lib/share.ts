@@ -1,4 +1,5 @@
 import type { CategoryId, ChallengeParams, GameRecord, PuzzleOptions } from '../types';
+import { getDailyNumber } from './daily';
 import { APP_NAME } from './brand';
 import { encodeChallengePayload } from './challenge';
 import { formatTime } from './gameLogic';
@@ -26,10 +27,33 @@ export function generateShareText(
 
   if (record.isDaily && dailyNumber) {
     const url = typeof window !== 'undefined' ? window.location.href.split('#')[0] : '';
-    return `${APP_NAME} Daily #${dailyNumber} ${emoji}\n${grid}${time} · ${mistakes}${streak}\n${url}`;
+    return `${APP_NAME} Daily #${dailyNumber} ${emoji}\n${grid}${time} · ${mistakes}${streak}\n${url}`.trim();
   }
 
   return `${APP_NAME} ${record.category} ${emoji}\n${grid}${time} · ${record.wordCount} words · ${mistakes}${streak}`;
+}
+
+export function generateDailyShareText(
+  dateStr: string,
+  result: { timeMs: number; wrongAttempts: number; wordLengths?: number[]; dailyNumber?: number },
+  streak = 0,
+): string {
+  const record: GameRecord = {
+    id: dateStr,
+    category: 'books',
+    mode: 'daily',
+    gridSize: 10,
+    wordCount: result.wordLengths?.length || 12,
+    timeMs: result.timeMs,
+    wrongAttempts: result.wrongAttempts,
+    completedAt: Date.now(),
+    isDaily: true,
+    dailyDate: dateStr,
+  };
+  return generateShareText(record, result.dailyNumber ?? getDailyNumber(dateStr), {
+    streak,
+    wordLengths: result.wordLengths,
+  });
 }
 
 export function generateChallengeUrl(

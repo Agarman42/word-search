@@ -52,6 +52,11 @@ export function ShareCard({
     setTimeout(() => setStatus(null), 2200);
   };
 
+  const copyResult = async () => {
+    const ok = await copyToClipboard(shareText);
+    flash(ok ? 'Copied!' : 'Copy failed');
+  };
+
   const shareTextResult = async () => {
     const result = await shareOrCopy(shareText);
     flash(result === 'shared' ? 'Shared!' : result === 'copied' ? 'Copied!' : 'Could not share');
@@ -159,7 +164,10 @@ export function ShareCard({
         </p>
         {status && <p className="share-status">{status}</p>}
         <div className="share-actions">
-          <button className="btn btn-primary btn-glow" onClick={shareTextResult}>
+          <button className="btn btn-primary btn-glow" onClick={copyResult}>
+            Copy result
+          </button>
+          <button className="btn btn-glass" onClick={shareTextResult}>
             Share result
           </button>
           <button className="btn btn-glass" onClick={shareImage}>
