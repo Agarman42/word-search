@@ -18,13 +18,23 @@ export type CategoryId =
 
 export type GameMode = 'relaxed' | 'timed' | 'daily' | 'blitz' | 'zen' | 'coop';
 
-export type DifficultyPreset = 'easy' | 'medium' | 'hard' | 'expert' | 'longform' | 'custom';
+export type DifficultyPreset =
+  | 'easy'
+  | 'medium'
+  | 'hard'
+  | 'expert'
+  | 'longform'
+  | 'giant'
+  | 'marathon'
+  | 'custom';
 
 export type WordLengthPreset = 'short' | 'mixed' | 'long' | 'epic';
 
 export type MasteryTier = 'none' | 'bronze' | 'silver' | 'gold' | 'diamond';
 
 export type SoundPack = 'classic' | 'minimal' | 'off';
+
+export type BoardThemeId = 'classic' | 'forest' | 'ocean' | 'dusk' | 'ember';
 
 export type Screen =
   | 'home'
@@ -37,7 +47,10 @@ export type Screen =
   | 'atlas'
   | 'weekly'
   | 'packs'
-  | 'archive';
+  | 'archive'
+  | 'plus'
+  | 'privacy'
+  | 'terms';
 
 export type PuzzleTab = 'categories' | 'packs' | 'atlas';
 
@@ -68,6 +81,7 @@ export interface Settings {
   oneHandMode: boolean;
   lightBackground: boolean;
   showFacts: boolean;
+  boardTheme: BoardThemeId;
 }
 
 export interface PuzzleOptions {
@@ -203,4 +217,5 @@ export const DEFAULT_SETTINGS: Settings = {
   oneHandMode: false,
   lightBackground: true,
   showFacts: true,
+  boardTheme: 'classic',
 };

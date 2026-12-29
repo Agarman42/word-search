@@ -222,6 +222,46 @@ export const PUZZLE_PACKS: PuzzlePack[] = [
     coverGradient: 'linear-gradient(135deg, #334155 0%, #94a3b8 50%, #64748b 100%)',
     puzzleCount: 10,
   },
+  {
+    id: 'night-market',
+    name: 'Night Market',
+    icon: '🏮',
+    description: '10 evening stalls of food and lantern light',
+    category: 'food',
+    color: '#ea580c',
+    coverGradient: 'linear-gradient(135deg, #9a3412 0%, #fb923c 50%, #ea580c 100%)',
+    puzzleCount: 10,
+  },
+  {
+    id: 'clockwork',
+    name: 'Clockwork',
+    icon: '🕰️',
+    description: '10 puzzles of gears, springs, and quiet machines',
+    category: 'technology',
+    color: '#0f766e',
+    coverGradient: 'linear-gradient(135deg, #115e59 0%, #5eead4 50%, #0f766e 100%)',
+    puzzleCount: 10,
+  },
+  {
+    id: 'wild-orchard',
+    name: 'Wild Orchard',
+    icon: '🍐',
+    description: '10 harvest hunts through fruit, blossom, and grove',
+    category: 'nature',
+    color: '#65a30d',
+    coverGradient: 'linear-gradient(135deg, #3f6212 0%, #bef264 50%, #65a30d 100%)',
+    puzzleCount: 10,
+  },
+  {
+    id: 'deep-archive',
+    name: 'Deep Archive',
+    icon: '📚',
+    description: '10 quiet stacks of books, maps, and old paper',
+    category: 'books',
+    color: '#7c3aed',
+    coverGradient: 'linear-gradient(135deg, #4c1d95 0%, #c4b5fd 50%, #7c3aed 100%)',
+    puzzleCount: 10,
+  },
 ];
 
 export function getPackSeed(packId: string, level: number): string {
@@ -244,8 +284,28 @@ export function isPersonalPack(packId: string): boolean {
   return (PERSONAL_PACK_IDS as readonly string[]).includes(packId);
 }
 
+/** Extra hunts sold with Plus. Hidden unless review mode is on. */
+export const PLUS_PACK_IDS = [
+  'night-market',
+  'clockwork',
+  'wild-orchard',
+  'deep-archive',
+] as const;
+
+export function isPlusPack(packId: string): boolean {
+  return (PLUS_PACK_IDS as readonly string[]).includes(packId);
+}
+
 export function getPublicPacks(): PuzzlePack[] {
-  return PUZZLE_PACKS.filter((pack) => !isPersonalPack(pack.id));
+  return PUZZLE_PACKS.filter((pack) => !isPersonalPack(pack.id) && !isPlusPack(pack.id));
+}
+
+export function getPlusPacks(): PuzzlePack[] {
+  return PUZZLE_PACKS.filter((pack) => isPlusPack(pack.id));
+}
+
+export function getShelfPacks(includePlus: boolean): PuzzlePack[] {
+  return includePlus ? [...getPublicPacks(), ...getPlusPacks()] : getPublicPacks();
 }
 
 export function getPack(packId: string): PuzzlePack | undefined {

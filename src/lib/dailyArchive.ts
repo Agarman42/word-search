@@ -3,8 +3,10 @@ import { getDailyCategory, getDailyNumber } from './daily';
 import { addDaysToDateString, todayString } from './rng';
 import { getCategory } from './wordLists';
 
-/** How many recent days the archive lists, including today. */
+/** How many recent days the free archive lists, including today. */
 export const DAILY_ARCHIVE_DAYS = 14;
+/** Plus archive window, including today. */
+export const PLUS_ARCHIVE_DAYS = 90;
 
 export interface DailyArchiveEntry {
   date: string;
@@ -25,10 +27,14 @@ export function formatArchiveDate(dateStr: string): string {
   return `${WEEKDAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}`;
 }
 
-export function isPlayableDailyDate(dateStr: string, today: string = todayString()): boolean {
+export function isPlayableDailyDate(
+  dateStr: string,
+  today: string = todayString(),
+  days: number = DAILY_ARCHIVE_DAYS,
+): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
   if (dateStr > today) return false;
-  const oldest = addDaysToDateString(today, -(DAILY_ARCHIVE_DAYS - 1));
+  const oldest = addDaysToDateString(today, -(days - 1));
   return dateStr >= oldest;
 }
 

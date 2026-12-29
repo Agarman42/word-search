@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { PACK_WORD_POOLS, packCanDealWord } from './packLevels';
-import { getPack, getPublicPacks } from './packs';
+import { getPack, getPlusPacks, getPublicPacks } from './packs';
 
 describe('pack dealable words', () => {
   it('lets every public pack word appear on at least one of that pack\'s levels', () => {
-    for (const pack of getPublicPacks()) {
+    for (const pack of [...getPublicPacks(), ...getPlusPacks()]) {
       const pool = PACK_WORD_POOLS[pack.id];
       if (!pool) continue;
       const blocked = pool.filter((word) => !packCanDealWord(pack.id, pack.puzzleCount, word));

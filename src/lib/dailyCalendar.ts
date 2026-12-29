@@ -1,5 +1,5 @@
 import { addDaysToDateString, todayString } from './rng';
-import { isPlayableDailyDate } from './dailyArchive';
+import { DAILY_ARCHIVE_DAYS, isPlayableDailyDate } from './dailyArchive';
 
 export const WEEKDAY_SHORT = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const;
 export const WEEKDAY_LONG = [
@@ -36,6 +36,7 @@ export interface CalendarDay {
   isFuture: boolean;
   completed: boolean;
   playable: boolean;
+  locked: boolean;
 }
 
 export interface MonthCalendar {
@@ -83,6 +84,7 @@ export function getRecentDailyStrip(
       isFuture: false,
       completed: done.has(date),
       playable: isPlayableDailyDate(date, today),
+      locked: false,
     });
   }
   return days;
@@ -93,6 +95,8 @@ export function getMonthCalendar(
   year: number,
   month: number,
   today: string = todayString(),
+  archiveDays: number = DAILY_ARCHIVE_DAYS,
+  lockedDates: ReadonlySet<string> = new Set(),
 ): MonthCalendar {
   const done = new Set(completedDates);
   const first = new Date(year, month, 1);
@@ -100,49 +104,32 @@ export function getMonthCalendar(
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const days: CalendarDay[] = [];
 
+  const makeDay = (date: string, day: number, inMonth: boolean): CalendarDay => ({
+    date,
+    day,
+    weekday: WEEKDAY_SHORT[parseDate(date).getDay()],
+    inMonth,
+    isToday: date === today,
+    isFuture: date > today,
+    completed: done.has(date),
+    playable: isPlayableDailyDate(date, today, archiveDays),
+    locked: lockedDates.has(date),
+  });
+
   for (let i = 0; i < startPad; i++) {
     const padDate = addDaysToDateString(todayString(first), i - startPad);
-    const parsed = parseDate(padDate);
-    days.push({
-      date: padDate,
-      day: parsed.getDate(),
-      weekday: WEEKDAY_SHORT[parsed.getDay()],
-      inMonth: false,
-      isToday: padDate === today,
-      isFuture: padDate > today,
-      completed: done.has(padDate),
-      playable: isPlayableDailyDate(padDate, today),
-    });
+    days.push(makeDay(padDate, parseDate(padDate).getDate(), false));
   }
 
   for (let day = 1; day <= daysInMonth; day++) {
     const date = todayString(new Date(year, month, day));
-    days.push({
-      date,
-      day,
-      weekday: WEEKDAY_SHORT[new Date(year, month, day).getDay()],
-      inMonth: true,
-      isToday: date === today,
-      isFuture: date > today,
-      completed: done.has(date),
-      playable: isPlayableDailyDate(date, today),
-    });
+    days.push(makeDay(date, day, true));
   }
 
   while (days.length % 7 !== 0) {
     const last = days[days.length - 1];
     const next = addDaysToDateString(last.date, 1);
-    const parsed = parseDate(next);
-    days.push({
-      date: next,
-      day: parsed.getDate(),
-      weekday: WEEKDAY_SHORT[parsed.getDay()],
-      inMonth: false,
-      isToday: next === today,
-      isFuture: next > today,
-      completed: done.has(next),
-      playable: isPlayableDailyDate(next, today),
-    });
+    days.push(makeDay(next, parseDate(next).getDate(), false));
   }
 
   const completedCount = days.filter((d) => d.inMonth && d.completed).length;

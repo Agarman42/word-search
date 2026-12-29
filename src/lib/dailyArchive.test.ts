@@ -51,4 +51,9 @@ describe('daily archive', () => {
     expect(isPlayableDailyDate('2026-12-23', today)).toBe(false);
     expect(isPlayableDailyDate('not-a-date', today)).toBe(false);
   });
+
+  it('lets Plus open a longer archive window', () => {
+    expect(isPlayableDailyDate('2026-09-24', today, 90)).toBe(true);
+    expect(isPlayableDailyDate('2026-09-23', today, 90)).toBe(false);
+  });
 });

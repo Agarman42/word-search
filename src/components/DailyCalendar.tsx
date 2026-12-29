@@ -13,15 +13,25 @@ interface DailyCalendarProps {
   completedDates: readonly string[];
   dailyResults?: Partial<Record<string, DailyResult>>;
   onPlayDate?: (date: string) => void;
+  archiveDays?: number;
+  lockedDates?: ReadonlySet<string>;
+  onLockedDate?: (date: string) => void;
 }
 
-export function DailyCalendar({ completedDates, dailyResults, onPlayDate }: DailyCalendarProps) {
+export function DailyCalendar({
+  completedDates,
+  dailyResults,
+  onPlayDate,
+  archiveDays,
+  lockedDates,
+  onLockedDate,
+}: DailyCalendarProps) {
   const today = todayString();
   const initial = currentMonthParts(today);
   const [cursor, setCursor] = useState(initial);
   const calendar = useMemo(
-    () => getMonthCalendar(completedDates, cursor.year, cursor.month, today),
-    [completedDates, cursor.year, cursor.month, today],
+    () => getMonthCalendar(completedDates, cursor.year, cursor.month, today, archiveDays, lockedDates),
+    [completedDates, cursor.year, cursor.month, today, archiveDays, lockedDates],
   );
   const atCurrentMonth = cursor.year === initial.year && cursor.month === initial.month;
 
@@ -72,9 +82,24 @@ export function DailyCalendar({ completedDates, dailyResults, onPlayDate }: Dail
             day.completed && 'is-done',
             day.playable && !day.completed && 'is-open',
             day.isFuture && 'is-future',
+            day.locked && 'is-locked',
           ]
             .filter(Boolean)
             .join(' ');
+
+          if (day.locked && onLockedDate) {
+            return (
+              <button
+                key={`${day.date}-${day.inMonth ? 'in' : 'out'}`}
+                type="button"
+                className={className}
+                onClick={() => onLockedDate(day.date)}
+                aria-label={`${day.date}, locked, Plus archive`}
+              >
+                {day.day}
+              </button>
+            );
+          }
 
           if (day.playable && onPlayDate) {
             return (

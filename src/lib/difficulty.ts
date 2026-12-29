@@ -45,6 +45,20 @@ export const DIFFICULTY_PRESETS: Record<Exclude<DifficultyPreset, 'custom'>, Dif
     label: 'Long Form',
     desc: '14×14 grid · built for longer words',
   },
+  giant: {
+    gridSize: 16,
+    wordCount: 20,
+    allowBackwards: true,
+    label: 'Giant',
+    desc: '16×16 grid · Plus board',
+  },
+  marathon: {
+    gridSize: 18,
+    wordCount: 22,
+    allowBackwards: true,
+    label: 'Marathon',
+    desc: '18×18 grid · Plus board',
+  },
 };
 
 export function getPuzzleOptions(settings: Settings, gridSize?: number): PuzzleOptions {

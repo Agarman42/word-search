@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import type { GameMode, Settings as SettingsType, SoundPack } from '../types';
+import type { BoardThemeId, DifficultyPreset, GameMode, Settings as SettingsType, SoundPack } from '../types';
 import { DIFFICULTY_PRESETS, applyDifficultyPreset } from '../lib/difficulty';
+import { BOARD_THEMES, isPlusDifficulty } from '../lib/plus/catalog';
+import { canUseBoardTheme, canUseDifficulty } from '../lib/plus/access';
 import { WORD_LENGTH_PRESETS } from '../lib/wordLength';
 import type { WordLengthPreset } from '../types';
 import type { InstallMode } from '../lib/install';
@@ -15,6 +17,11 @@ interface SettingsProps {
   showInstallInSettings?: boolean;
   installMode?: InstallMode | null;
   onInstall?: () => void;
+  commerceEnabled?: boolean;
+  hasPlus?: boolean;
+  onOpenPlus?: () => void;
+  onOpenPrivacy?: () => void;
+  onOpenTerms?: () => void;
 }
 
 const GRID_SIZES = [8, 10, 12, 15];
@@ -45,13 +52,34 @@ export function Settings({
   showInstallInSettings,
   installMode,
   onInstall,
+  commerceEnabled = false,
+  hasPlus = false,
+  onOpenPlus,
+  onOpenPrivacy,
+  onOpenTerms,
 }: SettingsProps) {
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const applyPreset = (preset: keyof typeof DIFFICULTY_PRESETS) => {
+    if (!canUseDifficulty(preset, commerceEnabled, hasPlus)) {
+      onOpenPlus?.();
+      return;
+    }
     onChange(applyDifficultyPreset(preset));
   };
+
+  const applyTheme = (theme: BoardThemeId) => {
+    if (!canUseBoardTheme(theme, commerceEnabled, hasPlus)) {
+      onOpenPlus?.();
+      return;
+    }
+    onChange({ boardTheme: theme });
+  };
+
+  const difficultyKeys = (Object.keys(DIFFICULTY_PRESETS) as (keyof typeof DIFFICULTY_PRESETS)[]).filter(
+    (key) => commerceEnabled || !isPlusDifficulty(key as DifficultyPreset),
+  );
 
   const currentDifficulty =
     DIFFICULTY_PRESETS[settings.difficultyPreset as keyof typeof DIFFICULTY_PRESETS]?.label ??
@@ -73,16 +101,19 @@ export function Settings({
             {settings.allowBackwards ? ' · backwards' : ''}
           </p>
           <div className="setting-options">
-            {(Object.keys(DIFFICULTY_PRESETS) as (keyof typeof DIFFICULTY_PRESETS)[]).map((key) => (
+            {difficultyKeys.map((key) => {
+              const locked = !canUseDifficulty(key, commerceEnabled, hasPlus);
+              return (
               <button
                 key={key}
-                className={`mode-btn ${settings.difficultyPreset === key ? 'active' : ''}`}
+                className={`mode-btn ${settings.difficultyPreset === key ? 'active' : ''} ${locked ? 'is-locked' : ''}`}
                 onClick={() => applyPreset(key)}
               >
-                <span className="mode-label">{DIFFICULTY_PRESETS[key].label}</span>
+                <span className="mode-label">{DIFFICULTY_PRESETS[key].label}{locked ? ' · Plus' : ''}</span>
                 <span className="mode-desc">{DIFFICULTY_PRESETS[key].desc}</span>
               </button>
-            ))}
+              );
+            })}
           </div>
 
           <p className="settings-hint settings-hint-inline">Word length · {currentLength}</p>
@@ -190,6 +221,26 @@ export function Settings({
               onChange={(e) => onChange({ lightBackground: e.target.checked })}
             />
           </label>
+
+          {commerceEnabled && (
+            <div className="setting-row">
+              <span className="setting-label">Board theme · {BOARD_THEMES.find((t) => t.id === settings.boardTheme)?.label ?? 'Classic'}</span>
+              <div className="setting-options">
+                {BOARD_THEMES.map((theme) => {
+                  const locked = !canUseBoardTheme(theme.id, commerceEnabled, hasPlus);
+                  return (
+                    <button
+                      key={theme.id}
+                      className={`option-btn ${settings.boardTheme === theme.id ? 'active' : ''} ${locked ? 'is-locked' : ''}`}
+                      onClick={() => applyTheme(theme.id)}
+                    >
+                      {theme.label}{locked ? ' · Plus' : ''}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="setting-row">
             <span className="setting-label">Sound · {soundLabel}</span>
@@ -322,11 +373,34 @@ export function Settings({
           </section>
         )}
 
+        {commerceEnabled && (
+          <section className="settings-section">
+            <h3>WordSeek Plus</h3>
+            <button className="settings-action-row" onClick={onOpenPlus}>
+              <span className="settings-action-label">{hasPlus ? 'Plus is unlocked' : 'See Plus'}</span>
+              <span className="settings-action-desc">
+                {hasPlus ? 'Archive, packs, boards, themes, and stats' : 'One-time unlock. Test checkout for now.'}
+              </span>
+              <span className="settings-action-chevron">→</span>
+            </button>
+          </section>
+        )}
+
         <section className="settings-section settings-about">
           <h3>About</h3>
           <p className="about-text">
             Progress stays on this device. Daily puzzles are the same for everyone.
           </p>
+          <button className="settings-action-row" onClick={onOpenPrivacy}>
+            <span className="settings-action-label">Privacy draft</span>
+            <span className="settings-action-desc">What stays on this device</span>
+            <span className="settings-action-chevron">→</span>
+          </button>
+          <button className="settings-action-row" onClick={onOpenTerms}>
+            <span className="settings-action-label">Terms draft</span>
+            <span className="settings-action-desc">Free play and the planned Plus unlock</span>
+            <span className="settings-action-chevron">→</span>
+          </button>
         </section>
       </div>
 

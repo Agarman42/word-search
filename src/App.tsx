@@ -3,7 +3,7 @@ import type { CategoryId, ChallengeParams, GameMode, PuzzleTab, Screen } from '.
 import { todayString } from './lib/rng';
 import { useAppState } from './hooks/useAppState';
 import { getDailyCategory } from './lib/daily';
-import { isPlayableDailyDate } from './lib/dailyArchive';
+import { canPlayDailyDate, canPlayPack, canUseBoardTheme, canUseDifficulty } from './lib/plus/access';
 import { getPack } from './lib/packs';
 import { canOpenPackOnPublicSurface, getPackPlayState, getPackReplayRound } from './lib/packPlay';
 import { getActiveSeason, resolveSeasonalPlay } from './lib/seasonal';
@@ -29,6 +29,9 @@ import { AchievementUnlock } from './components/AchievementUnlock';
 import { UpdateBanner } from './components/UpdateBanner';
 import { NewPacksPopup } from './components/NewPacksPopup';
 import { dismissNewPacksWave, shouldShowNewPacksPopup } from './lib/newPacksWave';
+import { usePlus } from './hooks/usePlus';
+import { PlusScreen } from './components/PlusScreen';
+import { LegalPage } from './components/LegalPage';
 
 type NavDirection = 'forward' | 'back' | 'tab';
 
@@ -43,6 +46,9 @@ const SCREEN_DEPTH: Partial<Record<Screen, number>> = {
   weekly: 1,
   achievements: 1,
   archive: 1,
+  plus: 1,
+  privacy: 1,
+  terms: 1,
   game: 2,
 };
 
@@ -78,7 +84,10 @@ export default function App() {
   const [showNewPacks, setShowNewPacks] = useState(false);
   const [returnScreen, setReturnScreen] = useState<Screen>('home');
   const [statsTab, setStatsTab] = useState<'overview' | 'weekly' | 'achievements'>('overview');
+  const [plusReturn, setPlusReturn] = useState<Screen>('settings');
+  const [legalReturn, setLegalReturn] = useState<Screen>('settings');
   const prevScreen = useRef(screen);
+  const plus = usePlus();
 
   const { lightBackground } = state.settings;
   const {
@@ -94,9 +103,23 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('theme-dark', !lightBackground);
+    const theme = canUseBoardTheme(state.settings.boardTheme, plus.commerceEnabled, plus.hasPlus)
+      ? state.settings.boardTheme
+      : 'classic';
+    if (theme === 'classic') {
+      document.documentElement.removeAttribute('data-board-theme');
+    } else {
+      document.documentElement.setAttribute('data-board-theme', theme);
+    }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', lightBackground ? '#f3efe6' : '#0a0a10');
-  }, [lightBackground]);
+  }, [lightBackground, state.settings.boardTheme, plus.commerceEnabled, plus.hasPlus]);
+
+  useEffect(() => {
+    if (!canUseDifficulty(state.settings.difficultyPreset, plus.commerceEnabled, plus.hasPlus)) {
+      patchSettings({ difficultyPreset: 'medium', gridSize: 10, wordCount: 12, allowBackwards: false });
+    }
+  }, [state.settings.difficultyPreset, plus.commerceEnabled, plus.hasPlus, patchSettings]);
 
   // Prefer OS reduced-motion if user has not customized (we still honor setting when true)
   useEffect(() => {
@@ -171,8 +194,16 @@ export default function App() {
     navigateTo('game');
   };
 
+  const openPlus = (from: Screen = screen) => {
+    setPlusReturn(from);
+    navigateTo('plus');
+  };
+
   const startDailyForDate = (date: string, from: Screen = 'archive') => {
-    if (!isPlayableDailyDate(date)) return;
+    if (!canPlayDailyDate(date, todayString(), plus.commerceEnabled, plus.hasPlus)) {
+      if (plus.commerceEnabled) openPlus(from);
+      return;
+    }
     setActiveCategory(getDailyCategory(date));
     setIsDaily(true);
     setDailyDate(date);
@@ -184,7 +215,11 @@ export default function App() {
   };
 
   const startPackGame = (packId: string, level: number, category: CategoryId) => {
-    if (!canOpenPackOnPublicSurface(packId)) return;
+    if (!canOpenPackOnPublicSurface(packId, plus.commerceEnabled)) return;
+    if (!canPlayPack(packId, plus.commerceEnabled, plus.hasPlus)) {
+      openPlus('puzzles');
+      return;
+    }
     const play = getPackPlayState(state.stats, packId);
     let replayRound = getPackReplayRound(state.stats, packId);
     if (play?.status === 'complete' && level === 0) {
@@ -218,7 +253,7 @@ export default function App() {
     if (wasPack || backTo === 'puzzles') {
       setPuzzleTab(wasPack ? 'packs' : puzzleTab);
       navigateTo('puzzles');
-    } else if (backTo === 'weekly' || backTo === 'achievements' || backTo === 'archive') {
+    } else if (backTo === 'weekly' || backTo === 'achievements' || backTo === 'archive' || backTo === 'plus') {
       navigateTo(backTo);
     } else {
       navigateTo('home');
@@ -368,6 +403,11 @@ export default function App() {
       data-screen={screen}
     >
       <AmbientBackground />
+      {plus.commerceEnabled && (
+        <div className="plus-review-chip" role="status">
+          Plus review mode. Test checkout only. Production stays hidden.
+        </div>
+      )}
       <UpdateBanner />
       <main
         key={screen}
@@ -402,13 +442,19 @@ export default function App() {
             onInstall={handleInstall}
             onDismissInstall={dismiss}
             onSeasonalPlay={handleSeasonalPlay}
+            commerceEnabled={plus.commerceEnabled}
+            hasPlus={plus.hasPlus}
+            onOpenPlus={() => openPlus('home')}
           />
         )}
         {screen === 'archive' && (
           <DailyArchive
             stats={state.stats}
+            commerceEnabled={plus.commerceEnabled}
+            hasPlus={plus.hasPlus}
             onBack={() => navigateTo('home')}
             onPlayDate={(date) => startDailyForDate(date, date === todayString() ? 'home' : 'archive')}
+            onOpenPlus={() => openPlus('archive')}
           />
         )}
         {screen === 'puzzles' && (
@@ -420,6 +466,9 @@ export default function App() {
               startGame(cat, false, null, Date.now() % 1_000_000 + 1, 'puzzles')
             }
             onSelectPack={startPackGame}
+            includePlus={plus.commerceEnabled}
+            hasPlus={plus.hasPlus}
+            onLockedPack={() => openPlus('puzzles')}
           />
         )}
         {screen === 'game' && activeCategory && (
@@ -482,7 +531,47 @@ export default function App() {
             showInstallInSettings={!isStandalone && !!installMode}
             installMode={installMode}
             onInstall={handleInstall}
+            commerceEnabled={plus.commerceEnabled}
+            hasPlus={plus.hasPlus}
+            onOpenPlus={() => openPlus('settings')}
+            onOpenPrivacy={() => {
+              setLegalReturn('settings');
+              navigateTo('privacy');
+            }}
+            onOpenTerms={() => {
+              setLegalReturn('settings');
+              navigateTo('terms');
+            }}
           />
+        )}
+        {screen === 'plus' && (
+          <PlusScreen
+            hasPlus={plus.hasPlus}
+            busy={plus.busy}
+            status={plus.status}
+            adapter={plus.adapter}
+            onBack={() => navigateTo(plusReturn === 'plus' ? 'settings' : plusReturn)}
+            onPurchase={() => {
+              void plus.purchase();
+            }}
+            onRestore={() => {
+              void plus.restore();
+            }}
+            onOpenPrivacy={() => {
+              setLegalReturn('plus');
+              navigateTo('privacy');
+            }}
+            onOpenTerms={() => {
+              setLegalReturn('plus');
+              navigateTo('terms');
+            }}
+          />
+        )}
+        {screen === 'privacy' && (
+          <LegalPage kind="privacy" onBack={() => navigateTo(legalReturn)} />
+        )}
+        {screen === 'terms' && (
+          <LegalPage kind="terms" onBack={() => navigateTo(legalReturn)} />
         )}
         {screen === 'stats' && (
           <div className="screen stats-hub-screen">
@@ -507,7 +596,15 @@ export default function App() {
                 </button>
               ))}
             </div>
-            {statsTab === 'overview' && <StatsPanel stats={state.stats} embedded />}
+            {statsTab === 'overview' && (
+              <StatsPanel
+                stats={state.stats}
+                embedded
+                commerceEnabled={plus.commerceEnabled}
+                hasPlus={plus.hasPlus}
+                onOpenPlus={() => openPlus('stats')}
+              />
+            )}
             {statsTab === 'weekly' && (
               <WeeklyRecap
                 stats={state.stats}

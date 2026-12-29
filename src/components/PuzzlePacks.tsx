@@ -1,4 +1,4 @@
-import { getPublicPacks } from '../lib/packs';
+import { getShelfPacks, isPlusPack } from '../lib/packs';
 import { getPackSeasonChip, sortPacksForSeason } from '../lib/seasonal';
 import { getPackPlayState } from '../lib/packPlay';
 import { getLevelStars, getPackStarTotal } from '../lib/packStars';
@@ -9,6 +9,9 @@ interface PuzzlePacksProps {
   stats: Stats;
   onSelectPack: (packId: string, level: number, category: CategoryId) => void;
   embedded?: boolean;
+  includePlus?: boolean;
+  hasPlus?: boolean;
+  onLockedPack?: () => void;
 }
 
 function PackProgressArc({ pct, color }: { pct: number; color: string }) {
@@ -37,26 +40,40 @@ function PackProgressArc({ pct, color }: { pct: number; color: string }) {
   );
 }
 
-export function PuzzlePacks({ stats, onSelectPack, embedded }: PuzzlePacksProps) {
+export function PuzzlePacks({
+  stats,
+  onSelectPack,
+  embedded,
+  includePlus = false,
+  hasPlus = false,
+  onLockedPack,
+}: PuzzlePacksProps) {
   const content = (
     <div className="packs-list-vertical">
-      {sortPacksForSeason(getPublicPacks()).map((pack) => {
+      {sortPacksForSeason(getShelfPacks(includePlus)).map((pack) => {
         const play = getPackPlayState(stats, pack.id);
         if (!play) return null;
         const { progress, puzzleCount, pct, nextLevel, status, statusLabel, ctaLabel } = play;
         const seasonChip = getPackSeasonChip(pack.id);
         const starTotal = getPackStarTotal(stats, pack.id);
         const maxStars = puzzleCount * 3;
+        const locked = isPlusPack(pack.id) && !hasPlus;
 
         return (
           <button
             key={pack.id}
-            className={`pack-cover-card pack-cover-vertical panel-card ${status === 'complete' ? 'complete' : status === 'in-progress' ? 'in-progress' : 'not-started'}`}
+            className={`pack-cover-card pack-cover-vertical panel-card ${status === 'complete' ? 'complete' : status === 'in-progress' ? 'in-progress' : 'not-started'} ${locked ? 'is-locked' : ''}`}
             style={{
               '--pack-color': pack.color,
               '--pack-cover': pack.coverGradient,
             } as React.CSSProperties}
-            onClick={() => onSelectPack(pack.id, nextLevel, pack.category)}
+            onClick={() => {
+              if (locked) {
+                onLockedPack?.();
+                return;
+              }
+              onSelectPack(pack.id, nextLevel, pack.category);
+            }}
           >
             <div className="pack-cover-art pack-cover-art-side">
               <span className="pack-cover-emoji">{pack.icon}</span>
@@ -64,7 +81,8 @@ export function PuzzlePacks({ stats, onSelectPack, embedded }: PuzzlePacksProps)
               {status === 'complete' && <span className="pack-crown" aria-hidden="true">👑</span>}
             </div>
             <div className="pack-cover-body">
-              <span className={`pack-status-chip is-${status}`}>{statusLabel}</span>
+              <span className={`pack-status-chip is-${status}`}>{locked ? 'Plus' : statusLabel}</span>
+              {isPlusPack(pack.id) && <span className="pack-plus-chip">Plus pack</span>}
               {seasonChip && <span className={`pack-season-chip ${seasonChip === 'In season' ? 'is-in' : 'is-out'}`}>{seasonChip}</span>}
               <span className="pack-cover-name">{pack.name}</span>
               <span className="pack-cover-desc">{pack.description}</span>
@@ -89,7 +107,7 @@ export function PuzzlePacks({ stats, onSelectPack, embedded }: PuzzlePacksProps)
                   <span className="pack-cover-progress">
                     {progress}/{puzzleCount} levels
                   </span>
-                  <span className="pack-cover-cta">{ctaLabel}</span>
+                  <span className="pack-cover-cta">{locked ? 'Unlock with Plus' : ctaLabel}</span>
                 </div>
               </div>
             </div>

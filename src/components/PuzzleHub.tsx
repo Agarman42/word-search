@@ -11,6 +11,9 @@ interface PuzzleHubProps {
   onSelectCategory: (cat: CategoryId) => void;
   onShuffleCategory?: (cat: CategoryId) => void;
   onSelectPack: (packId: string, level: number, category: CategoryId) => void;
+  includePlus?: boolean;
+  hasPlus?: boolean;
+  onLockedPack?: () => void;
 }
 
 const TABS: { id: PuzzleTab; label: string }[] = [
@@ -25,6 +28,9 @@ export function PuzzleHub({
   onSelectCategory,
   onShuffleCategory,
   onSelectPack,
+  includePlus,
+  hasPlus,
+  onLockedPack,
 }: PuzzleHubProps) {
   const [tab, setTab] = useState<PuzzleTab>(initialTab);
 
@@ -62,7 +68,14 @@ export function PuzzleHub({
           />
         )}
         {tab === 'packs' && (
-          <PuzzlePacks embedded stats={stats} onSelectPack={onSelectPack} />
+          <PuzzlePacks
+            embedded
+            stats={stats}
+            onSelectPack={onSelectPack}
+            includePlus={includePlus}
+            hasPlus={hasPlus}
+            onLockedPack={onLockedPack}
+          />
         )}
         {tab === 'atlas' && (
           <Atlas embedded stats={stats} onSelectCategory={onSelectCategory} />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FEATURED_NEW_PACK_IDS } from './newPacksWave';
-import { getPack, getPublicPacks, isPersonalPack, PERSONAL_PACK_IDS } from './packs';
+import { getPack, getPlusPacks, getPublicPacks, isPersonalPack, isPlusPack, PERSONAL_PACK_IDS } from './packs';
 
 describe('public packs', () => {
   it('keeps personal lists in the repo but off the public pack shelf', () => {
@@ -25,5 +25,14 @@ describe('public packs', () => {
     }
     expect(FEATURED_NEW_PACK_IDS).not.toContain('family-member-names');
     expect(FEATURED_NEW_PACK_IDS).not.toContain('pet-names');
+  });
+
+  it('keeps Plus packs off the free public shelf', () => {
+    const publicIds = getPublicPacks().map((p) => p.id);
+    for (const pack of getPlusPacks()) {
+      expect(isPlusPack(pack.id)).toBe(true);
+      expect(publicIds).not.toContain(pack.id);
+    }
+    expect(getPlusPacks()).toHaveLength(4);
   });
 });
