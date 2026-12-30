@@ -5681,7 +5681,7 @@ html.theme-dark .grid-cell.selecting .grid-letter {
 }
 
 .grid-cell.found-overlap {
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--found-bg) 55%, #1c1914);
+  box-shadow: inset 0 -2px 0 #1c1914;
 }
 
 .grid-cell.hint-pulse {
@@ -7036,9 +7036,10 @@ html.theme-dark .option-btn.active {
   padding-top: 0;
 }
 
+.game-message-slot,
 .game-message-slot:has(.toast-dock),
 .game-message-slot:has(.game-fact-caption) {
-  min-height: 48px;
+  min-height: 52px;
   padding-top: 6px;
 }
 
@@ -8000,5 +8001,85 @@ button.daily-calendar-day {
 
   .complete-actions {
     padding: 12px 16px 16px;
+  }
+}
+
+/* v2.14.0: found marks, keyboard cursor, stable toast slot */
+.grid-board:focus-visible {
+  outline: 2px solid var(--accent, #7c3aed);
+  outline-offset: 3px;
+}
+
+.grid-cell.kb-cursor {
+  box-shadow: inset 0 0 0 2px var(--accent, #7c3aed);
+  z-index: 5;
+}
+
+.grid-cell.found .found-mark {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 14%;
+  height: 2px;
+  border-radius: 1px;
+  background: #1c1914;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.grid-cell {
+  position: relative;
+}
+
+html.theme-dark .grid-cell.found .found-mark {
+  background: #1c1914;
+}
+
+.word-list-item.found .word-list-text {
+  color: var(--text-secondary);
+}
+
+.swipe-hint-slot {
+  min-height: 54px;
+  margin: 0 0 10px;
+}
+
+.swipe-hint {
+  min-height: 44px;
+  margin: 0;
+}
+
+.game-complete-card {
+  max-height: calc(100dvh - 20px - var(--version-height) - var(--safe-top) - var(--safe-bottom));
+}
+
+.game-complete-card .complete-scroll {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  box-shadow: inset 0 -18px 16px -16px rgba(28, 25, 20, 0.18);
+}
+
+@media (max-height: 700px) {
+  .complete-hero {
+    padding: 14px 16px 8px;
+  }
+
+  .complete-check-ring {
+    width: 52px;
+    height: 52px;
+    margin-bottom: 8px;
+  }
+
+  .complete-headline {
+    font-size: 1.28rem;
+  }
+
+  .complete-hero-stat {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
+  .complete-actions {
+    padding: 10px 16px 12px;
   }
 }

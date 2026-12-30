@@ -91,9 +91,7 @@ export function PlusScreen({
         >
           Restore purchase
         </button>
-        {adapter.needsRestoreEmail && (
-          <p className="plus-restore-hint">We never say whether that email bought Plus.</p>
-        )}
+        <p className="plus-restore-hint">The same reply is sent for every email.</p>
         {status && <p className="plus-status">{status}</p>}
       </section>
 

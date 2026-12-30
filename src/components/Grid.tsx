@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CategoryId, Cell, PlacedWord, Settings } from '../types';
-import { cellKey, findMatchingWord, snapLineFromPointer, getRevealCells } from '../lib/gameLogic';
+import {
+  cellKey,
+  directionFromPath,
+  findMatchingWord,
+  pointerDistanceCells,
+  shouldCommitDirectionLock,
+  snapLineFromPointer,
+  getRevealCells,
+} from '../lib/gameLogic';
+import { flushPendingFind } from '../lib/pendingFind';
+import { cellAriaLabel, lineBetween, moveCursor } from '../lib/keyboardGrid';
 import { getCategoryFoundColor } from '../lib/categoryThemes';
 import {
   cellCenterPercent,
@@ -111,19 +121,52 @@ export function Grid({
   );
   const pointerIdRef = useRef<number | null>(null);
   const startCellRef = useRef<Cell | null>(null);
+  const lockedDirRef = useRef<{ dr: number; dc: number } | null>(null);
   const currentCellsRef = useRef<Cell[]>([]);
+  const [cursor, setCursor] = useState<Cell>({ row: 0, col: 0 });
+  const [keyboardAnchor, setKeyboardAnchor] = useState<Cell | null>(null);
+  const [gridFocused, setGridFocused] = useState(false);
   const revealTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const pendingFindRef = useRef<PlacedWord | null>(null);
+  const onWordFoundRef = useRef(onWordFound);
+  const onRevealCompleteRef = useRef(onRevealComplete);
+  onWordFoundRef.current = onWordFound;
+  onRevealCompleteRef.current = onRevealComplete;
   const sound = soundFromSettings(settings);
   const ribbonWidth = ribbonWidthPercent(gridSize);
 
+  const clearRevealTimers = () => {
+    revealTimersRef.current.forEach((t) => {
+      clearTimeout(t as ReturnType<typeof setTimeout>);
+      clearInterval(t as ReturnType<typeof setInterval>);
+    });
+    revealTimersRef.current = [];
+  };
+
+  const commitPendingFind = () => {
+    const pending = pendingFindRef.current;
+    if (!pending) return;
+    pendingFindRef.current = null;
+    clearRevealTimers();
+    setRevealAnim(null);
+    setCommitTrail(null);
+    setPopWord(null);
+    flushPendingFind(pending, {
+      onWordFound: (word) => onWordFoundRef.current(word),
+      onRevealComplete: (word) => onRevealCompleteRef.current?.(word),
+    });
+  };
+
   useEffect(() => {
+    const onLeave = () => commitPendingFind();
+    window.addEventListener('pagehide', onLeave);
     return () => {
-      revealTimersRef.current.forEach((t) => {
-        clearTimeout(t as ReturnType<typeof setTimeout>);
-        clearInterval(t as ReturnType<typeof setInterval>);
-      });
-      revealTimersRef.current = [];
+      window.removeEventListener('pagehide', onLeave);
+      commitPendingFind();
+      clearRevealTimers();
     };
+    // Mount and unmount only. Latest callbacks live in refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const getCellFromPoint = useCallback(
@@ -182,14 +225,18 @@ export function Grid({
   );
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    if (e.button !== 0 || revealAnim) return;
+    if (e.button !== 0) return;
+    commitPendingFind();
     const cell = getCellFromPoint(e.clientX, e.clientY);
     if (!cell) return;
     e.preventDefault();
     gridRef.current?.setPointerCapture(e.pointerId);
     pointerIdRef.current = e.pointerId;
     startCellRef.current = cell;
+    lockedDirRef.current = null;
     currentCellsRef.current = [cell];
+    setCursor(cell);
+    setKeyboardAnchor(null);
     setSelecting(true);
     setCurrentCells([cell]);
     triggerHaptic(settings.haptics, 'light');
@@ -207,6 +254,7 @@ export function Grid({
       rect.width,
       rect.height,
       gridSize,
+      lockedDirRef.current,
     );
   };
 
@@ -216,6 +264,24 @@ export function Grid({
     if (!path) return;
     if (path.length !== currentCellsRef.current.length) {
       triggerHaptic(settings.haptics, 'light');
+    }
+    const dir = directionFromPath(path);
+    const distance = pointerDistanceCells(
+      startCellRef.current,
+      e.clientX - (gridRef.current?.getBoundingClientRect().left ?? 0),
+      e.clientY - (gridRef.current?.getBoundingClientRect().top ?? 0),
+      gridRef.current?.getBoundingClientRect().width ?? 1,
+      gridRef.current?.getBoundingClientRect().height ?? 1,
+      gridSize,
+    );
+    if (dir && !lockedDirRef.current && shouldCommitDirectionLock(path.length, distance)) {
+      lockedDirRef.current = dir;
+    } else if (
+      dir &&
+      lockedDirRef.current &&
+      (dir.dr !== lockedDirRef.current.dr || dir.dc !== lockedDirRef.current.dc)
+    ) {
+      lockedDirRef.current = dir;
     }
     currentCellsRef.current = path;
     setCurrentCells(path);
@@ -227,8 +293,17 @@ export function Grid({
     pointerIdRef.current = null;
     setSelecting(false);
 
-    const matchedCells = [...currentCellsRef.current];
+    commitSelection([...currentCellsRef.current]);
+
+    startCellRef.current = null;
+    lockedDirRef.current = null;
+    currentCellsRef.current = [];
+    setCurrentCells([]);
+  };
+
+  const commitSelection = (matchedCells: Cell[]) => {
     const foundSet = new Set(foundWords.keys());
+    if (pendingFindRef.current) foundSet.add(pendingFindRef.current.word);
     const match = findMatchingWord(grid, matchedCells, placedWords, foundSet);
 
     if (match) {
@@ -237,10 +312,13 @@ export function Grid({
       setCommitTrail({ word: match.word, cells, color });
       playFoundSound(sound, foundWords.size, match.word.length);
       triggerHapticByLength(settings.haptics, match.word.length);
+      pendingFindRef.current = match;
       runRevealAnimation(match, matchedCells, () => {
+        if (pendingFindRef.current?.word !== match.word) return;
+        pendingFindRef.current = null;
         triggerHaptic(settings.haptics, 'success');
-        onWordFound(match);
-        onRevealComplete?.(match);
+        onWordFoundRef.current(match);
+        onRevealCompleteRef.current?.(match);
         setCommitTrail(null);
       });
     } else if (matchedCells.length >= 2) {
@@ -253,10 +331,52 @@ export function Grid({
       revealTimersRef.current.push(t1, t2);
       onWrongAttempt();
     }
+  };
 
-    startCellRef.current = null;
-    currentCellsRef.current = [];
-    setCurrentCells([]);
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    commitPendingFind();
+    const key = e.key;
+    if (key.startsWith('Arrow')) {
+      e.preventDefault();
+      const next = moveCursor(cursor, key, gridSize);
+      setCursor(next);
+      if (keyboardAnchor) {
+        const line = lineBetween(keyboardAnchor, next, gridSize);
+        if (line) {
+          setSelecting(true);
+          setCurrentCells(line);
+          currentCellsRef.current = line;
+        }
+      }
+      return;
+    }
+    if (key === 'Enter' || key === ' ') {
+      e.preventDefault();
+      if (!keyboardAnchor) {
+        setKeyboardAnchor(cursor);
+        setSelecting(true);
+        setCurrentCells([cursor]);
+        currentCellsRef.current = [cursor];
+        startCellRef.current = cursor;
+        triggerHaptic(settings.haptics, 'light');
+        return;
+      }
+      const line = lineBetween(keyboardAnchor, cursor, gridSize) ?? currentCellsRef.current;
+      setSelecting(false);
+      setKeyboardAnchor(null);
+      commitSelection(line);
+      setCurrentCells([]);
+      currentCellsRef.current = [];
+      startCellRef.current = null;
+      return;
+    }
+    if (key === 'Escape') {
+      e.preventDefault();
+      setKeyboardAnchor(null);
+      setSelecting(false);
+      setCurrentCells([]);
+      currentCellsRef.current = [];
+    }
   };
 
   const selectedSet = new Set(currentCells.map(cellKey));
@@ -386,7 +506,12 @@ export function Grid({
 
           <div
             ref={gridRef}
-            className="grid-board"
+            className={`grid-board ${gridFocused ? 'is-focused' : ''}`}
+            role="grid"
+            tabIndex={0}
+            aria-label="Word search grid. Arrow keys move. Enter starts and finishes a word. Escape cancels."
+            aria-rowcount={gridSize}
+            aria-colcount={gridSize}
             style={{
               gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`,
               gridTemplateRows: `repeat(${gridSize}, minmax(0, 1fr))`,
@@ -398,6 +523,9 @@ export function Grid({
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
+            onKeyDown={handleKeyDown}
+            onFocus={() => setGridFocused(true)}
+            onBlur={() => setGridFocused(false)}
           >
             {grid.map((row, r) =>
               row.map((letter, c) => {
@@ -407,10 +535,14 @@ export function Grid({
                 const isFound = !!meta;
                 const isRevealing = revealedKeys.has(key);
                 const isHint = hintKey === key;
+                const isCursor = gridFocused && cursor.row === r && cursor.col === c;
                 const revealColor = revealAnim?.color;
                 return (
                   <div
                     key={key}
+                    role="gridcell"
+                    aria-label={cellAriaLabel(letter, { row: r, col: c }, isFound, isSelected)}
+                    aria-selected={isSelected}
                     className={[
                       'grid-cell',
                       isSelected && 'selecting',
@@ -418,6 +550,7 @@ export function Grid({
                       isFound && (meta?.count ?? 0) > 1 && 'found-overlap',
                       isRevealing && 'revealing',
                       isHint && 'hint-pulse',
+                      isCursor && 'kb-cursor',
                       pulseSet.has(key) && 'word-pulse',
                       isFound && settings.colorblindMode && `cb-pattern-${meta.pattern % 6}`,
                     ]
@@ -439,6 +572,7 @@ export function Grid({
                     } as React.CSSProperties}
                   >
                     <span className="grid-letter">{letter}</span>
+                    {isFound && <span className="found-mark" aria-hidden="true" />}
                     {isFound && settings.colorblindMode && (
                       <span className="cb-overlay" aria-hidden="true" />
                     )}

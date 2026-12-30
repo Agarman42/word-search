@@ -127,6 +127,42 @@ export function snapLineFromVector(
   return cells.length > 0 ? cells : [start];
 }
 
+/** Switch off a locked line once the finger is about 31 degrees away. */
+export const LOCK_SWITCH_ALIGN = 0.12;
+
+/** Do not commit a lock until the path is long enough to trust. */
+export const LOCK_COMMIT_CELLS = 3;
+export const LOCK_COMMIT_DISTANCE = 1.5;
+
+export function directionAlign(
+  dx: number,
+  dy: number,
+  dir: { dr: number; dc: number },
+): number {
+  const dist = Math.hypot(dx, dy) || 1;
+  const len = Math.hypot(dir.dc, dir.dr) || 1;
+  return (dx * dir.dc + dy * dir.dr) / (dist * len);
+}
+
+export function pointerDistanceCells(
+  start: Cell,
+  pointerX: number,
+  pointerY: number,
+  gridWidth: number,
+  gridHeight: number,
+  gridSize: number,
+): number {
+  const cellW = Math.max(gridWidth / gridSize, 1);
+  const cellH = Math.max(gridHeight / gridSize, 1);
+  const startX = (start.col + 0.5) * cellW;
+  const startY = (start.row + 0.5) * cellH;
+  return Math.hypot((pointerX - startX) / cellW, (pointerY - startY) / cellH);
+}
+
+export function shouldCommitDirectionLock(pathLength: number, distanceCells: number): boolean {
+  return pathLength >= LOCK_COMMIT_CELLS || distanceCells >= LOCK_COMMIT_DISTANCE;
+}
+
 export function snapLineFromPointer(
   start: Cell,
   pointerX: number,
@@ -134,12 +170,72 @@ export function snapLineFromPointer(
   gridWidth: number,
   gridHeight: number,
   gridSize: number,
+  lockedDir?: { dr: number; dc: number } | null,
 ): Cell[] {
   const cellW = gridWidth / gridSize;
   const cellH = gridHeight / gridSize;
   const startX = (start.col + 0.5) * cellW;
   const startY = (start.row + 0.5) * cellH;
-  return snapLineFromVector(start, pointerX - startX, pointerY - startY, cellW, cellH, gridSize);
+  const dxPx = pointerX - startX;
+  const dyPx = pointerY - startY;
+  if (lockedDir && (lockedDir.dr !== 0 || lockedDir.dc !== 0)) {
+    const locked = snapAlongDirection(start, dxPx, dyPx, cellW, cellH, gridSize, lockedDir);
+    const free = snapLineFromVector(start, dxPx, dyPx, cellW, cellH, gridSize);
+    if (free.length < 2) return locked;
+    const freeDir = {
+      dr: Math.sign(free[1].row - free[0].row),
+      dc: Math.sign(free[1].col - free[0].col),
+    };
+    if (freeDir.dr === lockedDir.dr && freeDir.dc === lockedDir.dc) return locked;
+    const width = Math.max(cellW, 1);
+    const height = Math.max(cellH, 1);
+    const dx = dxPx / width;
+    const dy = dyPx / height;
+    const lockedAlign = directionAlign(dx, dy, lockedDir);
+    const freeAlign = directionAlign(dx, dy, freeDir);
+    if (freeAlign - lockedAlign < LOCK_SWITCH_ALIGN) return locked;
+    return free;
+  }
+  return snapLineFromVector(start, dxPx, dyPx, cellW, cellH, gridSize);
+}
+
+export function directionFromPath(cells: Cell[]): { dr: number; dc: number } | null {
+  if (cells.length < 2) return null;
+  return {
+    dr: Math.sign(cells[1].row - cells[0].row),
+    dc: Math.sign(cells[1].col - cells[0].col),
+  };
+}
+
+function snapAlongDirection(
+  start: Cell,
+  dxPx: number,
+  dyPx: number,
+  cellW: number,
+  cellH: number,
+  gridSize: number,
+  dir: { dr: number; dc: number },
+): Cell[] {
+  const width = Math.max(cellW, 1);
+  const height = Math.max(cellH, 1);
+  const dx = dxPx / width;
+  const dy = dyPx / height;
+  const dist = Math.hypot(dx, dy);
+  if (dist < SNAP_DEADZONE) return [start];
+  const stepLenSq = dir.dc * dir.dc + dir.dr * dir.dr;
+  const projected = (dx * dir.dc + dy * dir.dr) / stepLenSq;
+  const steps = Math.max(0, Math.round(projected));
+  const cells: Cell[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const r = start.row + dir.dr * i;
+    const c = start.col + dir.dc * i;
+    if (r >= 0 && r < gridSize && c >= 0 && c < gridSize) {
+      cells.push({ row: r, col: c });
+    } else {
+      break;
+    }
+  }
+  return cells.length > 0 ? cells : [start];
 }
 
 export function getWordFromCells(grid: string[][], cells: Cell[]): string {

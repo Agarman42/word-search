@@ -75,7 +75,8 @@ describe('newPacksWave', () => {
 
   it('waits until the first puzzle is finished before featuring packs', () => {
     store['lexis-onboarding-v3'] = 'done';
-    expect(shouldShowNewPacksPopup({ ...emptyStats, totalPuzzlesCompleted: 1 })).toBe(true);
+    expect(shouldShowNewPacksPopup({ ...emptyStats, totalPuzzlesCompleted: 1 })).toBe(false);
+    expect(shouldShowNewPacksPopup({ ...emptyStats, totalPuzzlesCompleted: 3 })).toBe(true);
   });
 
   it('does not feature personal family or pet lists', () => {

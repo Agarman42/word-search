@@ -252,9 +252,11 @@ export function Home({
               <span className="home-archive-copy">
                 <span className="home-archive-kicker">Daily calendar</span>
                 <span className="home-archive-title">
-                  {archiveSummary.pastOpen > 0
-                    ? `${archiveSummary.pastOpen} past ${archiveSummary.pastOpen === 1 ? 'daily' : 'dailies'} to catch up`
-                    : 'Recent dailies are solved'}
+                  {isNewPlayer
+                    ? 'See recent Dailies'
+                    : archiveSummary.pastOpen > 0
+                      ? `${archiveSummary.pastOpen} past ${archiveSummary.pastOpen === 1 ? 'daily' : 'dailies'} to catch up`
+                      : 'Recent dailies are solved'}
                 </span>
                 <span className="home-archive-days" aria-hidden="true">
                   {weekStrip.map((day) => (

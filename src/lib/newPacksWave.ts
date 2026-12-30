@@ -43,6 +43,6 @@ export function shouldShowNewPacksPopup(
 ): boolean {
   if (opts.onboardingVisible) return false;
   if (isNewPacksWaveDismissed()) return false;
-  if (stats.totalPuzzlesCompleted < 1) return false;
+  if (stats.totalPuzzlesCompleted < 3) return false;
   return isReturningVisitor(stats);
 }
