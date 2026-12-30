@@ -128,6 +128,10 @@ export function Grid({
   const [gridFocused, setGridFocused] = useState(false);
   const revealTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const pendingFindRef = useRef<PlacedWord | null>(null);
+  const onWordFoundRef = useRef(onWordFound);
+  const onRevealCompleteRef = useRef(onRevealComplete);
+  onWordFoundRef.current = onWordFound;
+  onRevealCompleteRef.current = onRevealComplete;
   const sound = soundFromSettings(settings);
   const ribbonWidth = ribbonWidthPercent(gridSize);
 
@@ -147,7 +151,10 @@ export function Grid({
     setRevealAnim(null);
     setCommitTrail(null);
     setPopWord(null);
-    flushPendingFind(pending, { onWordFound, onRevealComplete });
+    flushPendingFind(pending, {
+      onWordFound: (word) => onWordFoundRef.current(word),
+      onRevealComplete: (word) => onRevealCompleteRef.current?.(word),
+    });
   };
 
   useEffect(() => {
@@ -158,7 +165,9 @@ export function Grid({
       commitPendingFind();
       clearRevealTimers();
     };
-  }, [onWordFound, onRevealComplete]);
+    // Mount and unmount only. Latest callbacks live in refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const getCellFromPoint = useCallback(
     (clientX: number, clientY: number): Cell | null => {
@@ -308,8 +317,8 @@ export function Grid({
         if (pendingFindRef.current?.word !== match.word) return;
         pendingFindRef.current = null;
         triggerHaptic(settings.haptics, 'success');
-        onWordFound(match);
-        onRevealComplete?.(match);
+        onWordFoundRef.current(match);
+        onRevealCompleteRef.current?.(match);
         setCommitTrail(null);
       });
     } else if (matchedCells.length >= 2) {
