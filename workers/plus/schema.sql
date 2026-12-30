@@ -12,6 +12,11 @@ CREATE TABLE IF NOT EXISTS purchases (
 CREATE INDEX IF NOT EXISTS idx_purchases_email ON purchases(email_hash);
 CREATE INDEX IF NOT EXISTS idx_purchases_payment_intent ON purchases(payment_intent_id);
 
+CREATE TABLE IF NOT EXISTS pending_refunds (
+  payment_intent_id TEXT PRIMARY KEY,
+  refunded_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS webhook_events (
   event_id TEXT PRIMARY KEY,
   processed_at INTEGER NOT NULL
@@ -24,6 +29,7 @@ CREATE TABLE IF NOT EXISTS checkout_sessions (
   amount_cents INTEGER NOT NULL,
   currency TEXT NOT NULL,
   status TEXT NOT NULL,
+  confirm_nonce_hash TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
 

@@ -109,6 +109,7 @@ function paidEvent(id, sessionId, extra = {}) {
         livemode: false,
         payment_intent: `pi_${sessionId}`,
         customer_details: { email: 'restore-proof@example.com' },
+        metadata: { product: 'wordseek_plus' },
         ...extra,
       },
     },
@@ -161,11 +162,34 @@ async function main() {
       throw new Error('wrong amount was granted');
     }
 
-    const paid = await postWebhook(webhookSecret, paidEvent('evt_paid', 'cs_paid'));
-    const duplicate = await postWebhook(webhookSecret, paidEvent('evt_paid', 'cs_paid'));
+    const created = await fetch(`http://127.0.0.1:${plusPort}/v1/checkout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        successUrl: `http://127.0.0.1:${reviewPort}/word-search/?plus=1&checkout=success`,
+        cancelUrl: `http://127.0.0.1:${reviewPort}/word-search/?plus=1&checkout=cancel`,
+      }),
+    }).then((response) => response.json());
+    if (!created.sessionId || !created.confirmNonce) throw new Error('checkout did not return a confirm nonce');
+
+    const missingNonce = await fetch(`http://127.0.0.1:${plusPort}/v1/checkout/confirm`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId: created.sessionId }),
+    });
+    if (missingNonce.status !== 400) throw new Error('confirm without nonce was accepted');
+
+    const foreign = await postWebhook(webhookSecret, paidEvent('evt_foreign', 'cs_foreign_499'));
+    const foreignBody = await foreign.json();
+    if (foreignBody.reason !== 'unknown_session') throw new Error('foreign session was granted');
+
+    const paid = await postWebhook(webhookSecret, paidEvent('evt_paid', created.sessionId));
+    const duplicate = await postWebhook(webhookSecret, paidEvent('evt_paid', created.sessionId));
     const paidBody = await paid.json();
     const duplicateBody = await duplicate.json();
-    if (!paidBody.applied || !duplicateBody.duplicate) throw new Error('paid or duplicate handling failed');
+    if (!paidBody.applied || !duplicateBody.duplicate) {
+      throw new Error(`paid or duplicate handling failed: ${JSON.stringify({ paidBody, duplicateBody })}`);
+    }
 
     const refund = await postWebhook(webhookSecret, {
       id: 'evt_refund',
@@ -176,7 +200,7 @@ async function main() {
           amount: PLUS_PRICE_CENTS,
           amount_refunded: PLUS_PRICE_CENTS,
           refunded: true,
-          payment_intent: 'pi_cs_paid',
+          payment_intent: `pi_${created.sessionId}`,
         },
       },
     });

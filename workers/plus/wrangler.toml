@@ -3,13 +3,11 @@ main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
 # Test mode only. Do not put live keys in this file.
-# Local checkout and the local mailbox stay off unless you set the flags below for local review.
+# The deployed entry never serves local checkout or the local mailbox.
 
 [vars]
 PUBLIC_APP_URL = "https://agarman42.github.io/word-search/"
-ALLOWED_ORIGINS = "https://agarman42.github.io,http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173,http://localhost:4174,http://127.0.0.1:4174"
-ALLOW_LOCAL_CHECKOUT = "0"
-LOCAL_MAILBOX = "0"
+ALLOWED_ORIGINS = "https://agarman42.github.io"
 
 [[d1_databases]]
 binding = "DB"

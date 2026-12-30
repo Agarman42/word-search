@@ -48,6 +48,7 @@ describe('plus entitlement', () => {
         receiptId: 'cs_123',
         verifiedAt: null,
         token: null,
+        expiresAt: null,
       }),
     ).toBe(true);
     expect(
@@ -58,6 +59,7 @@ describe('plus entitlement', () => {
         receiptId: 'test_1',
         verifiedAt: 1,
         token: null,
+        expiresAt: null,
       }),
     ).toBe(false);
   });

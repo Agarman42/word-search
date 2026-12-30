@@ -1,4 +1,5 @@
 import { plusApiUrl, checkoutReturnUrls } from './apiConfig';
+import { clearPendingCheckout, loadPendingCheckout, savePendingCheckout } from './checkoutPending';
 import {
   clearPlusEntitlement,
   grantPlusEntitlement,
@@ -7,7 +8,7 @@ import {
   type PlusEntitlement,
 } from './entitlement';
 import { isPlusCommerceEnabled } from './flags';
-import { formatPlusPrice } from './offerConfig';
+import { formatPlusPrice, PLUS_OFFLINE_GRACE_MS } from './offerConfig';
 
 export type PaymentAdapterId = 'test' | 'stripe-checkout' | 'stripe-payment-link';
 
@@ -64,6 +65,7 @@ function applyServerGrant(body: Record<string, unknown>): PlusEntitlement | null
     purchasedAt,
     verifiedAt,
     token: body.token,
+    expiresAt: typeof body.expiresAt === 'number' ? body.expiresAt : null,
   });
 }
 
@@ -120,13 +122,19 @@ export function createStripeCheckoutAdapter(apiUrl: string): PaymentAdapter {
           }),
         });
         const body = await readJson(response);
-        if (!response.ok || typeof body.url !== 'string') {
+        if (
+          !response.ok ||
+          typeof body.url !== 'string' ||
+          typeof body.sessionId !== 'string' ||
+          typeof body.confirmNonce !== 'string'
+        ) {
           return {
             ok: false,
             entitlement: current,
             message: 'Checkout could not start. Try again in a moment.',
           };
         }
+        savePendingCheckout({ sessionId: body.sessionId, nonce: body.confirmNonce });
         window.location.assign(body.url);
         return {
           ok: false,
@@ -143,13 +151,25 @@ export function createStripeCheckoutAdapter(apiUrl: string): PaymentAdapter {
     },
     async completeCheckout(sessionId: string) {
       const current = loadEntitlement();
+      const pending = loadPendingCheckout();
+      const nonce = pending?.nonce ?? '';
+      if (!nonce) {
+        return {
+          ok: false,
+          entitlement: current,
+          message: 'Checkout could not be confirmed on this device. Restore with the checkout email.',
+        };
+      }
       for (let attempt = 0; attempt < 8; attempt += 1) {
-        const response = await fetch(
-          `${apiUrl}/v1/checkout/confirm?session_id=${encodeURIComponent(sessionId)}`,
-        );
+        const response = await fetch(`${apiUrl}/v1/checkout/confirm`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId, nonce }),
+        });
         const body = await readJson(response);
         const granted = applyServerGrant(body);
         if (granted) {
+          clearPendingCheckout();
           return {
             ok: true,
             entitlement: granted,
@@ -233,7 +253,13 @@ export function createStripeCheckoutAdapter(apiUrl: string): PaymentAdapter {
         if (granted) return granted;
         return clearPlusEntitlement();
       } catch {
-        return current;
+        if (
+          current.verifiedAt != null &&
+          Date.now() - current.verifiedAt <= PLUS_OFFLINE_GRACE_MS
+        ) {
+          return current;
+        }
+        return clearPlusEntitlement();
       }
     },
   };

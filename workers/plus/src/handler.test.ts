@@ -1,25 +1,45 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { PLUS_PRICE_CENTS } from '../../../src/lib/plus/offerConfig.ts';
-import { hashEmail, signStripePayload } from './crypto.ts';
+
+const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as {
+  DatabaseSync: new (path: string) => {
+    exec(sql: string): void;
+    prepare(sql: string): {
+      get(...params: unknown[]): unknown;
+      run(...params: unknown[]): unknown;
+      all(...params: unknown[]): unknown[];
+    };
+  };
+};
+import { PLUS_PRICE_CENTS, PLUS_PRODUCT_METADATA, PLUS_TOKEN_TTL_MS } from '../../../src/lib/plus/offerConfig.ts';
+import { hashEmail, sha256Hex, signStripePayload } from './crypto.ts';
+import { failClosedEmailSender } from './email.ts';
 import { handlePlusRequest, RESTORE_GENERIC_MESSAGE, type PlusRuntime } from './handler.ts';
-import { MemoryPlusStore } from './store.ts';
+import deployedWorker from './index.ts';
+import { createLocalMailboxSender, handleLocalPlusRequest } from './local.ts';
+import { MemoryPlusStore, SqlPlusStore, type SqlDatabase, type SqlStatement } from './store.ts';
 import { createStripeClient } from './stripe.ts';
 
 const WEBHOOK_SECRET = 'whsec_test_local_fixture';
 const SIGNING_KEY = 'entitlement_test_fixture';
 const PEPPER = 'email_pepper_test_fixture';
+const CONFIRM_NONCE = 'confirm_nonce_fixture';
 
 function runtime(overrides: Partial<PlusRuntime> = {}): PlusRuntime {
+  const store = (overrides.store as MemoryPlusStore | undefined) ?? new MemoryPlusStore();
   return {
-    store: new MemoryPlusStore(),
+    store,
     stripeWebhookSecret: WEBHOOK_SECRET,
     entitlementSigningKey: SIGNING_KEY,
     emailPepper: PEPPER,
+    emailSender: createLocalMailboxSender(store),
     allowLocalCheckout: true,
-    localMailbox: true,
+    deployed: false,
     publicAppUrl: 'http://127.0.0.1:4173/word-search/',
     allowedOrigins: ['http://127.0.0.1:4173', 'https://agarman42.github.io'],
-    restoreDelayMs: 0,
     now: () => 1_700_000_000_000,
     ...overrides,
   };
@@ -49,6 +69,19 @@ async function signedWebhook(env: PlusRuntime, event: unknown, timestamp = 1_700
   );
 }
 
+async function seedSession(env: PlusRuntime, sessionId: string, nonce = CONFIRM_NONCE) {
+  await env.store.saveCheckoutSession({
+    sessionId,
+    successUrl: 'http://127.0.0.1:4173/word-search/?plus=1&checkout=success',
+    cancelUrl: 'http://127.0.0.1:4173/word-search/?plus=1&checkout=cancel',
+    amountCents: PLUS_PRICE_CENTS,
+    currency: 'usd',
+    status: 'open',
+    confirmNonceHash: await sha256Hex(nonce),
+    createdAt: 1_700_000_000_000,
+  });
+}
+
 function paidEvent(overrides: Record<string, unknown> = {}) {
   return {
     id: 'evt_paid_1',
@@ -63,10 +96,19 @@ function paidEvent(overrides: Record<string, unknown> = {}) {
         livemode: false,
         payment_intent: 'pi_test_1',
         customer_details: { email: 'Buyer@Example.com' },
+        metadata: { product: PLUS_PRODUCT_METADATA },
         ...overrides,
       },
     },
   };
+}
+
+async function grantPaid(env: PlusRuntime, sessionId = 'cs_test_paid_1', eventId = 'evt_paid_1') {
+  await seedSession(env, sessionId);
+  return signedWebhook(env, {
+    ...paidEvent({ id: sessionId }),
+    id: eventId,
+  });
 }
 
 describe('plus checkout worker', () => {
@@ -82,12 +124,20 @@ describe('plus checkout worker', () => {
       },
       env,
     );
-    const body = (await response.json()) as { amountCents: number; url: string; sessionId: string };
+    const body = (await response.json()) as {
+      amountCents: number;
+      url: string;
+      sessionId: string;
+      confirmNonce: string;
+    };
     expect(response.status).toBe(200);
     expect(body.amountCents).toBe(499);
     expect(body.url).toContain('/local/checkout');
+    expect(body.confirmNonce).toBeTruthy();
+    expect(body.url).not.toContain(body.confirmNonce);
     const session = await env.store.getCheckoutSession(body.sessionId);
     expect(session?.amountCents).toBe(499);
+    expect(session?.confirmNonceHash).toBe(await sha256Hex(body.confirmNonce));
   });
 
   it('rejects a live Stripe key before checkout', async () => {
@@ -123,7 +173,7 @@ describe('plus checkout worker', () => {
     });
     expect(session.id).toBe('cs_test_stripe');
     expect(calls[0]).toContain('line_items%5B0%5D%5Bprice_data%5D%5Bunit_amount%5D=499');
-    expect(calls[0]).not.toContain('unit_amount%5D=1&');
+    expect(calls[0]).toContain('metadata%5Bproduct%5D=wordseek_plus');
   });
 
   it('rejects a forged webhook', async () => {
@@ -151,7 +201,7 @@ describe('plus checkout worker', () => {
 
   it('grants once for a paid webhook and ignores a duplicate event', async () => {
     const env = runtime();
-    const first = await signedWebhook(env, paidEvent());
+    const first = await grantPaid(env);
     const second = await signedWebhook(env, paidEvent());
     expect(await first.json()).toMatchObject({ received: true, applied: true });
     expect(await second.json()).toMatchObject({ received: true, duplicate: true });
@@ -162,12 +212,11 @@ describe('plus checkout worker', () => {
 
   it('does not grant an unpaid session or a wrong amount', async () => {
     const env = runtime();
-    const unpaid = await signedWebhook(
-      env,
-      paidEvent({ id: 'cs_test_unpaid', payment_status: 'unpaid' }),
-    );
+    await seedSession(env, 'cs_test_unpaid');
+    const unpaid = await signedWebhook(env, paidEvent({ id: 'cs_test_unpaid', payment_status: 'unpaid' }));
     expect(await unpaid.json()).toMatchObject({ applied: false, reason: 'unpaid' });
 
+    await seedSession(env, 'cs_test_wrong');
     const wrong = await signedWebhook(env, {
       ...paidEvent({ id: 'cs_test_wrong', amount_total: 100 }),
       id: 'evt_wrong_amount',
@@ -186,7 +235,7 @@ describe('plus checkout worker', () => {
 
   it('revokes Plus after a full refund and keeps it after a partial refund', async () => {
     const env = runtime();
-    await signedWebhook(env, paidEvent());
+    await grantPaid(env);
     const partial = await signedWebhook(env, {
       id: 'evt_partial',
       type: 'charge.refunded',
@@ -219,16 +268,84 @@ describe('plus checkout worker', () => {
     expect(await full.json()).toMatchObject({ applied: true, reason: 'revoked' });
     expect((await env.store.getPurchaseBySession('cs_test_paid_1'))?.status).toBe('refunded');
 
-    const confirm = await handlePlusRequest(
-      new Request('http://127.0.0.1:8787/v1/checkout/confirm?session_id=cs_test_paid_1'),
+    const confirm = await postJson(
+      '/v1/checkout/confirm',
+      { sessionId: 'cs_test_paid_1', nonce: CONFIRM_NONCE },
       env,
     );
     expect(await confirm.json()).toMatchObject({ plus: false, status: 'refunded' });
   });
 
+  it('stores a refund that arrives before the paid checkout event', async () => {
+    const env = runtime();
+    await seedSession(env, 'cs_test_paid_1');
+    const refund = await signedWebhook(env, {
+      id: 'evt_early_refund',
+      type: 'charge.refunded',
+      livemode: false,
+      data: {
+        object: {
+          amount: 499,
+          amount_refunded: 499,
+          refunded: true,
+          payment_intent: 'pi_test_1',
+        },
+      },
+    });
+    expect(await refund.json()).toMatchObject({ applied: true, reason: 'refund_stored' });
+    const paid = await signedWebhook(env, paidEvent());
+    expect(await paid.json()).toMatchObject({ applied: false, reason: 'already_refunded' });
+    expect((await env.store.getPurchaseBySession('cs_test_paid_1'))?.status).toBe('refunded');
+  });
+
+  it('keeps a refund final if a later paid event arrives for the same session', async () => {
+    const env = runtime();
+    await grantPaid(env);
+    await signedWebhook(env, {
+      id: 'evt_full_refund',
+      type: 'charge.refunded',
+      livemode: false,
+      data: {
+        object: {
+          amount: 499,
+          amount_refunded: 499,
+          refunded: true,
+          payment_intent: 'pi_test_1',
+        },
+      },
+    });
+    const laterPaid = await signedWebhook(env, { ...paidEvent(), id: 'evt_paid_again' });
+    expect(await laterPaid.json()).toMatchObject({ applied: false, reason: 'already_refunded' });
+    expect((await env.store.getPurchaseBySession('cs_test_paid_1'))?.status).toBe('refunded');
+  });
+
+  it('retries safely if recording the event fails after the grant', async () => {
+    const store = new MemoryPlusStore();
+    let failOnce = true;
+    const original = store.recordEvent.bind(store);
+    store.recordEvent = async (eventId: string) => {
+      if (failOnce) {
+        failOnce = false;
+        throw new Error('record_failed');
+      }
+      return original(eventId);
+    };
+    const env = runtime({ store, emailSender: createLocalMailboxSender(store) });
+    await seedSession(env, 'cs_test_paid_1');
+    const first = await signedWebhook(env, paidEvent());
+    expect(first.status).toBe(500);
+    expect((await store.getPurchaseBySession('cs_test_paid_1'))?.status).toBe('paid');
+    expect(await store.hasEvent('evt_paid_1')).toBe(false);
+
+    const retry = await signedWebhook(env, paidEvent());
+    expect(await retry.json()).toMatchObject({ received: true, applied: true, reason: 'already_paid' });
+    expect(await store.hasEvent('evt_paid_1')).toBe(true);
+    expect((await store.getPurchaseBySession('cs_test_paid_1'))?.status).toBe('paid');
+  });
+
   it('starts restore with the same message whether or not the email purchased', async () => {
     const env = runtime();
-    await signedWebhook(env, paidEvent());
+    await grantPaid(env);
     const known = await postJson('/v1/restore/start', { email: 'buyer@example.com' }, env);
     const unknown = await postJson('/v1/restore/start', { email: 'nobody@example.com' }, env);
     const knownBody = await known.json();
@@ -244,21 +361,133 @@ describe('plus checkout worker', () => {
 
   it('finishes restore with a one-time token and rejects reuse', async () => {
     const env = runtime();
-    await signedWebhook(env, paidEvent());
+    await grantPaid(env);
     await postJson('/v1/restore/start', { email: 'buyer@example.com' }, env);
     const mailbox = await env.store.listMailbox();
     const token = new URL(mailbox[0].restoreUrl).searchParams.get('restore') ?? '';
     const finished = await postJson('/v1/restore/finish', { token }, env);
-    const body = (await finished.json()) as { plus: boolean; token: string; receiptId: string };
+    const body = (await finished.json()) as { plus: boolean; token: string; receiptId: string; expiresAt: number };
     expect(body.plus).toBe(true);
     expect(body.receiptId).toBe('cs_test_paid_1');
     expect(body.token).toBeTruthy();
+    expect(body.expiresAt).toBe(1_700_000_000_000 + PLUS_TOKEN_TTL_MS);
 
     const reused = await postJson('/v1/restore/finish', { token }, env);
     expect(reused.status).toBe(400);
 
     const check = await postJson('/v1/entitlement', { token: body.token }, env);
     expect(await check.json()).toMatchObject({ plus: true, receiptId: 'cs_test_paid_1' });
+  });
+
+  it('lets only one of two simultaneous restore finishes succeed', async () => {
+    const sqlite = new DatabaseSync(':memory:');
+    sqlite.exec(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../schema.sql'), 'utf8'));
+    const store = new SqlPlusStore(new NodeSqlite(sqlite));
+    const env = runtime({ store, emailSender: createLocalMailboxSender(store) });
+    await grantPaid(env);
+    await postJson('/v1/restore/start', { email: 'buyer@example.com' }, env);
+    const mailbox = await store.listMailbox();
+    const token = new URL(mailbox[0].restoreUrl).searchParams.get('restore') ?? '';
+    const [first, second] = await Promise.all([
+      postJson('/v1/restore/finish', { token }, env),
+      postJson('/v1/restore/finish', { token }, env),
+    ]);
+    const statuses = [first.status, second.status].sort();
+    expect(statuses).toEqual([200, 400]);
+  });
+
+  it('does not grant a foreign $4.99 session this Worker did not create', async () => {
+    const env = runtime();
+    const response = await signedWebhook(env, {
+      ...paidEvent({ id: 'cs_foreign_499' }),
+      id: 'evt_foreign',
+    });
+    expect(await response.json()).toMatchObject({ applied: false, reason: 'unknown_session' });
+    expect(await env.store.getPurchaseBySession('cs_foreign_499')).toBeNull();
+  });
+
+  it('does not confirm checkout without the buyer nonce', async () => {
+    const env = runtime();
+    await grantPaid(env);
+    const missing = await postJson('/v1/checkout/confirm', { sessionId: 'cs_test_paid_1' }, env);
+    expect(missing.status).toBe(400);
+    expect(await missing.json()).toMatchObject({ error: 'missing_nonce', plus: false });
+
+    const wrong = await postJson(
+      '/v1/checkout/confirm',
+      { sessionId: 'cs_test_paid_1', nonce: 'wrong_nonce' },
+      env,
+    );
+    expect(wrong.status).toBe(403);
+
+    const ok = await postJson(
+      '/v1/checkout/confirm',
+      { sessionId: 'cs_test_paid_1', nonce: CONFIRM_NONCE },
+      env,
+    );
+    expect(await ok.json()).toMatchObject({ plus: true, receiptId: 'cs_test_paid_1' });
+  });
+
+  it('returns 404 for the mailbox on the deployed entry', async () => {
+    const response = await deployedWorker.fetch(new Request('https://plus.example/local/mailbox'), {
+      DB: emptyDb(),
+      STRIPE_SECRET_KEY: 'sk_test_fixture',
+      STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
+      ENTITLEMENT_SIGNING_KEY: SIGNING_KEY,
+      EMAIL_PEPPER: PEPPER,
+    });
+    expect(response.status).toBe(404);
+  });
+
+  it('serves the mailbox only from the local entry', async () => {
+    const env = runtime();
+    const local = await handleLocalPlusRequest(new Request('http://127.0.0.1:8787/local/mailbox'), env);
+    expect(local.status).toBe(200);
+    const deployed = await handlePlusRequest(new Request('http://127.0.0.1:8787/local/mailbox'), {
+      ...env,
+      deployed: true,
+      allowLocalCheckout: false,
+      stripeSecretKey: 'sk_test_fixture',
+      emailSender: failClosedEmailSender,
+    });
+    expect(deployed.status).toBe(404);
+  });
+
+  it('fails closed when restore email is not configured', async () => {
+    const env = runtime({
+      emailSender: failClosedEmailSender,
+      deployed: true,
+      allowLocalCheckout: false,
+      stripeSecretKey: 'sk_test_fixture',
+    });
+    const response = await postJson('/v1/restore/start', { email: 'buyer@example.com' }, env);
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: 'email_sender_not_configured' });
+  });
+
+  it('rejects requests when a required secret is missing', async () => {
+    const env = runtime({ stripeWebhookSecret: '' });
+    const response = await handlePlusRequest(new Request('http://127.0.0.1:8787/health'), env);
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ error: 'missing_required_secret', secret: 'STRIPE_WEBHOOK_SECRET' });
+  });
+
+  it('refreshes an expired entitlement token against stored paid status', async () => {
+    let now = 1_700_000_000_000;
+    const env = runtime({ now: () => now });
+    await grantPaid(env);
+    const confirm = await postJson(
+      '/v1/checkout/confirm',
+      { sessionId: 'cs_test_paid_1', nonce: CONFIRM_NONCE },
+      env,
+    );
+    const first = (await confirm.json()) as { token: string };
+    now += PLUS_TOKEN_TTL_MS + 1;
+    const refreshed = await postJson('/v1/entitlement', { token: first.token }, env);
+    const body = (await refreshed.json()) as { plus: boolean; token: string; expiresAt: number };
+    expect(body.plus).toBe(true);
+    expect(body.token).not.toBe(first.token);
+    expect(body.expiresAt).toBe(now + PLUS_TOKEN_TTL_MS);
   });
 
   it('rate limits restore guesses without revealing purchase state', async () => {
@@ -269,7 +498,7 @@ describe('plus checkout worker', () => {
         '/v1/restore/start',
         { email: `guess${i}@example.com` },
         env,
-        { 'X-Forwarded-For': '203.0.113.9' },
+        { 'CF-Connecting-IP': '203.0.113.9' },
       );
       last = await response.json();
       expect(response.status).toBe(200);
@@ -278,3 +507,36 @@ describe('plus checkout worker', () => {
     expect(await env.store.listMailbox()).toHaveLength(0);
   });
 });
+
+class NodeSqlite implements SqlDatabase {
+  constructor(private readonly db: InstanceType<typeof DatabaseSync>) {}
+
+  prepare(sql: string): SqlStatement {
+    const statement = this.db.prepare(sql);
+    let params: unknown[] = [];
+    const wrapped: SqlStatement = {
+      bind: (...next: unknown[]) => {
+        params = next;
+        return wrapped;
+      },
+      first: async <T>() => (statement.get(...params) as T | undefined) ?? null,
+      run: async () => statement.run(...params),
+      all: async <T>() => ({ results: statement.all(...params) as T[] }),
+    };
+    return wrapped;
+  }
+}
+
+function emptyDb(): SqlDatabase {
+  return {
+    prepare() {
+      const statement: SqlStatement = {
+        bind: () => statement,
+        first: async () => null,
+        run: async () => ({ changes: 0 }),
+        all: async () => ({ results: [] }),
+      };
+      return statement;
+    },
+  };
+}

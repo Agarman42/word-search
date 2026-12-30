@@ -3,7 +3,8 @@ import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { handlePlusRequest } from '../workers/plus/src/handler.ts';
+import { createLocalMailboxSender, handleLocalPlusRequest } from '../workers/plus/src/local.ts';
+import { LOCAL_ALLOWED_ORIGINS } from '../workers/plus/src/handler.ts';
 import { SqlPlusStore, type SqlDatabase, type SqlStatement } from '../workers/plus/src/store.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -37,25 +38,18 @@ class NodeSqlite implements SqlDatabase {
 
 const sqlite = new DatabaseSync(dbPath);
 sqlite.exec(readFileSync(join(root, 'workers/plus/schema.sql'), 'utf8'));
+const store = new SqlPlusStore(new NodeSqlite(sqlite));
 
 const runtime = {
-  store: new SqlPlusStore(new NodeSqlite(sqlite)),
+  store,
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? `whsec_local_${randomSecret()}`,
   entitlementSigningKey: process.env.ENTITLEMENT_SIGNING_KEY ?? randomSecret(),
   emailPepper: process.env.EMAIL_PEPPER ?? randomSecret(),
+  emailSender: createLocalMailboxSender(store),
   allowLocalCheckout: true,
-  localMailbox: true,
+  deployed: false,
   publicAppUrl: process.env.PUBLIC_APP_URL ?? 'http://127.0.0.1:4173/word-search/',
-  allowedOrigins: [
-    'https://agarman42.github.io',
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
-    'http://localhost:4173',
-    'http://127.0.0.1:4173',
-    'http://localhost:4174',
-    'http://127.0.0.1:4174',
-  ],
-  restoreDelayMs: 40,
+  allowedOrigins: LOCAL_ALLOWED_ORIGINS,
 };
 
 const server = createServer(async (req, res) => {
@@ -73,7 +67,7 @@ const server = createServer(async (req, res) => {
     headers,
     body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body,
   });
-  const response = await handlePlusRequest(request, runtime);
+  const response = await handleLocalPlusRequest(request, runtime);
   res.statusCode = response.status;
   response.headers.forEach((value, key) => {
     res.setHeader(key, value);

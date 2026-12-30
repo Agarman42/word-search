@@ -11,6 +11,8 @@ export interface PlusEntitlement {
   verifiedAt: number | null;
   /** Signed server token. Absent for local test grants. */
   token: string | null;
+  /** Server token expiry. Local test grants leave this null. */
+  expiresAt: number | null;
 }
 
 export const EMPTY_ENTITLEMENT: PlusEntitlement = {
@@ -20,6 +22,7 @@ export const EMPTY_ENTITLEMENT: PlusEntitlement = {
   receiptId: null,
   verifiedAt: null,
   token: null,
+  expiresAt: null,
 };
 
 function isSource(value: unknown): value is EntitlementSource {
@@ -39,6 +42,7 @@ export function parseEntitlement(raw: string | null): PlusEntitlement {
       receiptId: typeof parsed.receiptId === 'string' ? parsed.receiptId : null,
       verifiedAt: typeof parsed.verifiedAt === 'number' ? parsed.verifiedAt : null,
       token: typeof parsed.token === 'string' ? parsed.token : null,
+      expiresAt: typeof parsed.expiresAt === 'number' ? parsed.expiresAt : null,
     };
   } catch {
     return { ...EMPTY_ENTITLEMENT };
@@ -65,7 +69,7 @@ export function grantPlusEntitlement(
   source: EntitlementSource,
   receiptId: string,
   purchasedAt = Date.now(),
-  extras: { verifiedAt?: number | null; token?: string | null } = {},
+  extras: { verifiedAt?: number | null; token?: string | null; expiresAt?: number | null } = {},
 ): PlusEntitlement {
   const next: PlusEntitlement = {
     plus: true,
@@ -74,6 +78,7 @@ export function grantPlusEntitlement(
     receiptId,
     verifiedAt: extras.verifiedAt ?? (source === 'test' ? purchasedAt : null),
     token: extras.token ?? null,
+    expiresAt: extras.expiresAt ?? null,
   };
   saveEntitlement(next);
   return next;
@@ -84,10 +89,12 @@ export function grantServerEntitlement(input: {
   purchasedAt: number;
   verifiedAt: number;
   token: string;
+  expiresAt?: number | null;
 }): PlusEntitlement {
   return grantPlusEntitlement('server', input.receiptId, input.purchasedAt, {
     verifiedAt: input.verifiedAt,
     token: input.token,
+    expiresAt: input.expiresAt ?? null,
   });
 }
 

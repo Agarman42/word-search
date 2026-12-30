@@ -2,6 +2,8 @@ import { PLUS_PRODUCT_NAME } from '../../../src/lib/plus/catalog.ts';
 import {
   PLUS_CURRENCY,
   PLUS_PRICE_CENTS,
+  PLUS_PRODUCT_METADATA,
+  PLUS_TOKEN_TTL_MS,
   formatPlusPrice,
 } from '../../../src/lib/plus/offerConfig.ts';
 import {
@@ -13,8 +15,10 @@ import {
   sha256Hex,
   signEntitlementToken,
   signStripePayload,
+  timingSafeEqual,
   verifyStripeSignature,
 } from './crypto.ts';
+import type { EmailSender } from './email.ts';
 import {
   createStripeClient,
   paymentIntentId,
@@ -26,7 +30,9 @@ import type { PlusStore, PurchaseRecord } from './store.ts';
 export const RESTORE_GENERIC_MESSAGE =
   'If a Plus purchase is on file for that email, a restore link is on its way.';
 
-const DEFAULT_ALLOWED_ORIGINS = [
+export const DEPLOYED_ALLOWED_ORIGINS = ['https://agarman42.github.io'];
+
+export const LOCAL_ALLOWED_ORIGINS = [
   'https://agarman42.github.io',
   'http://localhost:5173',
   'http://127.0.0.1:5173',
@@ -42,13 +48,13 @@ export interface PlusRuntime {
   stripeWebhookSecret: string;
   entitlementSigningKey: string;
   emailPepper: string;
+  emailSender: EmailSender;
   allowLocalCheckout: boolean;
-  localMailbox: boolean;
+  deployed: boolean;
   publicAppUrl: string;
   allowedOrigins?: string[];
   now?: () => number;
   fetchImpl?: typeof fetch;
-  restoreDelayMs?: number;
 }
 
 interface StripeEvent {
@@ -56,6 +62,14 @@ interface StripeEvent {
   type?: string;
   livemode?: boolean;
   data?: { object?: Record<string, unknown> };
+}
+
+export function missingRequiredSecret(runtime: PlusRuntime): string | null {
+  if (!runtime.stripeWebhookSecret) return 'STRIPE_WEBHOOK_SECRET';
+  if (!runtime.entitlementSigningKey) return 'ENTITLEMENT_SIGNING_KEY';
+  if (!runtime.emailPepper) return 'EMAIL_PEPPER';
+  if (runtime.deployed && !runtime.stripeSecretKey) return 'STRIPE_SECRET_KEY';
+  return null;
 }
 
 export async function handlePlusRequest(request: Request, runtime: PlusRuntime): Promise<Response> {
@@ -68,6 +82,11 @@ export async function handlePlusRequest(request: Request, runtime: PlusRuntime):
   }
 
   try {
+    const missing = missingRequiredSecret(runtime);
+    if (missing) {
+      return json({ error: 'missing_required_secret', secret: missing }, 503, cors);
+    }
+
     if (isLiveStripeKey(runtime.stripeSecretKey)) {
       return json({ error: 'live_mode_rejected' }, 400, cors);
     }
@@ -80,8 +99,8 @@ export async function handlePlusRequest(request: Request, runtime: PlusRuntime):
       return await createCheckout(request, runtime, cors);
     }
 
-    if (request.method === 'GET' && url.pathname === '/v1/checkout/confirm') {
-      return await confirmCheckout(url, runtime, cors);
+    if (request.method === 'POST' && url.pathname === '/v1/checkout/confirm') {
+      return await confirmCheckout(request, runtime, cors);
     }
 
     if (request.method === 'POST' && url.pathname === '/v1/webhooks/stripe') {
@@ -108,16 +127,14 @@ export async function handlePlusRequest(request: Request, runtime: PlusRuntime):
       return await payLocalCheckout(request, runtime, cors);
     }
 
-    if (runtime.localMailbox && request.method === 'GET' && url.pathname === '/local/mailbox') {
-      const entries = await runtime.store.listMailbox();
-      return json({ entries: entries.map((entry) => ({ restoreUrl: entry.restoreUrl })) }, 200, cors);
-    }
-
     return json({ error: 'not_found' }, 404, cors);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'server_error';
     if (message === 'live_key_rejected' || message === 'live_mode_rejected') {
       return json({ error: 'live_mode_rejected' }, 400, cors);
+    }
+    if (message === 'email_sender_not_configured') {
+      return json({ error: 'email_sender_not_configured' }, 503, cors);
     }
     return json({ error: 'server_error' }, 500, cors);
   }
@@ -132,6 +149,9 @@ async function createCheckout(request: Request, runtime: PlusRuntime, cors: Head
   }
 
   const now = nowMs(runtime);
+  const confirmNonce = randomToken(24);
+  const confirmNonceHash = await sha256Hex(confirmNonce);
+
   if (runtime.stripeSecretKey) {
     const client = createStripeClient(runtime.stripeSecretKey, runtime.fetchImpl ?? fetch);
     const session = await client.createCheckoutSession({
@@ -145,9 +165,14 @@ async function createCheckout(request: Request, runtime: PlusRuntime, cors: Head
       amountCents: PLUS_PRICE_CENTS,
       currency: PLUS_CURRENCY.toLowerCase(),
       status: 'open',
+      confirmNonceHash,
       createdAt: now,
     });
-    return json({ sessionId: session.id, url: session.url, amountCents: PLUS_PRICE_CENTS }, 200, cors);
+    return json(
+      { sessionId: session.id, url: session.url, amountCents: PLUS_PRICE_CENTS, confirmNonce },
+      200,
+      cors,
+    );
   }
 
   if (!runtime.allowLocalCheckout) {
@@ -162,16 +187,32 @@ async function createCheckout(request: Request, runtime: PlusRuntime, cors: Head
     amountCents: PLUS_PRICE_CENTS,
     currency: PLUS_CURRENCY.toLowerCase(),
     status: 'open',
+    confirmNonceHash,
     createdAt: now,
   });
   const checkoutUrl = new URL('/local/checkout', request.url);
   checkoutUrl.searchParams.set('session_id', sessionId);
-  return json({ sessionId, url: checkoutUrl.toString(), amountCents: PLUS_PRICE_CENTS }, 200, cors);
+  return json(
+    { sessionId, url: checkoutUrl.toString(), amountCents: PLUS_PRICE_CENTS, confirmNonce },
+    200,
+    cors,
+  );
 }
 
-async function confirmCheckout(url: URL, runtime: PlusRuntime, cors: HeadersInit): Promise<Response> {
-  const sessionId = url.searchParams.get('session_id') ?? '';
+async function confirmCheckout(request: Request, runtime: PlusRuntime, cors: HeadersInit): Promise<Response> {
+  const body = await readJson(request);
+  const sessionId = typeof body.sessionId === 'string' ? body.sessionId : '';
+  const nonce = typeof body.nonce === 'string' ? body.nonce : '';
   if (!sessionId) return json({ error: 'missing_session' }, 400, cors);
+  if (!nonce) return json({ error: 'missing_nonce', plus: false }, 400, cors);
+
+  const session = await runtime.store.getCheckoutSession(sessionId);
+  if (!session) return json({ error: 'unknown_session', plus: false }, 404, cors);
+  const nonceHash = await sha256Hex(nonce);
+  if (!timingSafeEqual(nonceHash, session.confirmNonceHash)) {
+    return json({ error: 'invalid_nonce', plus: false }, 403, cors);
+  }
+
   const purchase = await runtime.store.getPurchaseBySession(sessionId);
   if (!purchase) {
     return json({ status: 'pending', plus: false }, 200, cors);
@@ -242,13 +283,21 @@ async function grantFromCheckout(
   if (amount !== PLUS_PRICE_CENTS || currency !== PLUS_CURRENCY.toLowerCase()) {
     return { applied: false, reason: 'wrong_amount' };
   }
+  if (session.metadata?.product !== PLUS_PRODUCT_METADATA) {
+    return { applied: false, reason: 'wrong_product' };
+  }
+  if (!session.id) return { applied: false, reason: 'missing_email' };
+  const created = await runtime.store.getCheckoutSession(session.id);
+  if (!created) return { applied: false, reason: 'unknown_session' };
+
   const email = sessionEmail(session);
-  if (!email || !session.id) return { applied: false, reason: 'missing_email' };
+  if (!email) return { applied: false, reason: 'missing_email' };
 
   const existing = await runtime.store.getPurchaseBySession(session.id);
+  if (existing?.status === 'refunded') return { applied: false, reason: 'already_refunded' };
   if (existing?.status === 'paid') return { applied: true, reason: 'already_paid' };
 
-  await runtime.store.upsertPurchase({
+  const granted = await runtime.store.grantPurchase({
     sessionId: session.id,
     paymentIntentId: paymentIntentId(session.payment_intent),
     emailHash: await hashEmail(email, runtime.emailPepper),
@@ -258,7 +307,8 @@ async function grantFromCheckout(
     purchasedAt: nowMs(runtime),
     refundedAt: null,
   });
-  await runtime.store.updateCheckoutSession(session.id, 'paid');
+  await runtime.store.updateCheckoutSession(session.id, granted.status === 'paid' ? 'paid' : 'canceled');
+  if (granted.status === 'refunded') return { applied: false, reason: 'already_refunded' };
   return { applied: true, reason: 'granted' };
 }
 
@@ -277,38 +327,48 @@ async function revokeFromRefund(
       : object.payment_intent && typeof object.payment_intent === 'object'
         ? String((object.payment_intent as { id?: string }).id ?? '')
         : '';
-  const purchase = paymentIntent ? await runtime.store.getPurchaseByPaymentIntent(paymentIntent) : null;
-  if (!purchase) return { applied: false, reason: 'unknown_purchase' };
-  await runtime.store.markRefunded(purchase.sessionId, nowMs(runtime));
-  return { applied: true, reason: 'revoked' };
+  if (!paymentIntent) return { applied: false, reason: 'unknown_purchase' };
+
+  await runtime.store.savePendingRefund(paymentIntent, nowMs(runtime));
+  const purchase = await runtime.store.getPurchaseByPaymentIntent(paymentIntent);
+  if (purchase) {
+    await runtime.store.markRefunded(purchase.sessionId, nowMs(runtime));
+    return { applied: true, reason: 'revoked' };
+  }
+  return { applied: true, reason: 'refund_stored' };
 }
 
 async function startRestore(request: Request, runtime: PlusRuntime, cors: HeadersInit): Promise<Response> {
+  if (!runtime.emailSender.configured) {
+    return json({ error: 'email_sender_not_configured' }, 503, cors);
+  }
+
   const started = nowMs(runtime);
   const body = await readJson(request);
   const email = typeof body.email === 'string' ? body.email : '';
-  const ip = request.headers.get('CF-Connecting-IP') ?? request.headers.get('X-Forwarded-For') ?? 'local';
+  const ip = clientIp(request, runtime);
   const ipAllowed = await runtime.store.allowRateLimit(`restore-ip:${ip}`, 8, 15 * 60 * 1000, started);
 
-  if (ipAllowed && isPlausibleEmail(email)) {
-    const emailHash = await hashEmail(email, runtime.emailPepper);
-    const emailAllowed = await runtime.store.allowRateLimit(`restore-email:${emailHash}`, 4, 60 * 60 * 1000, started);
-    const purchase = emailAllowed ? await runtime.store.getPaidPurchaseByEmailHash(emailHash) : null;
-    if (purchase) {
-      const token = randomToken(32);
-      await runtime.store.saveRestoreToken(await sha256Hex(token), emailHash, started + 30 * 60 * 1000);
-      const restoreUrl = restoreLink(runtime.publicAppUrl, token);
-      if (runtime.localMailbox) {
-        await runtime.store.saveMailboxEntry({
-          id: randomToken(8),
-          restoreUrl,
-          createdAt: started,
-        });
-      }
-    }
+  const emailHash = await hashEmail(isPlausibleEmail(email) ? email : 'invalid@invalid.invalid', runtime.emailPepper);
+  const emailAllowed = ipAllowed
+    ? await runtime.store.allowRateLimit(`restore-email:${emailHash}`, 4, 60 * 60 * 1000, started)
+    : false;
+  const purchase =
+    ipAllowed && emailAllowed && isPlausibleEmail(email)
+      ? await runtime.store.getPaidPurchaseByEmailHash(emailHash)
+      : null;
+
+  const token = randomToken(32);
+  const tokenHash = await sha256Hex(token);
+  const restoreUrl = restoreLink(runtime.publicAppUrl, token);
+  if (purchase) {
+    await runtime.store.saveRestoreToken(tokenHash, emailHash, started + 30 * 60 * 1000);
+    await runtime.emailSender.sendRestoreLink(email, restoreUrl);
+  } else {
+    await runtime.store.saveRestoreToken(tokenHash, `unused:${emailHash}`, started + 30 * 60 * 1000);
+    await runtime.emailSender.discardRestoreLink();
   }
 
-  await settleDelay(started, runtime.restoreDelayMs ?? 180);
   return json({ ok: true, message: RESTORE_GENERIC_MESSAGE }, 200, cors);
 }
 
@@ -317,7 +377,7 @@ async function finishRestore(request: Request, runtime: PlusRuntime, cors: Heade
   const token = typeof body.token === 'string' ? body.token : '';
   if (!token) return json({ ok: false, plus: false, message: 'That restore link is not valid.' }, 400, cors);
   const emailHash = await runtime.store.consumeRestoreToken(await sha256Hex(token), nowMs(runtime));
-  if (!emailHash) {
+  if (!emailHash || emailHash.startsWith('unused:')) {
     return json({ ok: false, plus: false, message: 'That restore link is not valid.' }, 400, cors);
   }
   const purchase = await runtime.store.getPaidPurchaseByEmailHash(emailHash);
@@ -400,6 +460,7 @@ async function payLocalCheckout(request: Request, runtime: PlusRuntime, cors: He
         livemode: false,
         payment_intent: `pi_test_local_${session.sessionId.slice(-12)}`,
         customer_details: { email },
+        metadata: { product: PLUS_PRODUCT_METADATA },
       },
     },
   };
@@ -426,15 +487,18 @@ async function payLocalCheckout(request: Request, runtime: PlusRuntime, cors: He
 
 async function entitlementPayload(purchase: PurchaseRecord, runtime: PlusRuntime) {
   const issuedAt = nowMs(runtime);
+  const expiresAt = issuedAt + PLUS_TOKEN_TTL_MS;
   return {
     status: 'paid',
     plus: true,
     receiptId: purchase.sessionId,
     purchasedAt: purchase.purchasedAt,
     verifiedAt: issuedAt,
+    expiresAt,
     token: await signEntitlementToken(runtime.entitlementSigningKey, {
       receiptId: purchase.sessionId,
       issuedAt,
+      expiresAt,
     }),
   };
 }
@@ -457,7 +521,7 @@ function withSessionPlaceholder(successUrl: string): string {
 function isAllowedReturnUrl(value: string, runtime: PlusRuntime): boolean {
   try {
     const url = new URL(value);
-    const allowed = runtime.allowedOrigins ?? DEFAULT_ALLOWED_ORIGINS;
+    const allowed = runtime.allowedOrigins ?? (runtime.deployed ? DEPLOYED_ALLOWED_ORIGINS : LOCAL_ALLOWED_ORIGINS);
     return allowed.includes(url.origin) && url.pathname.startsWith('/word-search');
   } catch {
     return false;
@@ -465,7 +529,7 @@ function isAllowedReturnUrl(value: string, runtime: PlusRuntime): boolean {
 }
 
 function corsHeaders(origin: string | null, runtime: PlusRuntime): Record<string, string> {
-  const allowed = runtime.allowedOrigins ?? DEFAULT_ALLOWED_ORIGINS;
+  const allowed = runtime.allowedOrigins ?? (runtime.deployed ? DEPLOYED_ALLOWED_ORIGINS : LOCAL_ALLOWED_ORIGINS);
   const headers: Record<string, string> = {
     'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Stripe-Signature',
@@ -475,6 +539,13 @@ function corsHeaders(origin: string | null, runtime: PlusRuntime): Record<string
     headers['Access-Control-Allow-Origin'] = origin;
   }
   return headers;
+}
+
+function clientIp(request: Request, runtime: PlusRuntime): string {
+  if (runtime.deployed) {
+    return request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  }
+  return request.headers.get('CF-Connecting-IP') ?? 'local';
 }
 
 function json(body: unknown, status: number, cors: HeadersInit): Response {
@@ -495,13 +566,6 @@ async function readJson(request: Request): Promise<Record<string, unknown>> {
 
 function nowMs(runtime: PlusRuntime): number {
   return runtime.now ? runtime.now() : Date.now();
-}
-
-async function settleDelay(started: number, delayMs: number): Promise<void> {
-  const remaining = delayMs - (Date.now() - started);
-  if (remaining > 0) {
-    await new Promise((resolve) => setTimeout(resolve, remaining));
-  }
 }
 
 function escapeHtml(value: string): string {

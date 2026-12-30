@@ -18,6 +18,7 @@ export interface CheckoutSessionRecord {
   amountCents: number;
   currency: string;
   status: 'open' | 'paid' | 'canceled';
+  confirmNonceHash: string;
   createdAt: number;
 }
 
@@ -27,12 +28,18 @@ export interface MailboxEntry {
   createdAt: number;
 }
 
+export interface SqlRunResult {
+  changes: number;
+}
+
 export interface PlusStore {
   getPurchaseBySession(sessionId: string): Promise<PurchaseRecord | null>;
   getPurchaseByPaymentIntent(paymentIntentId: string): Promise<PurchaseRecord | null>;
   getPaidPurchaseByEmailHash(emailHash: string): Promise<PurchaseRecord | null>;
-  upsertPurchase(record: PurchaseRecord): Promise<void>;
+  grantPurchase(record: PurchaseRecord): Promise<PurchaseRecord>;
   markRefunded(sessionId: string, refundedAt: number): Promise<void>;
+  savePendingRefund(paymentIntentId: string, refundedAt: number): Promise<void>;
+  getPendingRefund(paymentIntentId: string): Promise<number | null>;
   hasEvent(eventId: string): Promise<boolean>;
   recordEvent(eventId: string, processedAt: number): Promise<void>;
   saveCheckoutSession(session: CheckoutSessionRecord): Promise<void>;
@@ -45,8 +52,13 @@ export interface PlusStore {
   listMailbox(): Promise<MailboxEntry[]>;
 }
 
+function refundedCopy(record: PurchaseRecord, refundedAt: number): PurchaseRecord {
+  return { ...record, status: 'refunded', refundedAt };
+}
+
 export class MemoryPlusStore implements PlusStore {
   purchases = new Map<string, PurchaseRecord>();
+  pendingRefunds = new Map<string, number>();
   events = new Set<string>();
   sessions = new Map<string, CheckoutSessionRecord>();
   tokens = new Map<string, { emailHash: string; expiresAt: number; usedAt: number | null }>();
@@ -71,14 +83,29 @@ export class MemoryPlusStore implements PlusStore {
     return null;
   }
 
-  async upsertPurchase(record: PurchaseRecord): Promise<void> {
-    this.purchases.set(record.sessionId, { ...record });
+  async grantPurchase(record: PurchaseRecord): Promise<PurchaseRecord> {
+    const existing = this.purchases.get(record.sessionId);
+    if (existing?.status === 'refunded') return existing;
+    const pendingAt = record.paymentIntentId ? this.pendingRefunds.get(record.paymentIntentId) : undefined;
+    const next = pendingAt != null ? refundedCopy(record, pendingAt) : { ...record, status: 'paid' as const, refundedAt: null };
+    this.purchases.set(record.sessionId, next);
+    return next;
   }
 
   async markRefunded(sessionId: string, refundedAt: number): Promise<void> {
     const current = this.purchases.get(sessionId);
     if (!current) return;
-    this.purchases.set(sessionId, { ...current, status: 'refunded', refundedAt });
+    this.purchases.set(sessionId, refundedCopy(current, current.refundedAt ?? refundedAt));
+  }
+
+  async savePendingRefund(paymentIntentId: string, refundedAt: number): Promise<void> {
+    if (!this.pendingRefunds.has(paymentIntentId)) {
+      this.pendingRefunds.set(paymentIntentId, refundedAt);
+    }
+  }
+
+  async getPendingRefund(paymentIntentId: string): Promise<number | null> {
+    return this.pendingRefunds.get(paymentIntentId) ?? null;
   }
 
   async hasEvent(eventId: string): Promise<boolean> {
@@ -160,6 +187,14 @@ function asPurchase(row: Record<string, unknown> | null): PurchaseRecord | null 
   };
 }
 
+function changesOf(result: unknown): number {
+  if (!result || typeof result !== 'object') return 0;
+  const row = result as { changes?: unknown; meta?: { changes?: unknown } };
+  if (typeof row.changes === 'number') return row.changes;
+  if (typeof row.meta?.changes === 'number') return row.meta.changes;
+  return 0;
+}
+
 export class SqlPlusStore implements PlusStore {
   constructor(private readonly db: SqlDatabase) {}
 
@@ -184,7 +219,10 @@ export class SqlPlusStore implements PlusStore {
     return asPurchase(row);
   }
 
-  async upsertPurchase(record: PurchaseRecord): Promise<void> {
+  async grantPurchase(record: PurchaseRecord): Promise<PurchaseRecord> {
+    const pendingAt = record.paymentIntentId ? await this.getPendingRefund(record.paymentIntentId) : null;
+    const status: PurchaseStatus = pendingAt != null ? 'refunded' : 'paid';
+    const refundedAt = pendingAt;
     await this.db
       .prepare(
         `INSERT INTO purchases (
@@ -195,9 +233,9 @@ export class SqlPlusStore implements PlusStore {
           email_hash = excluded.email_hash,
           amount_cents = excluded.amount_cents,
           currency = excluded.currency,
-          status = excluded.status,
-          purchased_at = excluded.purchased_at,
-          refunded_at = excluded.refunded_at`,
+          purchased_at = CASE WHEN purchases.status = 'refunded' THEN purchases.purchased_at ELSE excluded.purchased_at END,
+          status = CASE WHEN purchases.status = 'refunded' THEN 'refunded' ELSE excluded.status END,
+          refunded_at = CASE WHEN purchases.status = 'refunded' THEN purchases.refunded_at ELSE excluded.refunded_at END`,
       )
       .bind(
         record.sessionId,
@@ -205,18 +243,34 @@ export class SqlPlusStore implements PlusStore {
         record.emailHash,
         record.amountCents,
         record.currency,
-        record.status,
+        status,
         record.purchasedAt,
-        record.refundedAt,
+        refundedAt,
       )
       .run();
+    return (await this.getPurchaseBySession(record.sessionId)) ?? { ...record, status, refundedAt };
   }
 
   async markRefunded(sessionId: string, refundedAt: number): Promise<void> {
     await this.db
-      .prepare("UPDATE purchases SET status = 'refunded', refunded_at = ? WHERE session_id = ?")
+      .prepare("UPDATE purchases SET status = 'refunded', refunded_at = COALESCE(refunded_at, ?) WHERE session_id = ?")
       .bind(refundedAt, sessionId)
       .run();
+  }
+
+  async savePendingRefund(paymentIntentId: string, refundedAt: number): Promise<void> {
+    await this.db
+      .prepare('INSERT OR IGNORE INTO pending_refunds (payment_intent_id, refunded_at) VALUES (?, ?)')
+      .bind(paymentIntentId, refundedAt)
+      .run();
+  }
+
+  async getPendingRefund(paymentIntentId: string): Promise<number | null> {
+    const row = await this.db
+      .prepare('SELECT refunded_at FROM pending_refunds WHERE payment_intent_id = ?')
+      .bind(paymentIntentId)
+      .first<{ refunded_at: number }>();
+    return row ? Number(row.refunded_at) : null;
   }
 
   async hasEvent(eventId: string): Promise<boolean> {
@@ -235,8 +289,8 @@ export class SqlPlusStore implements PlusStore {
     await this.db
       .prepare(
         `INSERT INTO checkout_sessions (
-          session_id, success_url, cancel_url, amount_cents, currency, status, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          session_id, success_url, cancel_url, amount_cents, currency, status, confirm_nonce_hash, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         session.sessionId,
@@ -245,6 +299,7 @@ export class SqlPlusStore implements PlusStore {
         session.amountCents,
         session.currency,
         session.status,
+        session.confirmNonceHash,
         session.createdAt,
       )
       .run();
@@ -263,6 +318,7 @@ export class SqlPlusStore implements PlusStore {
       amountCents: Number(row.amount_cents),
       currency: String(row.currency),
       status: row.status === 'paid' || row.status === 'canceled' ? row.status : 'open',
+      confirmNonceHash: String(row.confirm_nonce_hash ?? ''),
       createdAt: Number(row.created_at),
     };
   }
@@ -279,13 +335,18 @@ export class SqlPlusStore implements PlusStore {
   }
 
   async consumeRestoreToken(tokenHash: string, now: number): Promise<string | null> {
+    const result = await this.db
+      .prepare(
+        'UPDATE restore_tokens SET used_at = ? WHERE token_hash = ? AND used_at IS NULL AND expires_at >= ?',
+      )
+      .bind(now, tokenHash, now)
+      .run();
+    if (changesOf(result) !== 1) return null;
     const row = await this.db
-      .prepare('SELECT email_hash, expires_at, used_at FROM restore_tokens WHERE token_hash = ?')
+      .prepare('SELECT email_hash FROM restore_tokens WHERE token_hash = ?')
       .bind(tokenHash)
-      .first<{ email_hash: string; expires_at: number; used_at: number | null }>();
-    if (!row || row.used_at != null || Number(row.expires_at) < now) return null;
-    await this.db.prepare('UPDATE restore_tokens SET used_at = ? WHERE token_hash = ?').bind(now, tokenHash).run();
-    return row.email_hash;
+      .first<{ email_hash: string }>();
+    return row?.email_hash ?? null;
   }
 
   async allowRateLimit(key: string, limit: number, windowMs: number, now: number): Promise<boolean> {

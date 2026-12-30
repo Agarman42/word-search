@@ -1,5 +1,5 @@
 import { PLUS_PRODUCT_NAME } from '../../../src/lib/plus/catalog.ts';
-import { PLUS_CURRENCY, PLUS_PRICE_CENTS } from '../../../src/lib/plus/offerConfig.ts';
+import { PLUS_CURRENCY, PLUS_PRICE_CENTS, PLUS_PRODUCT_METADATA } from '../../../src/lib/plus/offerConfig.ts';
 import { isLiveStripeKey, isTestStripeKey } from './crypto.ts';
 
 export interface StripeCheckoutSession {
@@ -13,6 +13,7 @@ export interface StripeCheckoutSession {
   payment_intent: string | { id?: string } | null;
   customer_details?: { email?: string | null } | null;
   customer_email?: string | null;
+  metadata?: { product?: string | null } | null;
 }
 
 export interface StripeClient {
@@ -44,7 +45,7 @@ export function createStripeClient(secretKey: string, fetchImpl: typeof fetch = 
       body.set('line_items[0][price_data][currency]', PLUS_CURRENCY.toLowerCase());
       body.set('line_items[0][price_data][unit_amount]', String(PLUS_PRICE_CENTS));
       body.set('line_items[0][price_data][product_data][name]', PLUS_PRODUCT_NAME);
-      body.set('metadata[product]', 'wordseek_plus');
+      body.set('metadata[product]', PLUS_PRODUCT_METADATA);
 
       const response = await fetchImpl('https://api.stripe.com/v1/checkout/sessions', {
         method: 'POST',

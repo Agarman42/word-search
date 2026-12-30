@@ -7,6 +7,9 @@ export const PLUS_PRICE_AMOUNT = 4.99;
 export const PLUS_CURRENCY = 'USD';
 export const PLUS_PRICE_CENTS = Math.round(PLUS_PRICE_AMOUNT * 100);
 export const PLUS_REFUND_DAYS = 14;
+export const PLUS_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+export const PLUS_OFFLINE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
+export const PLUS_PRODUCT_METADATA = 'wordseek_plus';
 
 export function formatPlusPrice(): string {
   return `$${PLUS_PRICE_AMOUNT.toFixed(2)}`;
