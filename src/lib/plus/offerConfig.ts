@@ -5,7 +5,14 @@ export const SUPPORT_EMAIL = 'agarman.938@mail.grokbot.com';
 
 export const PLUS_PRICE_AMOUNT = 4.99;
 export const PLUS_CURRENCY = 'USD';
+export const PLUS_PRICE_CENTS = Math.round(PLUS_PRICE_AMOUNT * 100);
 export const PLUS_REFUND_DAYS = 14;
+export const PLUS_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+export const PLUS_TOKEN_REFRESH_MAX_MS = 30 * 24 * 60 * 60 * 1000;
+export const PLUS_OFFLINE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
+export const PLUS_CHECKOUT_PENDING_TTL_MS = 2 * 60 * 60 * 1000;
+export const PLUS_PRODUCT_METADATA = 'wordseek_plus';
+export const PLUS_RESTORE_MIN_RESPONSE_MS = 200;
 
 export function formatPlusPrice(): string {
   return `$${PLUS_PRICE_AMOUNT.toFixed(2)}`;

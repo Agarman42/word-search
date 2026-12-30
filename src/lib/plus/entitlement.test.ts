@@ -6,6 +6,7 @@ import {
   loadEntitlement,
   parseEntitlement,
 } from './entitlement';
+import { PLUS_OFFLINE_GRACE_MS } from './offerConfig';
 
 describe('plus entitlement', () => {
   const store = new Map<string, string>();
@@ -47,6 +48,8 @@ describe('plus entitlement', () => {
         purchasedAt: 1,
         receiptId: 'cs_123',
         verifiedAt: null,
+        token: null,
+        expiresAt: null,
       }),
     ).toBe(true);
     expect(
@@ -56,7 +59,26 @@ describe('plus entitlement', () => {
         purchasedAt: 1,
         receiptId: 'test_1',
         verifiedAt: 1,
+        token: null,
+        expiresAt: null,
       }),
     ).toBe(false);
+  });
+
+  it('keeps a locked server token after the offline grace period', () => {
+    const locked = parseEntitlement(
+      JSON.stringify({
+        plus: false,
+        source: 'server',
+        purchasedAt: 1,
+        receiptId: 'cs_1',
+        verifiedAt: 1,
+        token: 'signed_token',
+        expiresAt: 2,
+      }),
+    );
+    expect(locked.plus).toBe(false);
+    expect(locked.token).toBe('signed_token');
+    expect(PLUS_OFFLINE_GRACE_MS).toBeGreaterThan(0);
   });
 });

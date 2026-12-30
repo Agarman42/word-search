@@ -1,0 +1,16 @@
+name = "wordseek-plus"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Test mode only. Do not put live keys in this file.
+# The deployed entry never serves local checkout or the local mailbox.
+
+[vars]
+PUBLIC_APP_URL = "https://agarman42.github.io/word-search/"
+ALLOWED_ORIGINS = "https://agarman42.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "wordseek-plus"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "."
