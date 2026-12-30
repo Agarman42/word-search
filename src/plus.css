@@ -55,6 +55,13 @@
   margin: 0;
 }
 
+.plus-restore-hint {
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
 .plus-restore-field {
   display: grid;
   gap: 6px;

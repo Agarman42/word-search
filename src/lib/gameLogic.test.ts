@@ -93,6 +93,16 @@ describe('snapLineFromVector', () => {
     expect(path[path.length - 1]).toEqual({ row: 6, col: 4 });
   });
 
+  it('keeps a locked diagonal when the finger lifts slightly off line', () => {
+    const locked = snapLineFromPointer(start, 4.5 * 36 + 70, 4.5 * 55 + 78, 360, 550, 10, {
+      dr: 1,
+      dc: 1,
+    });
+    expect(locked[0]).toEqual(start);
+    const last = locked[locked.length - 1];
+    expect(last.row - start.row).toBe(last.col - start.col);
+  });
+
   it('keeps cell-index snapping for square steps', () => {
     expect(getLineCells({ row: 0, col: 0 }, { row: 2, col: 2 }, 8)).toEqual([
       { row: 0, col: 0 },

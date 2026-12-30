@@ -11,7 +11,8 @@ import type {
   PuzzleOptions,
   Settings,
 } from '../types';
-import { DAILY_PUZZLE_CONFIG, generatePuzzle, getDailySeed } from '../lib/puzzleGenerator';
+import { generatePuzzle, getDailySeed } from '../lib/puzzleGenerator';
+import { generateDailyPuzzle, getDailyPuzzleConfig } from '../lib/dailyPuzzle';
 import { formatTime } from '../lib/gameLogic';
 import { getCategory } from '../lib/wordLists';
 import { todayString } from '../lib/rng';
@@ -199,7 +200,8 @@ export function Game({
 
   const { gridSize, wordCount } = useMemo(() => {
     if (isDaily) {
-      return { gridSize: DAILY_PUZZLE_CONFIG.gridSize, wordCount: DAILY_PUZZLE_CONFIG.wordCount };
+      const dailyConfig = getDailyPuzzleConfig(dailyDate);
+      return { gridSize: dailyConfig.gridSize, wordCount: dailyConfig.wordCount };
     }
     if (challenge?.gridSize && challenge?.wordCount) {
       return { gridSize: challenge.gridSize, wordCount: challenge.wordCount };
@@ -208,10 +210,10 @@ export function Game({
       return { gridSize: packLevelConfig.gridSize, wordCount: packLevelConfig.wordCount };
     }
     return getEffectiveGridSettings(settings);
-  }, [isDaily, challenge, settings, packLevelConfig]);
+  }, [isDaily, dailyDate, challenge, settings, packLevelConfig]);
 
   const puzzleOptions: PuzzleOptions = useMemo(() => {
-    if (isDaily) return DAILY_PUZZLE_CONFIG.options;
+    if (isDaily) return getDailyPuzzleConfig(dailyDate).options;
     if (
       challenge &&
       challenge.minWordLength != null &&
@@ -225,7 +227,7 @@ export function Game({
     }
     if (packLevelConfig) return packLevelConfig.options;
     return getPuzzleOptions(settings, gridSize);
-  }, [isDaily, challenge, packLevelConfig, settings, gridSize]);
+  }, [isDaily, dailyDate, challenge, packLevelConfig, settings, gridSize]);
 
   // Daily / challenge boards stay shared. Never filter by local history.
   const excludeWords = useMemo(
@@ -235,17 +237,19 @@ export function Game({
 
   const puzzle: Puzzle = useMemo(
     () =>
-      generatePuzzle(
-        category,
-        gridSize,
-        wordCount,
-        seed,
-        puzzleOptions,
-        0,
-        packLevelConfig?.wordPool,
-        excludeWords,
-      ),
-    [category, gridSize, wordCount, seed, puzzleOptions, packLevelConfig?.wordPool, excludeWords],
+      isDaily
+        ? generateDailyPuzzle(dailyDate)
+        : generatePuzzle(
+            category,
+            gridSize,
+            wordCount,
+            seed,
+            puzzleOptions,
+            0,
+            packLevelConfig?.wordPool,
+            excludeWords,
+          ),
+    [isDaily, dailyDate, category, gridSize, wordCount, seed, puzzleOptions, packLevelConfig?.wordPool, excludeWords],
   );
 
   const soundSettings = useMemo(
@@ -309,6 +313,10 @@ export function Game({
 
   foundCountRef.current = foundWords.size;
   wrongAttemptsRef.current = wrongAttempts;
+  const foundWordsRef = useRef(foundWords);
+  const foundPatternsRef = useRef(foundPatterns);
+  foundWordsRef.current = foundWords;
+  foundPatternsRef.current = foundPatterns;
 
   useEffect(() => {
     const mq = window.matchMedia('(orientation: landscape) and (max-height: 520px)');
@@ -554,14 +562,16 @@ export function Game({
 
   const handleWordFound = useCallback(
     (word: PlacedWord) => {
-      if (foundWords.has(word.word)) return;
+      if (foundWordsRef.current.has(word.word)) return;
 
-      const color = getFoundColor(foundWords.size, category);
-      const pattern = getFoundPattern(foundWords.size);
-      const next = new Map(foundWords);
-      const nextPatterns = new Map(foundPatterns);
+      const color = getFoundColor(foundWordsRef.current.size, category);
+      const pattern = getFoundPattern(foundWordsRef.current.size);
+      const next = new Map(foundWordsRef.current);
+      const nextPatterns = new Map(foundPatternsRef.current);
       next.set(word.word, color);
       nextPatterns.set(word.word, pattern);
+      foundWordsRef.current = next;
+      foundPatternsRef.current = nextPatterns;
       setFoundWords(next);
       setFoundPatterns(nextPatterns);
       setLastFound(word.word);
@@ -605,8 +615,6 @@ export function Game({
       }
     },
     [
-      foundWords,
-      foundPatterns,
       hintCell,
       hintWord,
       puzzle.words.length,
@@ -829,7 +837,7 @@ export function Game({
         dismissed: swipeHintDismissed,
       }) && (
         <div className="swipe-hint panel-card" role="status">
-          <p>Press a letter and drag in a straight line to find a word.</p>
+          <p>Drag a straight line through a listed word.</p>
           <button
             type="button"
             className="swipe-hint-dismiss"
@@ -996,7 +1004,7 @@ export function Game({
                 ? 'Next level'
                 : 'Back to packs'
               : isDaily
-                ? 'Done'
+                ? 'Done for today'
                 : 'Next puzzle'
           }
           onMainMenu={onMainMenu}

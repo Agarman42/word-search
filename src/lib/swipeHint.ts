@@ -25,5 +25,5 @@ export function shouldShowSwipeHint(input: {
 }): boolean {
   if (input.dismissed || input.completed) return false;
   if (input.totalPuzzlesCompleted > 0) return false;
-  return input.foundCount === 0;
+  return true;
 }

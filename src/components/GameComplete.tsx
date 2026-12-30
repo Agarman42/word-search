@@ -226,17 +226,9 @@ export function GameComplete({
 
         </div>
         <div className="complete-actions">
-          {onCopyResult && isDaily && (
-            <button className="btn btn-primary btn-glow btn-complete-primary" onClick={handleCopyResult}>
-              {resultCopied ? 'Copied result' : 'Copy result'}
-            </button>
-          )}
-          {isDaily && onShare && (
-            <button
-              className={`btn ${onCopyResult ? 'btn-glass btn-complete-secondary' : 'btn-primary btn-glow btn-complete-primary'}`}
-              onClick={onShare}
-            >
-              Share daily
+          {isDaily && (
+            <button className="btn btn-primary btn-glow btn-complete-primary" onClick={onContinue}>
+              {continueLabel}
             </button>
           )}
           {isPack && (
@@ -244,34 +236,29 @@ export function GameComplete({
               {hasNextPackLevel ? 'Next level' : continueLabel}
             </button>
           )}
-          {!isDaily && !isPack && onPlayAgain && (
-            <button className="btn btn-primary btn-glow btn-complete-primary" onClick={onPlayAgain}>
-              {playAgainLabel}
-            </button>
-          )}
-          {!isDaily && !isPack && !onPlayAgain && (
+          {!isDaily && !isPack && (
             <button className="btn btn-primary btn-glow btn-complete-primary" onClick={onContinue}>
               {continueLabel}
             </button>
           )}
-          {isDaily && (
-            <button className="btn btn-glass btn-complete-secondary" onClick={onContinue}>
-              {continueLabel}
+          {isDaily && onShare && (
+            <button className="btn btn-glass btn-complete-secondary" onClick={onShare}>
+              Share daily
             </button>
           )}
-          {onCopyResult && !isDaily && (
+          {onCopyResult && (
             <button className="btn btn-glass btn-complete-secondary" onClick={handleCopyResult}>
               {resultCopied ? 'Copied result' : 'Copy result'}
+            </button>
+          )}
+          {!isDaily && !isPack && onPlayAgain && (
+            <button className="btn btn-glass btn-complete-secondary" onClick={onPlayAgain}>
+              {playAgainLabel}
             </button>
           )}
           {!isDaily && !isPack && onShare && (
             <button className="btn btn-glass btn-complete-secondary" onClick={onShare}>
               Share result
-            </button>
-          )}
-          {!isDaily && !isPack && onPlayAgain && (
-            <button className="btn btn-glass btn-complete-secondary" onClick={onContinue}>
-              {continueLabel}
             </button>
           )}
           {!isDaily && !isPack && onCopyChallenge && (

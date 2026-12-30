@@ -92,4 +92,60 @@ describe('storage resilience', () => {
     expect(stats.packStars).toEqual({});
     expect(stats.dailyResults).toEqual({});
   });
+
+  it('loads a v2.13.0 save and keeps progress, streaks, and stats', () => {
+    store.set(
+      STORAGE_KEY,
+      JSON.stringify({
+        schemaVersion: 3,
+        settings: {
+          lightBackground: false,
+          sound: true,
+          haptics: true,
+          reduceMotion: false,
+          colorblindMode: false,
+        },
+        stats: {
+          totalPuzzlesCompleted: 8,
+          totalWordsFound: 96,
+          totalPlayTimeMs: 540000,
+          totalWrongAttempts: 3,
+          dailyStreak: 4,
+          longestDailyStreak: 6,
+          lastDailyDate: '2026-12-29',
+          streakFreezes: 1,
+          completedDailyDates: ['2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29'],
+          dailyResults: {
+            '2026-12-29': {
+              timeMs: 88000,
+              wrongAttempts: 0,
+              completedAt: Date.parse('2026-12-29T18:00:00'),
+              wordLengths: [7, 6, 8],
+              dailyNumber: 363,
+            },
+          },
+          recentGames: [dailyRecord()],
+          favoriteWords: ['JUNO'],
+          recentWords: ['LOKI'],
+          packProgress: { 'ocean-creatures': 2 },
+          packStars: { 'ocean-creatures': { 0: 3 } },
+        },
+        achievements: [],
+      }),
+    );
+
+    const state = loadAppState();
+    expect(state.stats.dailyStreak).toBe(4);
+    expect(state.stats.longestDailyStreak).toBe(6);
+    expect(state.stats.completedDailyDates).toEqual([
+      '2026-12-26',
+      '2026-12-27',
+      '2026-12-28',
+      '2026-12-29',
+    ]);
+    expect(state.stats.dailyResults?.['2026-12-29']?.timeMs).toBe(88000);
+    expect(state.stats.favoriteWords).toEqual(['JUNO']);
+    expect(state.stats.packProgress?.['ocean-creatures']).toBe(2);
+    expect(state.settings.lightBackground).toBe(false);
+  });
 });
