@@ -10,8 +10,10 @@ import {
   playDailyHref,
   plusScreenHref,
   readLaunchIntent,
+  withPlusReview,
 } from '../lib/launchRoutes';
-import { PRIVACY_DRAFT, TERMS_DRAFT } from '../lib/legalCopy';
+import { privacyDraft, termsDraft } from '../lib/legalCopy';
+import { plusPriceLine, plusRefundLine, supportMailtoHref } from '../lib/plus/offerConfig';
 import { AmbientBackground } from '../components/AmbientBackground';
 import { LogoMark } from '../components/Icons';
 import { ThemeToggle } from '../components/ThemeToggle';
@@ -42,21 +44,22 @@ export function LandingApp() {
     if (meta) meta.setAttribute('content', lightBackground ? '#f3efe6' : '#0a0a10');
   }, [lightBackground]);
 
-  const playHref = playDailyHref(search);
-  const packsHref = browsePacksHref(search);
-  const privacyHref = landingLegalHref('privacy', search);
-  const termsHref = landingLegalHref('terms', search);
+  const reviewSearch = withPlusReview(search, commerceEnabled);
+  const playHref = playDailyHref(reviewSearch);
+  const packsHref = browsePacksHref(reviewSearch);
+  const privacyHref = landingLegalHref('privacy', reviewSearch);
+  const termsHref = landingLegalHref('terms', reviewSearch);
   const boardSrc = screenshotSrc(lightBackground ? 'daily-light.webp' : 'daily-dark.webp');
 
   if (legal) {
-    const paragraphs = legal === 'privacy' ? PRIVACY_DRAFT : TERMS_DRAFT;
+    const paragraphs = legal === 'privacy' ? privacyDraft(commerceEnabled) : termsDraft(commerceEnabled);
     const title = legal === 'privacy' ? 'Privacy draft' : 'Terms draft';
     return (
       <div className="landing-page">
         <AmbientBackground />
         <div className="landing-shell">
           <header className="landing-top">
-            <a className="landing-brand" href={landingHref(search)}>
+            <a className="landing-brand" href={landingHref(reviewSearch)}>
               <LogoMark size={32} />
               <span className="display-font">{APP_NAME}</span>
             </a>
@@ -70,7 +73,7 @@ export function LandingApp() {
             ))}
           </article>
           <p className="landing-legal-back">
-            <a href={landingHref(search)}>Back to WordSeek</a>
+            <a href={landingHref(reviewSearch)}>Back to WordSeek</a>
           </p>
           <p className="landing-version">v{APP_VERSION}</p>
         </div>
@@ -88,7 +91,7 @@ export function LandingApp() {
           </div>
         )}
         <header className="landing-top">
-          <a className="landing-brand" href={landingHref(search)}>
+          <a className="landing-brand" href={landingHref(reviewSearch)}>
             <LogoMark size={36} />
             <span className="display-font">{APP_NAME}</span>
           </a>
@@ -134,10 +137,9 @@ export function LandingApp() {
             <p className="plus-entry-kicker">WordSeek Plus</p>
             <h2>Optional extra shelf</h2>
             <p>
-              Review mode can show Plus for a longer archive, extra packs, larger boards, themes, and deeper stats.
-              Today's Daily stays free. Checkout here is a test and does not take payment.
+              {plusPriceLine()} {plusRefundLine()} Today's Daily stays free. Checkout here is a test and does not take payment.
             </p>
-            <a className="btn btn-glass landing-cta" href={plusScreenHref(search)}>
+            <a className="btn btn-glass landing-cta" href={plusScreenHref(reviewSearch)}>
               See Plus in the game
             </a>
           </section>
@@ -154,6 +156,7 @@ export function LandingApp() {
         <footer className="landing-footer">
           <a href={privacyHref}>Privacy draft</a>
           <a href={termsHref}>Terms draft</a>
+          <a href={supportMailtoHref()}>Support</a>
           <span>v{APP_VERSION}</span>
         </footer>
       </div>

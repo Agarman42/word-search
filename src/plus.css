@@ -43,10 +43,15 @@
 .plus-hero-copy,
 .plus-free-note,
 .plus-status,
+.plus-refund-line,
 .plus-feature p,
 .legal-card p {
   color: var(--text-secondary);
   font-size: 0.88rem;
+}
+
+.plus-refund-line {
+  margin: 0;
 }
 
 .plus-buy,

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { PLUS_FEATURES, PLUS_PRICE_NOTE, PLUS_PRODUCT_NAME } from '../lib/plus/catalog';
+import { PLUS_FEATURES, PLUS_PRODUCT_NAME } from '../lib/plus/catalog';
+import { plusCheckoutLabel, plusPriceLine, plusRefundLine } from '../lib/plus/offerConfig';
 import { trackEvent } from '../lib/plus/analytics';
 import type { PaymentAdapter } from '../lib/plus/payments';
 import { IconBack } from './Icons';
@@ -53,7 +54,7 @@ export function PlusScreen({
       <section className="plus-hero panel-card">
         <p className="plus-kicker">{hasPlus ? 'Unlocked' : 'One-time unlock'}</p>
         <h3 className="plus-hero-title">{hasPlus ? 'Plus is on for this device' : 'More puzzles, same calm game'}</h3>
-        <p className="plus-hero-copy">{PLUS_PRICE_NOTE}</p>
+        <p className="plus-hero-copy">{plusPriceLine()}</p>
         {!hasPlus && (
           <button
             type="button"
@@ -61,9 +62,10 @@ export function PlusScreen({
             onClick={onPurchase}
             disabled={busy}
           >
-            {busy ? 'Working...' : adapter.isTest ? 'Unlock Plus (test, no charge)' : 'Unlock Plus'}
+            {busy ? 'Working...' : plusCheckoutLabel(adapter.isTest)}
           </button>
         )}
+        <p className="plus-refund-line">{plusRefundLine()}</p>
         <button
           type="button"
           className="btn btn-glass plus-restore"

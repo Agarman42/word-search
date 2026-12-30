@@ -1,0 +1,34 @@
+/** Seller name stays in this one constant until Indiana good standing is confirmed. */
+export const SELLER_NAME = 'AWG Rentals';
+
+export const SUPPORT_EMAIL = 'agarman.938@mail.grokbot.com';
+
+export const PLUS_PRICE_AMOUNT = 4.99;
+export const PLUS_CURRENCY = 'USD';
+export const PLUS_REFUND_DAYS = 14;
+
+export function formatPlusPrice(): string {
+  return `$${PLUS_PRICE_AMOUNT.toFixed(2)}`;
+}
+
+export function plusPriceLine(): string {
+  return `${formatPlusPrice()} ${PLUS_CURRENCY} one-time. No subscription.`;
+}
+
+export function plusRefundLine(): string {
+  return `Full refund within ${PLUS_REFUND_DAYS} days of purchase, on request to support.`;
+}
+
+export function plusCheckoutLabel(isTest: boolean): string {
+  return isTest
+    ? `Unlock Plus for ${formatPlusPrice()} (test, no charge)`
+    : `Unlock Plus for ${formatPlusPrice()}`;
+}
+
+export function supportMailtoHref(): string {
+  return `mailto:${SUPPORT_EMAIL}`;
+}
+
+export function shouldShowPlusPrice(commerceEnabled: boolean): boolean {
+  return commerceEnabled;
+}
