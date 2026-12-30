@@ -41,6 +41,7 @@ interface GameCompleteProps {
   nextDailyIn?: string;
   offerPlus?: boolean;
   onOpenPlus?: () => void;
+  hideHomeLink?: boolean;
 }
 
 export function GameComplete({
@@ -77,6 +78,7 @@ export function GameComplete({
   nextDailyIn,
   offerPlus = false,
   onOpenPlus,
+  hideHomeLink = false,
 }: GameCompleteProps) {
   const [challengeCopied, setChallengeCopied] = useState(false);
   const [resultCopied, setResultCopied] = useState(false);
@@ -121,7 +123,7 @@ export function GameComplete({
       )}
 
       <div className="game-complete-card">
-        <div className="complete-scroll">
+        <div className="complete-scroll" tabIndex={0} aria-label="Puzzle result">
         <div className="complete-hero">
           <div className="complete-check-ring">
             {isPerfect ? (
@@ -266,9 +268,11 @@ export function GameComplete({
               {challengeCopied ? 'Copied!' : 'Copy challenge link'}
             </button>
           )}
-          <button className="btn-complete-home-link" onClick={onMainMenu}>
-            Home
-          </button>
+          {!hideHomeLink && (
+            <button className="btn-complete-home-link" onClick={onMainMenu}>
+              Home
+            </button>
+          )}
         </div>
       </div>
     </div>

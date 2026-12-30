@@ -127,6 +127,42 @@ export function snapLineFromVector(
   return cells.length > 0 ? cells : [start];
 }
 
+/** Switch off a locked line once the finger is about 31 degrees away. */
+export const LOCK_SWITCH_ALIGN = 0.12;
+
+/** Do not commit a lock until the path is long enough to trust. */
+export const LOCK_COMMIT_CELLS = 3;
+export const LOCK_COMMIT_DISTANCE = 1.5;
+
+export function directionAlign(
+  dx: number,
+  dy: number,
+  dir: { dr: number; dc: number },
+): number {
+  const dist = Math.hypot(dx, dy) || 1;
+  const len = Math.hypot(dir.dc, dir.dr) || 1;
+  return (dx * dir.dc + dy * dir.dr) / (dist * len);
+}
+
+export function pointerDistanceCells(
+  start: Cell,
+  pointerX: number,
+  pointerY: number,
+  gridWidth: number,
+  gridHeight: number,
+  gridSize: number,
+): number {
+  const cellW = Math.max(gridWidth / gridSize, 1);
+  const cellH = Math.max(gridHeight / gridSize, 1);
+  const startX = (start.col + 0.5) * cellW;
+  const startY = (start.row + 0.5) * cellH;
+  return Math.hypot((pointerX - startX) / cellW, (pointerY - startY) / cellH);
+}
+
+export function shouldCommitDirectionLock(pathLength: number, distanceCells: number): boolean {
+  return pathLength >= LOCK_COMMIT_CELLS || distanceCells >= LOCK_COMMIT_DISTANCE;
+}
+
 export function snapLineFromPointer(
   start: Cell,
   pointerX: number,
@@ -155,11 +191,9 @@ export function snapLineFromPointer(
     const height = Math.max(cellH, 1);
     const dx = dxPx / width;
     const dy = dyPx / height;
-    const dist = Math.hypot(dx, dy) || 1;
-    const lockedAlign = (dx * lockedDir.dc + dy * lockedDir.dr) / dist;
-    const freeAlign = (dx * freeDir.dc + dy * freeDir.dr) / dist;
-    // Keep the first committed line unless the finger clearly turns onto a new axis.
-    if (freeAlign - lockedAlign < 0.28) return locked;
+    const lockedAlign = directionAlign(dx, dy, lockedDir);
+    const freeAlign = directionAlign(dx, dy, freeDir);
+    if (freeAlign - lockedAlign < LOCK_SWITCH_ALIGN) return locked;
     return free;
   }
   return snapLineFromVector(start, dxPx, dyPx, cellW, cellH, gridSize);

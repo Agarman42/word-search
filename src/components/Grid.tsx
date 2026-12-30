@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CategoryId, Cell, PlacedWord, Settings } from '../types';
-import { cellKey, directionFromPath, findMatchingWord, snapLineFromPointer, getRevealCells } from '../lib/gameLogic';
+import {
+  cellKey,
+  directionFromPath,
+  findMatchingWord,
+  pointerDistanceCells,
+  shouldCommitDirectionLock,
+  snapLineFromPointer,
+  getRevealCells,
+} from '../lib/gameLogic';
+import { flushPendingFind } from '../lib/pendingFind';
 import { cellAriaLabel, lineBetween, moveCursor } from '../lib/keyboardGrid';
 import { getCategoryFoundColor } from '../lib/categoryThemes';
 import {
@@ -130,7 +139,7 @@ export function Grid({
     revealTimersRef.current = [];
   };
 
-  const flushPendingFind = () => {
+  const commitPendingFind = () => {
     const pending = pendingFindRef.current;
     if (!pending) return;
     pendingFindRef.current = null;
@@ -138,14 +147,18 @@ export function Grid({
     setRevealAnim(null);
     setCommitTrail(null);
     setPopWord(null);
-    onWordFound(pending);
+    flushPendingFind(pending, { onWordFound, onRevealComplete });
   };
 
   useEffect(() => {
+    const onLeave = () => commitPendingFind();
+    window.addEventListener('pagehide', onLeave);
     return () => {
+      window.removeEventListener('pagehide', onLeave);
+      commitPendingFind();
       clearRevealTimers();
     };
-  }, []);
+  }, [onWordFound, onRevealComplete]);
 
   const getCellFromPoint = useCallback(
     (clientX: number, clientY: number): Cell | null => {
@@ -204,7 +217,7 @@ export function Grid({
 
   const handlePointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
-    flushPendingFind();
+    commitPendingFind();
     const cell = getCellFromPoint(e.clientX, e.clientY);
     if (!cell) return;
     e.preventDefault();
@@ -243,7 +256,24 @@ export function Grid({
     if (path.length !== currentCellsRef.current.length) {
       triggerHaptic(settings.haptics, 'light');
     }
-    if (!lockedDirRef.current) lockedDirRef.current = directionFromPath(path);
+    const dir = directionFromPath(path);
+    const distance = pointerDistanceCells(
+      startCellRef.current,
+      e.clientX - (gridRef.current?.getBoundingClientRect().left ?? 0),
+      e.clientY - (gridRef.current?.getBoundingClientRect().top ?? 0),
+      gridRef.current?.getBoundingClientRect().width ?? 1,
+      gridRef.current?.getBoundingClientRect().height ?? 1,
+      gridSize,
+    );
+    if (dir && !lockedDirRef.current && shouldCommitDirectionLock(path.length, distance)) {
+      lockedDirRef.current = dir;
+    } else if (
+      dir &&
+      lockedDirRef.current &&
+      (dir.dr !== lockedDirRef.current.dr || dir.dc !== lockedDirRef.current.dc)
+    ) {
+      lockedDirRef.current = dir;
+    }
     currentCellsRef.current = path;
     setCurrentCells(path);
   };
@@ -295,7 +325,7 @@ export function Grid({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    flushPendingFind();
+    commitPendingFind();
     const key = e.key;
     if (key.startsWith('Arrow')) {
       e.preventDefault();

@@ -92,6 +92,7 @@ interface GameProps {
   /** After complete: next pack level, new free-play layout, or exit daily. */
   onContinueNext: () => void;
   onMainMenu: () => void;
+  continueGoesHome?: boolean;
   hasNextPackLevel?: boolean;
   offerPlus?: boolean;
   onOpenPlus?: () => void;
@@ -137,6 +138,7 @@ export function Game({
   initialLayoutKey = 0,
   onContinueNext,
   onMainMenu,
+  continueGoesHome = true,
   hasNextPackLevel = false,
   onToggleMute,
   offerPlus = false,
@@ -315,8 +317,10 @@ export function Game({
   wrongAttemptsRef.current = wrongAttempts;
   const foundWordsRef = useRef(foundWords);
   const foundPatternsRef = useRef(foundPatterns);
-  foundWordsRef.current = foundWords;
-  foundPatternsRef.current = foundPatterns;
+  if (foundWords.size === 0 || foundWords.size >= foundWordsRef.current.size) {
+    foundWordsRef.current = foundWords;
+    foundPatternsRef.current = foundPatterns;
+  }
 
   useEffect(() => {
     const mq = window.matchMedia('(orientation: landscape) and (max-height: 520px)');
@@ -372,8 +376,10 @@ export function Game({
   }, []);
 
   const persistProgress = useCallback(() => {
-    if (completed || finishingRef.current || foundWords.size === 0) return;
-    if (!isBlitz && foundWords.size >= puzzle.words.length && puzzle.words.length > 0) return;
+    const savedFound = foundWordsRef.current;
+    const savedPatterns = foundPatternsRef.current;
+    if (completed || finishingRef.current || savedFound.size === 0) return;
+    if (!isBlitz && savedFound.size >= puzzle.words.length && puzzle.words.length > 0) return;
     saveInProgress({
       key: progressKey,
       seed,
@@ -384,10 +390,10 @@ export function Game({
       packLevel,
       packReplayRound,
       challengeSeed: challenge?.seed,
-      found: [...foundWords.entries()].map(([word, color]) => ({
+      found: [...savedFound.entries()].map(([word, color]) => ({
         word,
         color,
-        pattern: foundPatterns.get(word) ?? 0,
+        pattern: savedPatterns.get(word) ?? 0,
       })),
       hintUsed,
       hintWord,
@@ -399,8 +405,6 @@ export function Game({
     });
   }, [
     completed,
-    foundWords,
-    foundPatterns,
     progressKey,
     seed,
     category,
@@ -427,8 +431,13 @@ export function Game({
 
   useEffect(() => {
     const id = window.setInterval(() => persistRef.current(), 2000);
+    const saveSoon = () => {
+      queueMicrotask(() => persistRef.current());
+    };
+    window.addEventListener('pagehide', saveSoon);
     return () => {
       window.clearInterval(id);
+      window.removeEventListener('pagehide', saveSoon);
       persistRef.current();
     };
   }, []);
@@ -830,24 +839,28 @@ export function Game({
         </div>
       )}
 
-      {shouldShowSwipeHint({
-        totalPuzzlesCompleted,
-        foundCount: foundWords.size,
-        completed,
-        dismissed: swipeHintDismissed,
-      }) && (
-        <div className="swipe-hint panel-card" role="status">
-          <p>Drag a straight line through a listed word.</p>
-          <button
-            type="button"
-            className="swipe-hint-dismiss"
-            onClick={() => {
-              dismissSwipeHint();
-              setSwipeHintDismissed(true);
-            }}
-          >
-            Got it
-          </button>
+      {totalPuzzlesCompleted === 0 && !swipeHintDismissed && !completed && (
+        <div className="swipe-hint-slot">
+          {shouldShowSwipeHint({
+            totalPuzzlesCompleted,
+            foundCount: foundWords.size,
+            completed,
+            dismissed: swipeHintDismissed,
+          }) && (
+            <div className="swipe-hint panel-card" role="status">
+              <p>Drag a straight line through a listed word.</p>
+              <button
+                type="button"
+                className="swipe-hint-dismiss"
+                onClick={() => {
+                  dismissSwipeHint();
+                  setSwipeHintDismissed(true);
+                }}
+              >
+                Got it
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -1008,6 +1021,7 @@ export function Game({
                 : 'Next puzzle'
           }
           onMainMenu={onMainMenu}
+          hideHomeLink={isDaily && continueGoesHome}
         />
       )}
 

@@ -540,6 +540,7 @@ export default function App() {
             }}
             onContinueNext={handleGameContinue}
             onMainMenu={handleMainMenu}
+            continueGoesHome={!(isDaily && returnScreen === 'archive')}
             offerPlus={shouldShowPlusOffer({
               commerceEnabled: plus.commerceEnabled,
               hasPlus: plus.hasPlus,

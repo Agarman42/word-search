@@ -13,7 +13,7 @@ describe('swipe hint', () => {
     ).toBe(true);
   });
 
-  it('stays through the first find so the board does not jump, then hides after dismiss or history', () => {
+  it('hides after a dismiss, a found word, or a finished puzzle history', () => {
     expect(
       shouldShowSwipeHint({
         totalPuzzlesCompleted: 0,
@@ -29,7 +29,7 @@ describe('swipe hint', () => {
         completed: false,
         dismissed: false,
       }),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       shouldShowSwipeHint({
         totalPuzzlesCompleted: 2,

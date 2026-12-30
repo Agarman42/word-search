@@ -13,6 +13,8 @@ import {
   listHasNearDuplicates,
 } from './dailyQuality';
 import { DAILY_PUZZLE_CONFIG, generatePuzzle, getDailySeed } from './puzzleGenerator';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 const FROZEN = {
   '2026-12-28': {
@@ -79,5 +81,19 @@ describe('daily puzzle freeze and quality', () => {
       if (i > 0) expect(categories[i]).not.toBe(categories[i - 1]);
     }
     expect(new Set(categories).size).toBeGreaterThanOrEqual(12);
+  });
+
+  it('is the only Daily board source used by play, replay, and resume', () => {
+    const game = readFileSync(resolve('src/components/Game.tsx'), 'utf8');
+    expect(game).toContain('generateDailyPuzzle(dailyDate)');
+    expect(game).toContain('? generateDailyPuzzle(dailyDate)');
+    expect(game).toContain(': generatePuzzle(');
+    const landing = readFileSync(resolve('src/landing/LandingApp.tsx'), 'utf8');
+    expect(landing).not.toContain('generatePuzzle');
+    expect(landing).not.toContain('DAILY_PUZZLE_CONFIG');
+    const share = readFileSync(resolve('src/lib/share.ts'), 'utf8');
+    expect(share).not.toContain('generatePuzzle');
+    const archive = readFileSync(resolve('src/components/DailyArchive.tsx'), 'utf8');
+    expect(archive).not.toContain('generatePuzzle');
   });
 });
