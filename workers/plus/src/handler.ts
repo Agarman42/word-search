@@ -403,12 +403,12 @@ async function checkEntitlement(request: Request, runtime: PlusRuntime, cors: He
   const token = typeof body.token === 'string' ? body.token : '';
   const parsed = token ? await readEntitlementToken(runtime.entitlementSigningKey, token) : null;
   if (!parsed) return json({ plus: false }, 200, cors);
-  if (nowMs(runtime) - parsed.originAt > PLUS_TOKEN_REFRESH_MAX_MS) {
+  if (nowMs(runtime) - parsed.issuedAt > PLUS_TOKEN_REFRESH_MAX_MS) {
     return json({ plus: false }, 200, cors);
   }
   const purchase = await runtime.store.getPurchaseBySession(parsed.receiptId);
   if (!purchase || purchase.status !== 'paid') return json({ plus: false }, 200, cors);
-  return json(await entitlementPayload(purchase, runtime, parsed.originAt), 200, cors);
+  return json(await entitlementPayload(purchase, runtime), 200, cors);
 }
 
 async function localCheckoutPage(url: URL, runtime: PlusRuntime, cors: HeadersInit): Promise<Response> {
@@ -499,10 +499,9 @@ async function payLocalCheckout(request: Request, runtime: PlusRuntime, cors: He
   return Response.redirect(success.toString(), 303);
 }
 
-async function entitlementPayload(purchase: PurchaseRecord, runtime: PlusRuntime, originAt?: number) {
+async function entitlementPayload(purchase: PurchaseRecord, runtime: PlusRuntime) {
   const issuedAt = nowMs(runtime);
   const expiresAt = issuedAt + PLUS_TOKEN_TTL_MS;
-  const firstIssuedAt = originAt ?? issuedAt;
   return {
     status: 'paid',
     plus: true,
@@ -514,7 +513,6 @@ async function entitlementPayload(purchase: PurchaseRecord, runtime: PlusRuntime
       receiptId: purchase.sessionId,
       issuedAt,
       expiresAt,
-      originAt: firstIssuedAt,
     }),
   };
 }

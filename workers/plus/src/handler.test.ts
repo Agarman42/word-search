@@ -17,7 +17,6 @@ const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as {
 import {
   PLUS_PRICE_CENTS,
   PLUS_PRODUCT_METADATA,
-  PLUS_TOKEN_REFRESH_MAX_MS,
   PLUS_TOKEN_TTL_MS,
 } from '../../../src/lib/plus/offerConfig.ts';
 import { hashEmail, sha256Hex, signStripePayload } from './crypto.ts';
@@ -594,7 +593,27 @@ describe('plus checkout worker', () => {
     expect(await env.store.listMailbox()).toHaveLength(0);
   });
 
-  it('stops refreshing a token 30 days after the original issue', async () => {
+  it('lets a buyer who refreshes daily for 90 days keep Plus', async () => {
+    let now = 1_700_000_000_000;
+    const env = runtime({ now: () => now });
+    await grantPaid(env);
+    const confirm = await postJson(
+      '/v1/checkout/confirm',
+      { sessionId: 'cs_test_paid_1', nonce: CONFIRM_NONCE },
+      env,
+    );
+    let token = ((await confirm.json()) as { token: string }).token;
+    for (let day = 0; day < 90; day += 1) {
+      now += 24 * 60 * 60 * 1000;
+      const refreshed = await postJson('/v1/entitlement', { token }, env);
+      const body = (await refreshed.json()) as { plus: boolean; token: string };
+      expect(body.plus).toBe(true);
+      expect(body.token).not.toBe(token);
+      token = body.token;
+    }
+  });
+
+  it('refuses a token that has not been refreshed for 31 days', async () => {
     let now = 1_700_000_000_000;
     const env = runtime({ now: () => now });
     await grantPaid(env);
@@ -604,7 +623,33 @@ describe('plus checkout worker', () => {
       env,
     );
     const first = (await confirm.json()) as { token: string };
-    now += PLUS_TOKEN_REFRESH_MAX_MS + 1;
+    now += 31 * 24 * 60 * 60 * 1000;
+    const refreshed = await postJson('/v1/entitlement', { token: first.token }, env);
+    expect(await refreshed.json()).toEqual({ plus: false });
+  });
+
+  it('locks a refunded buyer on the next refresh', async () => {
+    const env = runtime();
+    await grantPaid(env);
+    const confirm = await postJson(
+      '/v1/checkout/confirm',
+      { sessionId: 'cs_test_paid_1', nonce: CONFIRM_NONCE },
+      env,
+    );
+    const first = (await confirm.json()) as { token: string };
+    await signedWebhook(env, {
+      id: 'evt_refresh_refund',
+      type: 'charge.refunded',
+      livemode: false,
+      data: {
+        object: {
+          amount: 499,
+          amount_refunded: 499,
+          refunded: true,
+          payment_intent: 'pi_test_1',
+        },
+      },
+    });
     const refreshed = await postJson('/v1/entitlement', { token: first.token }, env);
     expect(await refreshed.json()).toEqual({ plus: false });
   });

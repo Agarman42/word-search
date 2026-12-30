@@ -32,6 +32,21 @@ function stripCheckoutParams(): void {
   window.history.replaceState(null, '', next);
 }
 
+export function bindPlusForegroundRefresh(commerceEnabled: boolean, refresh: () => void): () => void {
+  if (!commerceEnabled || typeof window === 'undefined' || typeof document === 'undefined') {
+    return () => undefined;
+  }
+  const onReturn = () => {
+    if (document.visibilityState === 'visible') refresh();
+  };
+  window.addEventListener('focus', onReturn);
+  document.addEventListener('visibilitychange', onReturn);
+  return () => {
+    window.removeEventListener('focus', onReturn);
+    document.removeEventListener('visibilitychange', onReturn);
+  };
+}
+
 export function usePlus() {
   const commerceEnabled = useMemo(() => isPlusCommerceEnabled(), []);
   const [entitlement, setEntitlement] = useState<PlusEntitlement>(() => loadEntitlementForRender());
@@ -96,15 +111,12 @@ export function usePlus() {
 
     void run();
 
-    const onReturn = () => {
-      if (document.visibilityState === 'visible') void refreshEntitlement();
-    };
-    window.addEventListener('focus', onReturn);
-    document.addEventListener('visibilitychange', onReturn);
+    const unbind = bindPlusForegroundRefresh(commerceEnabled, () => {
+      void refreshEntitlement();
+    });
     return () => {
       cancelled = true;
-      window.removeEventListener('focus', onReturn);
-      document.removeEventListener('visibilitychange', onReturn);
+      unbind();
     };
   }, [adapter, commerceEnabled, refreshEntitlement]);
 

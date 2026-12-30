@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PLUS_OFFLINE_GRACE_MS } from './offerConfig';
 import {
   applyOfflineGrace,
+  grantPlusEntitlement,
   grantServerEntitlement,
   loadEntitlement,
   loadEntitlementForRender,
@@ -26,6 +27,13 @@ describe('offline grace and server errors', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('does not lock an existing local test unlock with the offline grace', () => {
+    grantPlusEntitlement('test', 'test_abc', 1_000);
+    const kept = applyOfflineGrace(loadEntitlement(), 1_000 + PLUS_OFFLINE_GRACE_MS + 1);
+    expect(kept.plus).toBe(true);
+    expect(kept.source).toBe('test');
   });
 
   it('locks Plus after 7 days offline but keeps the signed token', () => {
