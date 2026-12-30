@@ -273,8 +273,13 @@ async function main() {
     if (JSON.stringify(restoreMessage) !== JSON.stringify(unknownMessage)) {
       throw new Error('restore responses differed by email');
     }
-    const mailbox = await fetch(`http://127.0.0.1:${plusPort}/local/mailbox`).then((response) => response.json());
-    const restoreUrl = mailbox.entries.at(-1)?.restoreUrl;
+    let restoreUrl = '';
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const mailbox = await fetch(`http://127.0.0.1:${plusPort}/local/mailbox`).then((response) => response.json());
+      restoreUrl = mailbox.entries.at(-1)?.restoreUrl ?? '';
+      if (restoreUrl) break;
+      await wait(100);
+    }
     if (!restoreUrl) throw new Error('local mailbox did not receive a restore link');
 
     const other = await browser.newContext();

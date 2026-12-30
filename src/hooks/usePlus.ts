@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { trackEvent } from '../lib/plus/analytics';
-import { loadEntitlement, type PlusEntitlement } from '../lib/plus/entitlement';
+import { clearPendingCheckout } from '../lib/plus/checkoutPending';
+import {
+  applyOfflineGrace,
+  loadEntitlementForRender,
+  type PlusEntitlement,
+} from '../lib/plus/entitlement';
 import { isPlusCommerceEnabled } from '../lib/plus/flags';
 import { getPaymentAdapter } from '../lib/plus/payments';
 
@@ -29,11 +34,20 @@ function stripCheckoutParams(): void {
 
 export function usePlus() {
   const commerceEnabled = useMemo(() => isPlusCommerceEnabled(), []);
-  const [entitlement, setEntitlement] = useState<PlusEntitlement>(() => loadEntitlement());
+  const [entitlement, setEntitlement] = useState<PlusEntitlement>(() => loadEntitlementForRender());
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const adapter = useMemo(() => getPaymentAdapter(), []);
   const hasPlus = commerceEnabled && entitlement.plus;
+
+  const refreshEntitlement = useCallback(async () => {
+    const locked = applyOfflineGrace(loadEntitlementForRender());
+    setEntitlement(locked);
+    if (!adapter.syncEntitlement) return locked;
+    const next = await adapter.syncEntitlement();
+    setEntitlement(next);
+    return next;
+  }, [adapter]);
 
   useEffect(() => {
     if (!commerceEnabled) return;
@@ -42,8 +56,11 @@ export function usePlus() {
     const run = async () => {
       const returned = readCheckoutReturn();
       if (returned.cancel) {
+        if (returned.sessionId) clearPendingCheckout(returned.sessionId);
+        else clearPendingCheckout();
         setStatus('Checkout was canceled. No charge was made.');
         stripCheckoutParams();
+        if (!cancelled) await refreshEntitlement();
         return;
       }
       if (returned.sessionId && adapter.completeCheckout) {
@@ -74,17 +91,22 @@ export function usePlus() {
         }
         return;
       }
-      if (adapter.syncEntitlement) {
-        const next = await adapter.syncEntitlement();
-        if (!cancelled) setEntitlement(next);
-      }
+      if (!cancelled) await refreshEntitlement();
     };
 
     void run();
+
+    const onReturn = () => {
+      if (document.visibilityState === 'visible') void refreshEntitlement();
+    };
+    window.addEventListener('focus', onReturn);
+    document.addEventListener('visibilitychange', onReturn);
     return () => {
       cancelled = true;
+      window.removeEventListener('focus', onReturn);
+      document.removeEventListener('visibilitychange', onReturn);
     };
-  }, [adapter, commerceEnabled]);
+  }, [adapter, commerceEnabled, refreshEntitlement]);
 
   const purchase = useCallback(async () => {
     trackEvent('plus_tap', { surface: 'plus_screen' });

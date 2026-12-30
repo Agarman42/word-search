@@ -47,6 +47,9 @@ export interface PlusStore {
   updateCheckoutSession(sessionId: string, status: CheckoutSessionRecord['status']): Promise<void>;
   saveRestoreToken(tokenHash: string, emailHash: string, expiresAt: number): Promise<void>;
   consumeRestoreToken(tokenHash: string, now: number): Promise<string | null>;
+  deleteExpiredRestoreTokens(now: number): Promise<void>;
+  countRestoreTokens(): Promise<number>;
+  markRefundedByPaymentIntent(paymentIntentId: string, refundedAt: number): Promise<void>;
   allowRateLimit(key: string, limit: number, windowMs: number, now: number): Promise<boolean>;
   saveMailboxEntry(entry: MailboxEntry): Promise<void>;
   listMailbox(): Promise<MailboxEntry[]>;
@@ -87,7 +90,8 @@ export class MemoryPlusStore implements PlusStore {
     const existing = this.purchases.get(record.sessionId);
     if (existing?.status === 'refunded') return existing;
     const pendingAt = record.paymentIntentId ? this.pendingRefunds.get(record.paymentIntentId) : undefined;
-    const next = pendingAt != null ? refundedCopy(record, pendingAt) : { ...record, status: 'paid' as const, refundedAt: null };
+    const next =
+      pendingAt != null ? refundedCopy(record, pendingAt) : { ...record, status: 'paid' as const, refundedAt: null };
     this.purchases.set(record.sessionId, next);
     return next;
   }
@@ -139,6 +143,24 @@ export class MemoryPlusStore implements PlusStore {
     if (!current || current.usedAt != null || current.expiresAt < now) return null;
     this.tokens.set(tokenHash, { ...current, usedAt: now });
     return current.emailHash;
+  }
+
+  async deleteExpiredRestoreTokens(now: number): Promise<void> {
+    for (const [hash, token] of this.tokens) {
+      if (token.expiresAt < now) this.tokens.delete(hash);
+    }
+  }
+
+  async countRestoreTokens(): Promise<number> {
+    return this.tokens.size;
+  }
+
+  async markRefundedByPaymentIntent(paymentIntentId: string, refundedAt: number): Promise<void> {
+    for (const record of this.purchases.values()) {
+      if (record.paymentIntentId === paymentIntentId) {
+        this.purchases.set(record.sessionId, refundedCopy(record, record.refundedAt ?? refundedAt));
+      }
+    }
   }
 
   async allowRateLimit(key: string, limit: number, windowMs: number, now: number): Promise<boolean> {
@@ -220,22 +242,34 @@ export class SqlPlusStore implements PlusStore {
   }
 
   async grantPurchase(record: PurchaseRecord): Promise<PurchaseRecord> {
-    const pendingAt = record.paymentIntentId ? await this.getPendingRefund(record.paymentIntentId) : null;
-    const status: PurchaseStatus = pendingAt != null ? 'refunded' : 'paid';
-    const refundedAt = pendingAt;
+    const paymentIntentId = record.paymentIntentId ?? '';
     await this.db
       .prepare(
         `INSERT INTO purchases (
           session_id, payment_intent_id, email_hash, amount_cents, currency, status, purchased_at, refunded_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (
+          ?, ?, ?, ?, ?,
+          CASE WHEN EXISTS (SELECT 1 FROM pending_refunds WHERE payment_intent_id = ?) THEN 'refunded' ELSE 'paid' END,
+          ?,
+          (SELECT refunded_at FROM pending_refunds WHERE payment_intent_id = ?)
+        )
         ON CONFLICT(session_id) DO UPDATE SET
           payment_intent_id = excluded.payment_intent_id,
           email_hash = excluded.email_hash,
           amount_cents = excluded.amount_cents,
           currency = excluded.currency,
           purchased_at = CASE WHEN purchases.status = 'refunded' THEN purchases.purchased_at ELSE excluded.purchased_at END,
-          status = CASE WHEN purchases.status = 'refunded' THEN 'refunded' ELSE excluded.status END,
-          refunded_at = CASE WHEN purchases.status = 'refunded' THEN purchases.refunded_at ELSE excluded.refunded_at END`,
+          status = CASE
+            WHEN purchases.status = 'refunded' THEN 'refunded'
+            WHEN EXISTS (SELECT 1 FROM pending_refunds WHERE payment_intent_id = excluded.payment_intent_id) THEN 'refunded'
+            ELSE 'paid'
+          END,
+          refunded_at = CASE
+            WHEN purchases.status = 'refunded' THEN purchases.refunded_at
+            WHEN EXISTS (SELECT 1 FROM pending_refunds WHERE payment_intent_id = excluded.payment_intent_id)
+              THEN (SELECT refunded_at FROM pending_refunds WHERE payment_intent_id = excluded.payment_intent_id)
+            ELSE NULL
+          END`,
       )
       .bind(
         record.sessionId,
@@ -243,12 +277,12 @@ export class SqlPlusStore implements PlusStore {
         record.emailHash,
         record.amountCents,
         record.currency,
-        status,
+        paymentIntentId,
         record.purchasedAt,
-        refundedAt,
+        paymentIntentId,
       )
       .run();
-    return (await this.getPurchaseBySession(record.sessionId)) ?? { ...record, status, refundedAt };
+    return (await this.getPurchaseBySession(record.sessionId)) ?? record;
   }
 
   async markRefunded(sessionId: string, refundedAt: number): Promise<void> {
@@ -347,6 +381,24 @@ export class SqlPlusStore implements PlusStore {
       .bind(tokenHash)
       .first<{ email_hash: string }>();
     return row?.email_hash ?? null;
+  }
+
+  async deleteExpiredRestoreTokens(now: number): Promise<void> {
+    await this.db.prepare('DELETE FROM restore_tokens WHERE expires_at < ?').bind(now).run();
+  }
+
+  async countRestoreTokens(): Promise<number> {
+    const row = await this.db.prepare('SELECT COUNT(*) AS count FROM restore_tokens').first<{ count: number }>();
+    return Number(row?.count ?? 0);
+  }
+
+  async markRefundedByPaymentIntent(paymentIntentId: string, refundedAt: number): Promise<void> {
+    await this.db
+      .prepare(
+        "UPDATE purchases SET status = 'refunded', refunded_at = COALESCE(refunded_at, ?) WHERE payment_intent_id = ?",
+      )
+      .bind(refundedAt, paymentIntentId)
+      .run();
   }
 
   async allowRateLimit(key: string, limit: number, windowMs: number, now: number): Promise<boolean> {

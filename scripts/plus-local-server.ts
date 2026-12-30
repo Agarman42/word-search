@@ -67,13 +67,20 @@ const server = createServer(async (req, res) => {
     headers,
     body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body,
   });
-  const response = await handleLocalPlusRequest(request, runtime);
+  const pending: Promise<unknown>[] = [];
+  const response = await handleLocalPlusRequest(request, {
+    ...runtime,
+    waitUntil: (task) => {
+      pending.push(task);
+    },
+  });
   res.statusCode = response.status;
   response.headers.forEach((value, key) => {
     res.setHeader(key, value);
   });
   const buffer = Buffer.from(await response.arrayBuffer());
   res.end(buffer);
+  await Promise.all(pending);
 });
 
 server.listen(port, '127.0.0.1', () => {

@@ -59,16 +59,16 @@ The client never sends a price. The worker creates the Checkout Session for 499 
 The worker lives in `workers/plus`. Persistent storage is D1 on Cloudflare, or local SQLite through `scripts/plus-local-server.ts`.
 
 1. The review client asks the worker to create a Checkout Session.
-2. The worker sets the amount from `offerConfig.ts` and returns a confirm nonce. The client keeps that nonce in local storage. The nonce is not placed in a URL.
+2. The worker sets the amount from `offerConfig.ts` and returns a confirm nonce. The client keeps that nonce by session id, with a short expiry, and does not place it in a URL. If the nonce cannot be saved, checkout stops with a clear message.
 3. Stripe, or the local test checkout page, collects the checkout email.
 4. A signed webhook is the source of truth. The worker grants Plus only when the signature, test mode, paid status, fixed amount, `wordseek_plus` metadata, and a Checkout Session this worker created all match.
 5. The client confirms with the session id and nonce, including after a page reload, and stores a signed server token.
-6. A full refund is stored by payment intent even if it arrives before the paid event. A refunded purchase stays refunded. Later entitlement checks lock Plus.
-7. Restore asks for the checkout email, always returns the same message, and does the same token work for known and unknown emails. Local mode writes a one-time restore link to the local mailbox.
+6. A full refund is stored by payment intent even if it arrives before the paid event. The purchase insert decides paid or refunded in the same statement, so a refund that lands during grant cannot leave the purchase paid. A refunded purchase stays refunded. Later entitlement checks lock Plus.
+7. Restore asks for the checkout email and always returns the same generic message after the same minimum response time. Lookup, token write, and email send happen after the response. No token is written for an invalid, unknown, or rate limited email. Expired restore tokens are deleted. A send failure does not change the response. Local mode writes a one-time restore link to the local mailbox.
 
 The worker rejects live Stripe keys and live events. Duplicate webhook ids are ignored. Old signed timestamps are treated as replays. Applying a webhook and recording its id is written so a retry is safe if the process stops between those steps.
 
-Entitlement tokens expire after 24 hours. The client refreshes a signed token against the stored purchase status. If the worker cannot be reached, Plus stays available for a 7 day offline grace period from the last successful check. After that, Plus locks until the worker can refresh the token.
+Entitlement tokens expire after 24 hours. Each successful refresh issues a new token. Refresh stops 30 days after the original issue, and email restore is then required. The client evaluates stored expiry before first render, when the app returns to the foreground, and after a canceled checkout. If the worker cannot be reached, Plus stays available for a 7 day offline grace period from the last successful check. After that, Plus locks but the signed token stays so the next online load can refresh it. A 5xx, 429, or network error does not delete the entitlement. The client clears it only after a successful response that says Plus is false.
 
 The deployed Worker accepts browser calls only from `https://agarman42.github.io`. It uses `CF-Connecting-IP` for restore rate limits. It rejects requests when a required secret is missing, including the webhook secret. Restore mail uses an email sender interface. The deployed default fails closed with `email_sender_not_configured` until a provider is added.
 

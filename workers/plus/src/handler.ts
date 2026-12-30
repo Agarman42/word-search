@@ -3,6 +3,8 @@ import {
   PLUS_CURRENCY,
   PLUS_PRICE_CENTS,
   PLUS_PRODUCT_METADATA,
+  PLUS_RESTORE_MIN_RESPONSE_MS,
+  PLUS_TOKEN_REFRESH_MAX_MS,
   PLUS_TOKEN_TTL_MS,
   formatPlusPrice,
 } from '../../../src/lib/plus/offerConfig.ts';
@@ -55,6 +57,8 @@ export interface PlusRuntime {
   allowedOrigins?: string[];
   now?: () => number;
   fetchImpl?: typeof fetch;
+  waitUntil?: (task: Promise<unknown>) => void;
+  restoreMinResponseMs?: number;
 }
 
 interface StripeEvent {
@@ -330,11 +334,9 @@ async function revokeFromRefund(
   if (!paymentIntent) return { applied: false, reason: 'unknown_purchase' };
 
   await runtime.store.savePendingRefund(paymentIntent, nowMs(runtime));
+  await runtime.store.markRefundedByPaymentIntent(paymentIntent, nowMs(runtime));
   const purchase = await runtime.store.getPurchaseByPaymentIntent(paymentIntent);
-  if (purchase) {
-    await runtime.store.markRefunded(purchase.sessionId, nowMs(runtime));
-    return { applied: true, reason: 'revoked' };
-  }
+  if (purchase) return { applied: true, reason: 'revoked' };
   return { applied: true, reason: 'refund_stored' };
 }
 
@@ -343,33 +345,42 @@ async function startRestore(request: Request, runtime: PlusRuntime, cors: Header
     return json({ error: 'email_sender_not_configured' }, 503, cors);
   }
 
-  const started = nowMs(runtime);
+  const startedWall = Date.now();
   const body = await readJson(request);
   const email = typeof body.email === 'string' ? body.email : '';
   const ip = clientIp(request, runtime);
-  const ipAllowed = await runtime.store.allowRateLimit(`restore-ip:${ip}`, 8, 15 * 60 * 1000, started);
+  const work = processRestoreStart(runtime, email, ip);
+  if (runtime.waitUntil) runtime.waitUntil(work);
+  else void work;
 
-  const emailHash = await hashEmail(isPlausibleEmail(email) ? email : 'invalid@invalid.invalid', runtime.emailPepper);
-  const emailAllowed = ipAllowed
-    ? await runtime.store.allowRateLimit(`restore-email:${emailHash}`, 4, 60 * 60 * 1000, started)
+  await settleDelay(startedWall, runtime.restoreMinResponseMs ?? PLUS_RESTORE_MIN_RESPONSE_MS);
+  return json({ ok: true, message: RESTORE_GENERIC_MESSAGE }, 200, cors);
+}
+
+async function processRestoreStart(runtime: PlusRuntime, email: string, ip: string): Promise<void> {
+  const started = nowMs(runtime);
+  await runtime.store.deleteExpiredRestoreTokens(started);
+  const globalAllowed = await runtime.store.allowRateLimit('restore-global', 60, 15 * 60 * 1000, started);
+  const ipAllowed = globalAllowed
+    ? await runtime.store.allowRateLimit(`restore-ip:${ip}`, 8, 15 * 60 * 1000, started)
     : false;
-  const purchase =
-    ipAllowed && emailAllowed && isPlausibleEmail(email)
-      ? await runtime.store.getPaidPurchaseByEmailHash(emailHash)
-      : null;
+  if (!ipAllowed || !isPlausibleEmail(email)) return;
+
+  const emailHash = await hashEmail(email, runtime.emailPepper);
+  const emailAllowed = await runtime.store.allowRateLimit(`restore-email:${emailHash}`, 4, 60 * 60 * 1000, started);
+  if (!emailAllowed) return;
+
+  const purchase = await runtime.store.getPaidPurchaseByEmailHash(emailHash);
+  if (!purchase) return;
 
   const token = randomToken(32);
   const tokenHash = await sha256Hex(token);
-  const restoreUrl = restoreLink(runtime.publicAppUrl, token);
-  if (purchase) {
-    await runtime.store.saveRestoreToken(tokenHash, emailHash, started + 30 * 60 * 1000);
-    await runtime.emailSender.sendRestoreLink(email, restoreUrl);
-  } else {
-    await runtime.store.saveRestoreToken(tokenHash, `unused:${emailHash}`, started + 30 * 60 * 1000);
-    await runtime.emailSender.discardRestoreLink();
+  await runtime.store.saveRestoreToken(tokenHash, emailHash, started + 30 * 60 * 1000);
+  try {
+    await runtime.emailSender.sendRestoreLink(email, restoreLink(runtime.publicAppUrl, token));
+  } catch {
+    /* a send failure must not change the public restore response */
   }
-
-  return json({ ok: true, message: RESTORE_GENERIC_MESSAGE }, 200, cors);
 }
 
 async function finishRestore(request: Request, runtime: PlusRuntime, cors: HeadersInit): Promise<Response> {
@@ -377,7 +388,7 @@ async function finishRestore(request: Request, runtime: PlusRuntime, cors: Heade
   const token = typeof body.token === 'string' ? body.token : '';
   if (!token) return json({ ok: false, plus: false, message: 'That restore link is not valid.' }, 400, cors);
   const emailHash = await runtime.store.consumeRestoreToken(await sha256Hex(token), nowMs(runtime));
-  if (!emailHash || emailHash.startsWith('unused:')) {
+  if (!emailHash) {
     return json({ ok: false, plus: false, message: 'That restore link is not valid.' }, 400, cors);
   }
   const purchase = await runtime.store.getPaidPurchaseByEmailHash(emailHash);
@@ -392,9 +403,12 @@ async function checkEntitlement(request: Request, runtime: PlusRuntime, cors: He
   const token = typeof body.token === 'string' ? body.token : '';
   const parsed = token ? await readEntitlementToken(runtime.entitlementSigningKey, token) : null;
   if (!parsed) return json({ plus: false }, 200, cors);
+  if (nowMs(runtime) - parsed.originAt > PLUS_TOKEN_REFRESH_MAX_MS) {
+    return json({ plus: false }, 200, cors);
+  }
   const purchase = await runtime.store.getPurchaseBySession(parsed.receiptId);
   if (!purchase || purchase.status !== 'paid') return json({ plus: false }, 200, cors);
-  return json(await entitlementPayload(purchase, runtime), 200, cors);
+  return json(await entitlementPayload(purchase, runtime, parsed.originAt), 200, cors);
 }
 
 async function localCheckoutPage(url: URL, runtime: PlusRuntime, cors: HeadersInit): Promise<Response> {
@@ -485,9 +499,10 @@ async function payLocalCheckout(request: Request, runtime: PlusRuntime, cors: He
   return Response.redirect(success.toString(), 303);
 }
 
-async function entitlementPayload(purchase: PurchaseRecord, runtime: PlusRuntime) {
+async function entitlementPayload(purchase: PurchaseRecord, runtime: PlusRuntime, originAt?: number) {
   const issuedAt = nowMs(runtime);
   const expiresAt = issuedAt + PLUS_TOKEN_TTL_MS;
+  const firstIssuedAt = originAt ?? issuedAt;
   return {
     status: 'paid',
     plus: true,
@@ -499,6 +514,7 @@ async function entitlementPayload(purchase: PurchaseRecord, runtime: PlusRuntime
       receiptId: purchase.sessionId,
       issuedAt,
       expiresAt,
+      originAt: firstIssuedAt,
     }),
   };
 }
@@ -566,6 +582,13 @@ async function readJson(request: Request): Promise<Record<string, unknown>> {
 
 function nowMs(runtime: PlusRuntime): number {
   return runtime.now ? runtime.now() : Date.now();
+}
+
+async function settleDelay(started: number, delayMs: number): Promise<void> {
+  const remaining = delayMs - (Date.now() - started);
+  if (remaining > 0) {
+    await new Promise((resolve) => setTimeout(resolve, remaining));
+  }
 }
 
 function escapeHtml(value: string): string {

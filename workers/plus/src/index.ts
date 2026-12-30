@@ -13,7 +13,7 @@ export interface Env {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: { waitUntil(task: Promise<unknown>): void }): Promise<Response> {
     const runtime: PlusRuntime = {
       store: new SqlPlusStore(env.DB),
       stripeSecretKey: env.STRIPE_SECRET_KEY,
@@ -27,6 +27,7 @@ export default {
       allowedOrigins: env.ALLOWED_ORIGINS
         ? env.ALLOWED_ORIGINS.split(',').map((value) => value.trim()).filter(Boolean)
         : DEPLOYED_ALLOWED_ORIGINS,
+      waitUntil: ctx ? (task) => ctx.waitUntil(task) : undefined,
     };
     return handlePlusRequest(request, runtime);
   },

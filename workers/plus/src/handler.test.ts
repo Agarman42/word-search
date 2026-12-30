@@ -14,7 +14,12 @@ const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as {
     };
   };
 };
-import { PLUS_PRICE_CENTS, PLUS_PRODUCT_METADATA, PLUS_TOKEN_TTL_MS } from '../../../src/lib/plus/offerConfig.ts';
+import {
+  PLUS_PRICE_CENTS,
+  PLUS_PRODUCT_METADATA,
+  PLUS_TOKEN_REFRESH_MAX_MS,
+  PLUS_TOKEN_TTL_MS,
+} from '../../../src/lib/plus/offerConfig.ts';
 import { hashEmail, sha256Hex, signStripePayload } from './crypto.ts';
 import { failClosedEmailSender } from './email.ts';
 import { handlePlusRequest, RESTORE_GENERIC_MESSAGE, type PlusRuntime } from './handler.ts';
@@ -28,9 +33,12 @@ const SIGNING_KEY = 'entitlement_test_fixture';
 const PEPPER = 'email_pepper_test_fixture';
 const CONFIRM_NONCE = 'confirm_nonce_fixture';
 
+const pendingByRuntime = new WeakMap<PlusRuntime, Promise<unknown>[]>();
+
 function runtime(overrides: Partial<PlusRuntime> = {}): PlusRuntime {
   const store = (overrides.store as MemoryPlusStore | undefined) ?? new MemoryPlusStore();
-  return {
+  const pending: Promise<unknown>[] = [];
+  const env: PlusRuntime = {
     store,
     stripeWebhookSecret: WEBHOOK_SECRET,
     entitlementSigningKey: SIGNING_KEY,
@@ -41,8 +49,20 @@ function runtime(overrides: Partial<PlusRuntime> = {}): PlusRuntime {
     publicAppUrl: 'http://127.0.0.1:4173/word-search/',
     allowedOrigins: ['http://127.0.0.1:4173', 'https://agarman42.github.io'],
     now: () => 1_700_000_000_000,
+    restoreMinResponseMs: 0,
+    waitUntil: (task) => {
+      pending.push(task);
+    },
     ...overrides,
   };
+  pendingByRuntime.set(env, pending);
+  return env;
+}
+
+async function flushRestore(env: PlusRuntime): Promise<void> {
+  const pending = pendingByRuntime.get(env) ?? [];
+  const batch = pending.splice(0, pending.length);
+  await Promise.all(batch);
 }
 
 async function postJson(path: string, body: unknown, env: PlusRuntime, headers: Record<string, string> = {}) {
@@ -354,6 +374,7 @@ describe('plus checkout worker', () => {
     expect(unknown.status).toBe(200);
     expect(knownBody).toEqual({ ok: true, message: RESTORE_GENERIC_MESSAGE });
     expect(unknownBody).toEqual(knownBody);
+    await flushRestore(env);
     const mailbox = await env.store.listMailbox();
     expect(mailbox).toHaveLength(1);
     expect(mailbox[0].restoreUrl).toContain('restore=');
@@ -363,6 +384,7 @@ describe('plus checkout worker', () => {
     const env = runtime();
     await grantPaid(env);
     await postJson('/v1/restore/start', { email: 'buyer@example.com' }, env);
+    await flushRestore(env);
     const mailbox = await env.store.listMailbox();
     const token = new URL(mailbox[0].restoreUrl).searchParams.get('restore') ?? '';
     const finished = await postJson('/v1/restore/finish', { token }, env);
@@ -386,6 +408,7 @@ describe('plus checkout worker', () => {
     const env = runtime({ store, emailSender: createLocalMailboxSender(store) });
     await grantPaid(env);
     await postJson('/v1/restore/start', { email: 'buyer@example.com' }, env);
+    await flushRestore(env);
     const mailbox = await store.listMailbox();
     const token = new URL(mailbox[0].restoreUrl).searchParams.get('restore') ?? '';
     const [first, second] = await Promise.all([
@@ -504,7 +527,86 @@ describe('plus checkout worker', () => {
       expect(response.status).toBe(200);
     }
     expect(last).toEqual({ ok: true, message: RESTORE_GENERIC_MESSAGE });
+    await flushRestore(env);
     expect(await env.store.listMailbox()).toHaveLength(0);
+  });
+
+  it('keeps a purchase refunded when a refund lands during grant insert', async () => {
+    const store = new MemoryPlusStore();
+    const original = store.grantPurchase.bind(store);
+    store.grantPurchase = async (record) => {
+      if (record.paymentIntentId) await store.savePendingRefund(record.paymentIntentId, 1_700_000_000_000);
+      return original(record);
+    };
+    const env = runtime({ store, emailSender: createLocalMailboxSender(store) });
+    await seedSession(env, 'cs_test_paid_1');
+    const paid = await signedWebhook(env, paidEvent());
+    expect(await paid.json()).toMatchObject({ applied: false, reason: 'already_refunded' });
+    expect((await store.getPurchaseBySession('cs_test_paid_1'))?.status).toBe('refunded');
+  });
+
+  it('writes no restore token for unknown, invalid, or rate limited emails', async () => {
+    const env = runtime();
+    await grantPaid(env);
+    await postJson('/v1/restore/start', { email: 'nobody@example.com' }, env);
+    await postJson('/v1/restore/start', { email: 'not-an-email' }, env);
+    await flushRestore(env);
+    expect(await env.store.countRestoreTokens()).toBe(0);
+
+    for (let i = 0; i < 9; i += 1) {
+      await postJson('/v1/restore/start', { email: 'buyer@example.com' }, env, { 'CF-Connecting-IP': '203.0.113.10' });
+      await flushRestore(env);
+    }
+    expect(await env.store.countRestoreTokens()).toBe(4);
+  });
+
+  it('deletes expired restore tokens during a later restore start', async () => {
+    const env = runtime();
+    await env.store.saveRestoreToken('expired', 'hash', 1);
+    await postJson('/v1/restore/start', { email: 'nobody@example.com' }, env);
+    await flushRestore(env);
+    expect(await env.store.countRestoreTokens()).toBe(0);
+  });
+
+  it('returns restore in about the same time and ignores a send failure', async () => {
+    const env = runtime({
+      restoreMinResponseMs: 40,
+      emailSender: {
+        configured: true,
+        async sendRestoreLink() {
+          throw new Error('send_failed');
+        },
+        async discardRestoreLink() {},
+      },
+    });
+    await grantPaid(env);
+    const knownStarted = Date.now();
+    const known = await postJson('/v1/restore/start', { email: 'buyer@example.com' }, env);
+    const knownMs = Date.now() - knownStarted;
+    const unknownStarted = Date.now();
+    const unknown = await postJson('/v1/restore/start', { email: 'nobody@example.com' }, env);
+    const unknownMs = Date.now() - unknownStarted;
+    expect(await known.json()).toEqual({ ok: true, message: RESTORE_GENERIC_MESSAGE });
+    expect(await unknown.json()).toEqual({ ok: true, message: RESTORE_GENERIC_MESSAGE });
+    expect(knownMs).toBeGreaterThanOrEqual(35);
+    expect(unknownMs).toBeGreaterThanOrEqual(35);
+    await flushRestore(env);
+    expect(await env.store.listMailbox()).toHaveLength(0);
+  });
+
+  it('stops refreshing a token 30 days after the original issue', async () => {
+    let now = 1_700_000_000_000;
+    const env = runtime({ now: () => now });
+    await grantPaid(env);
+    const confirm = await postJson(
+      '/v1/checkout/confirm',
+      { sessionId: 'cs_test_paid_1', nonce: CONFIRM_NONCE },
+      env,
+    );
+    const first = (await confirm.json()) as { token: string };
+    now += PLUS_TOKEN_REFRESH_MAX_MS + 1;
+    const refreshed = await postJson('/v1/entitlement', { token: first.token }, env);
+    expect(await refreshed.json()).toEqual({ plus: false });
   });
 });
 

@@ -93,14 +93,15 @@ export async function verifyStripeSignature(input: {
 
 export async function signEntitlementToken(
   secret: string,
-  payload: { receiptId: string; issuedAt: number; expiresAt: number },
+  payload: { receiptId: string; issuedAt: number; expiresAt: number; originAt: number },
 ): Promise<string> {
   const body = base64UrlEncode(
     JSON.stringify({
       rid: payload.receiptId,
       iat: payload.issuedAt,
       exp: payload.expiresAt,
-      v: 2,
+      orig: payload.originAt,
+      v: 3,
     }),
   );
   const signature = await hmacSha256Hex(secret, body);
@@ -110,7 +111,7 @@ export async function signEntitlementToken(
 export async function readEntitlementToken(
   secret: string,
   token: string,
-): Promise<{ receiptId: string; issuedAt: number; expiresAt: number } | null> {
+): Promise<{ receiptId: string; issuedAt: number; expiresAt: number; originAt: number } | null> {
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [body, signature] = parts;
@@ -121,17 +122,24 @@ export async function readEntitlementToken(
       rid?: unknown;
       iat?: unknown;
       exp?: unknown;
+      orig?: unknown;
       v?: unknown;
     };
     if (
-      parsed.v !== 2 ||
+      parsed.v !== 3 ||
       typeof parsed.rid !== 'string' ||
       typeof parsed.iat !== 'number' ||
-      typeof parsed.exp !== 'number'
+      typeof parsed.exp !== 'number' ||
+      typeof parsed.orig !== 'number'
     ) {
       return null;
     }
-    return { receiptId: parsed.rid, issuedAt: parsed.iat, expiresAt: parsed.exp };
+    return {
+      receiptId: parsed.rid,
+      issuedAt: parsed.iat,
+      expiresAt: parsed.exp,
+      originAt: parsed.orig,
+    };
   } catch {
     return null;
   }

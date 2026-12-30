@@ -1,3 +1,5 @@
+import { PLUS_OFFLINE_GRACE_MS } from './offerConfig';
+
 export const ENTITLEMENT_STORAGE_KEY = 'wordseek-plus-entitlement-v1';
 
 export type EntitlementSource = 'none' | 'test' | 'stripe' | 'server';
@@ -35,13 +37,21 @@ export function parseEntitlement(raw: string | null): PlusEntitlement {
     const parsed = JSON.parse(raw) as Partial<PlusEntitlement>;
     if (!parsed || typeof parsed !== 'object') return { ...EMPTY_ENTITLEMENT };
     const plus = parsed.plus === true;
+    const token = typeof parsed.token === 'string' ? parsed.token : null;
+    const source = isSource(parsed.source)
+      ? parsed.source
+      : plus
+        ? 'test'
+        : token
+          ? 'server'
+          : 'none';
     return {
       plus,
-      source: plus && isSource(parsed.source) ? parsed.source : plus ? 'test' : 'none',
+      source,
       purchasedAt: typeof parsed.purchasedAt === 'number' ? parsed.purchasedAt : null,
       receiptId: typeof parsed.receiptId === 'string' ? parsed.receiptId : null,
       verifiedAt: typeof parsed.verifiedAt === 'number' ? parsed.verifiedAt : null,
-      token: typeof parsed.token === 'string' ? parsed.token : null,
+      token,
       expiresAt: typeof parsed.expiresAt === 'number' ? parsed.expiresAt : null,
     };
   } catch {
@@ -55,6 +65,20 @@ export function loadEntitlement(): PlusEntitlement {
   } catch {
     return { ...EMPTY_ENTITLEMENT };
   }
+}
+
+export function applyOfflineGrace(entitlement: PlusEntitlement, now = Date.now()): PlusEntitlement {
+  if (entitlement.source !== 'server' || !entitlement.token || entitlement.verifiedAt == null) {
+    return entitlement;
+  }
+  if (now - entitlement.verifiedAt <= PLUS_OFFLINE_GRACE_MS) return entitlement;
+  const locked = { ...entitlement, plus: false };
+  saveEntitlement(locked);
+  return locked;
+}
+
+export function loadEntitlementForRender(now = Date.now()): PlusEntitlement {
+  return applyOfflineGrace(loadEntitlement(), now);
 }
 
 export function saveEntitlement(entitlement: PlusEntitlement): void {

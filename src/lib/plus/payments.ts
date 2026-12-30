@@ -8,7 +8,7 @@ import {
   type PlusEntitlement,
 } from './entitlement';
 import { isPlusCommerceEnabled } from './flags';
-import { formatPlusPrice, PLUS_OFFLINE_GRACE_MS } from './offerConfig';
+import { formatPlusPrice } from './offerConfig';
 
 export type PaymentAdapterId = 'test' | 'stripe-checkout' | 'stripe-payment-link';
 
@@ -134,7 +134,13 @@ export function createStripeCheckoutAdapter(apiUrl: string): PaymentAdapter {
             message: 'Checkout could not start. Try again in a moment.',
           };
         }
-        savePendingCheckout({ sessionId: body.sessionId, nonce: body.confirmNonce });
+        if (!savePendingCheckout({ sessionId: body.sessionId, nonce: body.confirmNonce })) {
+          return {
+            ok: false,
+            entitlement: current,
+            message: 'Checkout could not save the confirm nonce on this device.',
+          };
+        }
         window.location.assign(body.url);
         return {
           ok: false,
@@ -151,7 +157,7 @@ export function createStripeCheckoutAdapter(apiUrl: string): PaymentAdapter {
     },
     async completeCheckout(sessionId: string) {
       const current = loadEntitlement();
-      const pending = loadPendingCheckout();
+      const pending = loadPendingCheckout(sessionId);
       const nonce = pending?.nonce ?? '';
       if (!nonce) {
         return {
@@ -169,7 +175,7 @@ export function createStripeCheckoutAdapter(apiUrl: string): PaymentAdapter {
         const body = await readJson(response);
         const granted = applyServerGrant(body);
         if (granted) {
-          clearPendingCheckout();
+          clearPendingCheckout(sessionId);
           return {
             ok: true,
             entitlement: granted,
@@ -241,25 +247,21 @@ export function createStripeCheckoutAdapter(apiUrl: string): PaymentAdapter {
     },
     async syncEntitlement() {
       const current = loadEntitlement();
-      if (!current.plus || current.source === 'test' || !current.token) return current;
+      if (current.source === 'test' || !current.token) return current;
       try {
         const response = await fetch(`${apiUrl}/v1/entitlement`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ token: current.token }),
         });
+        if (!response.ok) return current;
         const body = await readJson(response);
         const granted = applyServerGrant(body);
         if (granted) return granted;
-        return clearPlusEntitlement();
+        if (body.plus === false) return clearPlusEntitlement();
+        return current;
       } catch {
-        if (
-          current.verifiedAt != null &&
-          Date.now() - current.verifiedAt <= PLUS_OFFLINE_GRACE_MS
-        ) {
-          return current;
-        }
-        return clearPlusEntitlement();
+        return current;
       }
     },
   };
