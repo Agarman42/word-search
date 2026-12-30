@@ -29,6 +29,7 @@ import { getCategory } from '../lib/wordLists';
 import { formatTime } from '../lib/gameLogic';
 import { copyToClipboard, generateDailyShareText } from '../lib/share';
 import { trackEvent } from '../lib/plus/analytics';
+import { shouldShowPlusOffer } from '../lib/plus/placement';
 import { HomeBackground } from './HomeBackground';
 import { AnnouncementRail } from './AnnouncementRail';
 import type { InstallMode } from '../lib/install';
@@ -63,6 +64,7 @@ interface HomeProps {
   onSeasonalPlay: () => void;
   commerceEnabled?: boolean;
   hasPlus?: boolean;
+  hasFinishedDaily?: boolean;
   onOpenPlus?: () => void;
 }
 
@@ -88,6 +90,7 @@ export function Home({
   onSeasonalPlay,
   commerceEnabled = false,
   hasPlus = false,
+  hasFinishedDaily = false,
   onOpenPlus,
 }: HomeProps) {
   const today = todayString();
@@ -268,7 +271,12 @@ export function Home({
               <span className="home-archive-cta">Open</span>
             </button>
 
-            {commerceEnabled && (
+            {shouldShowPlusOffer({
+              commerceEnabled,
+              hasPlus,
+              hasFinishedDaily,
+              surface: 'home',
+            }) && (
               <button type="button" className="plus-entry-card panel-card" onClick={onOpenPlus}>
                 <span className="plus-entry-kicker">WordSeek Plus</span>
                 <span className="plus-entry-title">{hasPlus ? 'Plus is unlocked' : 'See what Plus adds'}</span>

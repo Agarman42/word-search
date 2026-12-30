@@ -91,6 +91,8 @@ interface GameProps {
   onContinueNext: () => void;
   onMainMenu: () => void;
   hasNextPackLevel?: boolean;
+  offerPlus?: boolean;
+  onOpenPlus?: () => void;
 }
 
 const BLITZ_DURATION_MS = 60000;
@@ -135,6 +137,8 @@ export function Game({
   onMainMenu,
   hasNextPackLevel = false,
   onToggleMute,
+  offerPlus = false,
+  onOpenPlus,
 }: GameProps) {
   const isPack = packId != null && packLevel != null;
   const pack = isPack ? getPack(packId) : undefined;
@@ -961,6 +965,8 @@ export function Game({
           onPlayAgain={canShuffle ? handleNewLayout : undefined}
           playAgainLabel="New layout"
           onContinue={onContinueNext}
+          offerPlus={offerPlus}
+          onOpenPlus={onOpenPlus}
           continueLabel={
             isPack
               ? hasNextPackLevel

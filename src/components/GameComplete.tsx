@@ -39,6 +39,8 @@ interface GameCompleteProps {
   bestStreak?: number;
   tomorrowLabel?: string;
   nextDailyIn?: string;
+  offerPlus?: boolean;
+  onOpenPlus?: () => void;
 }
 
 export function GameComplete({
@@ -73,6 +75,8 @@ export function GameComplete({
   bestStreak = 0,
   tomorrowLabel,
   nextDailyIn,
+  offerPlus = false,
+  onOpenPlus,
 }: GameCompleteProps) {
   const [challengeCopied, setChallengeCopied] = useState(false);
   const [resultCopied, setResultCopied] = useState(false);
@@ -198,6 +202,14 @@ export function GameComplete({
               <span className="complete-ach-title">{newAchievement.title}</span>
             </div>
           </div>
+        )}
+
+        {offerPlus && onOpenPlus && (
+          <button type="button" className="plus-lock-card panel-card" onClick={onOpenPlus}>
+            <span className="plus-lock-kicker">WordSeek Plus</span>
+            <span className="plus-lock-title">Want a longer archive or extra packs?</span>
+            <span className="plus-lock-copy">Today's Daily stays free. Plus is optional.</span>
+          </button>
         )}
 
         {showInstallNudge && installMode && onDismissInstall && (

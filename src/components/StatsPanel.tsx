@@ -12,12 +12,14 @@ import {
 } from '../lib/streakFreeze';
 import { DailyCalendar } from './DailyCalendar';
 import { getPlusStatsSummary } from '../lib/plus/stats';
+import { shouldShowPlusOffer } from '../lib/plus/placement';
 
 interface StatsPanelProps {
   stats: Stats;
   embedded?: boolean;
   commerceEnabled?: boolean;
   hasPlus?: boolean;
+  hasFinishedDaily?: boolean;
   onOpenPlus?: () => void;
 }
 
@@ -26,6 +28,7 @@ export function StatsPanel({
   embedded,
   commerceEnabled = false,
   hasPlus = false,
+  hasFinishedDaily = false,
   onOpenPlus,
 }: StatsPanelProps) {
   const accuracy =
@@ -77,7 +80,12 @@ export function StatsPanel({
         dailyResults={stats.dailyResults}
       />
 
-      {commerceEnabled && !hasPlus && (
+      {shouldShowPlusOffer({
+        commerceEnabled,
+        hasPlus,
+        hasFinishedDaily,
+        surface: 'stats',
+      }) && !hasPlus && (
         <button type="button" className="plus-lock-card panel-card" onClick={onOpenPlus}>
           <span className="plus-lock-kicker">WordSeek Plus</span>
           <span className="plus-lock-title">Deeper stats</span>
