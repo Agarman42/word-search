@@ -3,6 +3,7 @@ import {
   loadEntitlement,
   type PlusEntitlement,
 } from './entitlement';
+import { formatPlusPrice } from './offerConfig';
 
 export type PaymentAdapterId = 'test' | 'stripe-checkout' | 'stripe-payment-link';
 
@@ -44,7 +45,7 @@ export const testPaymentAdapter: PaymentAdapter = {
     return {
       ok: true,
       entitlement,
-      message: 'Test purchase complete. No charge was made.',
+      message: `Test checkout for ${formatPlusPrice()} complete. No charge was made.`,
     };
   },
   async restorePurchases() {

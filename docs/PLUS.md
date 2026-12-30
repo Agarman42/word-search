@@ -16,7 +16,16 @@ Plus is built and hidden. Production stays on the free game until review mode is
 - Forest, Ocean, Dusk, and Ember board themes
 - Deeper stats: 30-day daily rate, average daily time, favorite category
 
-Price is not set. Copy on the Plus screen says a likely range of $4.99 to $6.99.
+## Decided offer
+
+These values live in `src/lib/plus/offerConfig.ts`. Screens, drafts, and docs should read from that module.
+
+- Price: $4.99 USD, one-time unlock, no subscription
+- Refunds: full refund within 14 days of purchase, on request to support
+- Support: `agarman.938@mail.grokbot.com`
+- Seller: AWG Rentals
+
+The seller name stays in that one constant. Indiana good standing is not yet confirmed. Legal pages stay marked as drafts. Do not add a street address, phone number, or a legal suffix.
 
 ## Review mode
 
@@ -29,7 +38,7 @@ Turn it on with either:
 
 `?plus=1` is stored in sessionStorage for that tab so in-app navigation keeps review mode. Use `?plus=0` to turn it off.
 
-The Plus screen labels checkout as test mode. The test adapter writes a local entitlement and never calls a payment network.
+The Plus screen labels checkout as test mode. The test adapter writes a local entitlement and never calls a payment network. Review mode may show the $4.99 price and the 14 day refund line. Production does not show Plus, the price, or a paywall.
 
 ## Payment adapter
 
@@ -50,6 +59,15 @@ A later server path should:
 
 `entitlementNeedsServerCheck()` marks non-test grants that still need that step. This repo does not build the server.
 
+## What real payments still need
+
+- A payment provider account
+- A server receipt check
+- Restoring a purchase on another device
+- Confirmed seller details
+
+Do not build those in this version.
+
 ## Analytics
 
 `trackEvent` sends `paywall_view`, `plus_tap`, `test_purchase`, `daily_complete`, and `share` to an interface. The default client is a no-op. No analytics vendor is included.
@@ -60,7 +78,8 @@ The public landing page lives at `https://agarman42.github.io/word-search/landin
 The game home stays the default entry at `/word-search/`, including installed apps.
 
 The landing call to action opens today's free Daily. Privacy and terms drafts are linked from the landing page.
-Plus appears on the landing page only in review mode, and that card does not show a price.
+Plus appears on the landing page only in review mode. That review card may show the decided price.
+The landing footer Support link may appear in production and opens email to the support address.
 
 ## Plus placement
 

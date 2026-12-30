@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PRIVACY_DRAFT, TERMS_DRAFT } from './legalCopy';
+import { SELLER_NAME, SUPPORT_EMAIL, formatPlusPrice } from './plus/offerConfig';
 
 describe('legal drafts', () => {
   const privacy = PRIVACY_DRAFT.join(' ');
@@ -19,14 +20,19 @@ describe('legal drafts', () => {
     expect(privacy).toMatch(/test simulator/);
     expect(privacy).toMatch(/no-op/);
     expect(terms).toMatch(/Production currently hides Plus/);
-    expect(terms).toMatch(/price is not set/);
+    expect(terms).toContain(formatPlusPrice());
+    expect(terms).toMatch(/one-time unlock/);
+    expect(terms).toMatch(/no subscription/i);
   });
 
-  it('does not invent a support contact, business name, or refund policy', () => {
-    expect(privacy).not.toMatch(/@/);
-    expect(terms).not.toMatch(/refund policy/i);
-    expect(privacy).toMatch(/support contact is not listed/);
-    expect(terms).toMatch(/Refund handling is not defined/);
+  it('includes the decided seller, support contact, and refund policy', () => {
+    expect(privacy).toContain(SELLER_NAME);
+    expect(terms).toContain(SELLER_NAME);
+    expect(privacy).toContain(SUPPORT_EMAIL);
+    expect(terms).toContain(SUPPORT_EMAIL);
+    expect(terms).toMatch(/Full refund within 14 days/);
+    expect(privacy).not.toMatch(/LLC|street address|phone number/i);
+    expect(terms).not.toMatch(/LLC|street address|phone number/i);
   });
 
   it('does not use em dashes', () => {

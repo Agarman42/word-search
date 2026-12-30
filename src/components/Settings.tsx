@@ -7,6 +7,7 @@ import { WORD_LENGTH_PRESETS } from '../lib/wordLength';
 import type { WordLengthPreset } from '../types';
 import type { InstallMode } from '../lib/install';
 import { playSoundPackPreview } from '../lib/feedback';
+import { supportMailtoHref } from '../lib/plus/offerConfig';
 import { ScreenHeader } from './ScreenHeader';
 import { HowToPlay } from './HowToPlay';
 import { InstallPrompt } from './InstallPrompt';
@@ -398,9 +399,14 @@ export function Settings({
           </button>
           <button className="settings-action-row" onClick={onOpenTerms}>
             <span className="settings-action-label">Terms draft</span>
-            <span className="settings-action-desc">Free play and the planned Plus unlock</span>
+            <span className="settings-action-desc">Free play, Plus, and refunds</span>
             <span className="settings-action-chevron">→</span>
           </button>
+          <a className="settings-action-row" href={supportMailtoHref()}>
+            <span className="settings-action-label">Support</span>
+            <span className="settings-action-desc">Email support about play, saves, or Plus</span>
+            <span className="settings-action-chevron">→</span>
+          </a>
         </section>
       </div>
 

@@ -1,7 +1,6 @@
 import type { BoardThemeId, DifficultyPreset } from '../../types';
 
 export const PLUS_PRODUCT_NAME = 'WordSeek Plus';
-export const PLUS_PRICE_NOTE = 'One-time unlock. Price will be set before launch, likely $4.99 to $6.99.';
 
 export const PLUS_FEATURES = [
   {

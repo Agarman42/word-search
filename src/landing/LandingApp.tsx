@@ -12,6 +12,7 @@ import {
   readLaunchIntent,
 } from '../lib/launchRoutes';
 import { PRIVACY_DRAFT, TERMS_DRAFT } from '../lib/legalCopy';
+import { plusPriceLine, plusRefundLine, supportMailtoHref } from '../lib/plus/offerConfig';
 import { AmbientBackground } from '../components/AmbientBackground';
 import { LogoMark } from '../components/Icons';
 import { ThemeToggle } from '../components/ThemeToggle';
@@ -134,8 +135,7 @@ export function LandingApp() {
             <p className="plus-entry-kicker">WordSeek Plus</p>
             <h2>Optional extra shelf</h2>
             <p>
-              Review mode can show Plus for a longer archive, extra packs, larger boards, themes, and deeper stats.
-              Today's Daily stays free. Checkout here is a test and does not take payment.
+              {plusPriceLine()} {plusRefundLine()} Today's Daily stays free. Checkout here is a test and does not take payment.
             </p>
             <a className="btn btn-glass landing-cta" href={plusScreenHref(search)}>
               See Plus in the game
@@ -154,6 +154,7 @@ export function LandingApp() {
         <footer className="landing-footer">
           <a href={privacyHref}>Privacy draft</a>
           <a href={termsHref}>Terms draft</a>
+          <a href={supportMailtoHref()}>Support</a>
           <span>v{APP_VERSION}</span>
         </footer>
       </div>
