@@ -22,6 +22,14 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(pkg.version),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
   },
+  build: {
+    rollupOptions: {
+      input: {
+        main: 'index.html',
+        landing: 'landing/index.html',
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({
@@ -62,7 +70,10 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
+        // Keep the game as the default entry. Landing must not fall back to index.html.
+        navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/\/landing/],
         // Production SW needs Web Crypto (Node 20+). Local Node 18 falls back safely.
         mode: Number(process.versions.node.split('.')[0]) >= 20 ? 'production' : 'development',
       },

@@ -9,7 +9,8 @@ import { canOpenPackOnPublicSurface, getPackPlayState, getPackReplayRound } from
 import { getActiveSeason, resolveSeasonalPlay } from './lib/seasonal';
 import { getPostDailyGoal } from './lib/homeGoals';
 import { parseChallengeFromHash, clearChallengeHash } from './lib/challenge';
-import { hasCompletedOnboarding } from './lib/onboarding';
+import { readLaunchIntent, stripLaunchParams } from './lib/launchRoutes';
+import { hasFinishedFirstDaily, shouldShowPlusOffer } from './lib/plus/placement';
 import { shouldShowDailyNudge } from './lib/dailyNudge';
 import { useInstallPrompt } from './hooks/useInstallPrompt';
 import { Home } from './components/Home';
@@ -20,7 +21,6 @@ import { Settings } from './components/Settings';
 import { StatsPanel } from './components/StatsPanel';
 import { AchievementsPanel } from './components/AchievementsPanel';
 import { WeeklyRecap } from './components/WeeklyRecap';
-import { Onboarding } from './components/Onboarding';
 import { Navigation } from './components/Navigation';
 import { ScreenHeader } from './components/ScreenHeader';
 import { AmbientBackground } from './components/AmbientBackground';
@@ -79,7 +79,6 @@ export default function App() {
     replayRound: number;
   } | null>(null);
   const [initialLayoutKey, setInitialLayoutKey] = useState(0);
-  const [showOnboarding, setShowOnboarding] = useState(() => !hasCompletedOnboarding());
   const [showDailyNudge, setShowDailyNudge] = useState(false);
   const [showNewPacks, setShowNewPacks] = useState(false);
   const [returnScreen, setReturnScreen] = useState<Screen>('home');
@@ -100,6 +99,7 @@ export default function App() {
     dismissCompleteNudge,
   } = useInstallPrompt();
   const dailyCompleted = state.stats.completedDailyDates.includes(todayString());
+  const finishedDaily = hasFinishedFirstDaily(state.stats.completedDailyDates);
 
   useEffect(() => {
     document.documentElement.classList.toggle('theme-dark', !lightBackground);
@@ -143,20 +143,49 @@ export default function App() {
       setNavDirection('forward');
       setScreen('game');
       clearChallengeHash();
+      return;
     }
+
+    const intent = readLaunchIntent(window.location.search);
+    if (intent.legal) {
+      setLegalReturn('home');
+      setScreen(intent.legal);
+    } else if (intent.openPlus && plus.commerceEnabled) {
+      setPlusReturn('home');
+      setScreen('plus');
+    } else if (intent.daily) {
+      setActiveCategory(getDailyCategory(todayString()));
+      setIsDaily(true);
+      setDailyDate(todayString());
+      setChallenge(null);
+      setPackSession(null);
+      setInitialLayoutKey(0);
+      setReturnScreen('home');
+      setScreen('game');
+    } else if (intent.packs) {
+      setPuzzleTab('packs');
+      setScreen('puzzles');
+    }
+
+    if (intent.legal || intent.openPlus || intent.daily || intent.packs) {
+      const next = `${window.location.pathname}${stripLaunchParams(window.location.search)}${window.location.hash}`;
+      window.history.replaceState(null, '', next);
+    }
+    // Launch intent is read once on first mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (!showOnboarding && shouldShowDailyNudge(dailyCompleted, state.stats.totalPuzzlesCompleted)) {
+    if (shouldShowDailyNudge(dailyCompleted, state.stats.totalPuzzlesCompleted)) {
       setShowDailyNudge(true);
     }
-  }, [showOnboarding, dailyCompleted, state.stats.totalPuzzlesCompleted]);
+  }, [dailyCompleted, state.stats.totalPuzzlesCompleted]);
 
   useEffect(() => {
-    if (shouldShowNewPacksPopup(state.stats, { onboardingVisible: showOnboarding })) {
+    if (shouldShowNewPacksPopup(state.stats)) {
       setShowNewPacks(true);
     }
-  }, [showOnboarding, state.stats]);
+  }, [state.stats]);
 
   const navigateTo = (target: Screen) => {
     const from = prevScreen.current;
@@ -363,13 +392,6 @@ export default function App() {
     if (accepted) dismiss();
   };
 
-  const handleOnboardingComplete = () => {
-    setShowOnboarding(false);
-    if (state.stats.totalPuzzlesCompleted === 0) {
-      handleDaily();
-    }
-  };
-
   const handleNavigate = (target: Screen) => {
     if (target === 'categories' || target === 'atlas' || target === 'packs') {
       const tab: PuzzleTab =
@@ -444,6 +466,7 @@ export default function App() {
             onSeasonalPlay={handleSeasonalPlay}
             commerceEnabled={plus.commerceEnabled}
             hasPlus={plus.hasPlus}
+            hasFinishedDaily={finishedDaily}
             onOpenPlus={() => openPlus('home')}
           />
         )}
@@ -517,6 +540,14 @@ export default function App() {
             }}
             onContinueNext={handleGameContinue}
             onMainMenu={handleMainMenu}
+            offerPlus={shouldShowPlusOffer({
+              commerceEnabled: plus.commerceEnabled,
+              hasPlus: plus.hasPlus,
+              hasFinishedDaily: finishedDaily,
+              surface: 'complete',
+              justFinishedDaily: isDaily,
+            })}
+            onOpenPlus={() => openPlus('home')}
             hasNextPackLevel={
               !!packSession &&
               !!getPack(packSession.packId) &&
@@ -602,6 +633,7 @@ export default function App() {
                 embedded
                 commerceEnabled={plus.commerceEnabled}
                 hasPlus={plus.hasPlus}
+                hasFinishedDaily={finishedDaily}
                 onOpenPlus={() => openPlus('stats')}
               />
             )}
@@ -620,10 +652,7 @@ export default function App() {
       </main>
       <VersionFooter />
       <Navigation screen={screen} onNavigate={handleNavigate} />
-      {showOnboarding && (
-        <Onboarding onComplete={handleOnboardingComplete} />
-      )}
-      {showNewPacks && screen === 'home' && !showOnboarding && (
+      {showNewPacks && screen === 'home' && (
         <NewPacksPopup
           onSelectPack={(packId, level, category) => {
             dismissNewPacksWave();

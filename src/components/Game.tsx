@@ -47,6 +47,7 @@ import {
   saveInProgress,
 } from '../lib/inProgress';
 import { resolvePackLevelConfig } from '../lib/resolvePackLevel';
+import { dismissSwipeHint, isSwipeHintDismissed, shouldShowSwipeHint } from '../lib/swipeHint';
 import { isCuratedPack } from '../lib/curatedPacks';
 import { displayWord } from '../lib/wordDisplay';
 import { CategoryIcon, IconBack, IconHint, IconMute, IconPack, IconShuffle, IconSound, IconSpark } from './Icons';
@@ -91,6 +92,8 @@ interface GameProps {
   onContinueNext: () => void;
   onMainMenu: () => void;
   hasNextPackLevel?: boolean;
+  offerPlus?: boolean;
+  onOpenPlus?: () => void;
 }
 
 const BLITZ_DURATION_MS = 60000;
@@ -135,6 +138,8 @@ export function Game({
   onMainMenu,
   hasNextPackLevel = false,
   onToggleMute,
+  offerPlus = false,
+  onOpenPlus,
 }: GameProps) {
   const isPack = packId != null && packLevel != null;
   const pack = isPack ? getPack(packId) : undefined;
@@ -285,6 +290,7 @@ export function Game({
   const [hintUsed, setHintUsed] = useState(() =>
     resumeActive && savedProgress ? savedProgress.hintUsed : false,
   );
+  const [swipeHintDismissed, setSwipeHintDismissed] = useState(() => isSwipeHintDismissed());
   const [showUndo, setShowUndo] = useState(false);
   const [isLandscape, setIsLandscape] = useState(false);
   const [gridReady, setGridReady] = useState(false);
@@ -816,6 +822,27 @@ export function Game({
         </div>
       )}
 
+      {shouldShowSwipeHint({
+        totalPuzzlesCompleted,
+        foundCount: foundWords.size,
+        completed,
+        dismissed: swipeHintDismissed,
+      }) && (
+        <div className="swipe-hint panel-card" role="status">
+          <p>Press a letter and drag in a straight line to find a word.</p>
+          <button
+            type="button"
+            className="swipe-hint-dismiss"
+            onClick={() => {
+              dismissSwipeHint();
+              setSwipeHintDismissed(true);
+            }}
+          >
+            Got it
+          </button>
+        </div>
+      )}
+
       <div className="game-play-area">
         <div className="game-board-column">
           <div className={`game-board-wrap ${lastFound ? 'is-found-pulse' : ''}`}>
@@ -961,6 +988,8 @@ export function Game({
           onPlayAgain={canShuffle ? handleNewLayout : undefined}
           playAgainLabel="New layout"
           onContinue={onContinueNext}
+          offerPlus={offerPlus}
+          onOpenPlus={onOpenPlus}
           continueLabel={
             isPack
               ? hasNextPackLevel

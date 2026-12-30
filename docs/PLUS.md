@@ -54,6 +54,24 @@ A later server path should:
 
 `trackEvent` sends `paywall_view`, `plus_tap`, `test_purchase`, `daily_complete`, and `share` to an interface. The default client is a no-op. No analytics vendor is included.
 
+## Landing page
+
+The public landing page lives at `https://agarman42.github.io/word-search/landing/`.
+The game home stays the default entry at `/word-search/`, including installed apps.
+
+The landing call to action opens today's free Daily. Privacy and terms drafts are linked from the landing page.
+Plus appears on the landing page only in review mode, and that card does not show a price.
+
+## Plus placement
+
+Production keeps Plus hidden.
+
+In review mode:
+
+- A new player does not see a Plus sales prompt before the first Daily is finished
+- After a finished puzzle, Plus may be offered
+- Archive, locked content, Settings, and the landing review card are intentional Plus entries
+
 ## Privacy and terms
 
-Draft pages live in the app under Settings. They are plain-language drafts, not legal advice.
+Draft pages live in the app under Settings and on the landing page. They are plain-language drafts, not legal advice.
