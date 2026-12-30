@@ -35,6 +35,15 @@ export function playDailyHref(search = ''): string {
   return `${GAME_BASE_PATH}?${params.toString()}`;
 }
 
+export function withPlusReview(search = '', commerceEnabled = false): string {
+  const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+  if (commerceEnabled && params.get('plus') !== '0' && params.get('plus') !== 'off') {
+    params.set('plus', '1');
+  }
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}
+
 export function landingHref(search = ''): string {
   const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
   params.delete('daily');

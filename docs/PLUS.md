@@ -38,7 +38,11 @@ Turn it on with either:
 
 `?plus=1` is stored in sessionStorage for that tab so in-app navigation keeps review mode. Use `?plus=0` to turn it off.
 
-The Plus screen labels checkout as test mode. The test adapter writes a local entitlement and never calls a payment network. Review mode may show the $4.99 price and the 14 day refund line. Production does not show Plus, the price, or a paywall.
+The Plus screen labels checkout as test mode. The test adapter writes a local entitlement and never calls a payment network. Review mode may show the $4.99 price and the 14 day refund line. Production does not show Plus, the price, a refund line, or a paywall.
+
+Production Settings rows stay on free-play wording. Terms says "How free play works". Support says "Questions, bugs, or saved progress". Review mode may keep the Plus wording on those rows.
+
+Public privacy and terms drafts hide Plus, the price, the refund policy, and test checkout unless Plus commerce is enabled. Review mode shows those paragraphs on the in-game legal screens and on the landing privacy and terms pages. Landing links between the landing page and its legal pages keep `?plus=1` in review mode. Production drafts still cover storage, caching, Google Fonts, hosting, the seller, and support. They also say WordSeek works without an account.
 
 ## Payment adapter
 
@@ -80,6 +84,7 @@ The game home stays the default entry at `/word-search/`, including installed ap
 The landing call to action opens today's free Daily. Privacy and terms drafts are linked from the landing page.
 Plus appears on the landing page only in review mode. That review card may show the decided price.
 The landing footer Support link may appear in production and opens email to the support address.
+Landing privacy and terms links keep `?plus=1` while review mode is on.
 
 ## Plus placement
 
@@ -94,3 +99,6 @@ In review mode:
 ## Privacy and terms
 
 Draft pages live in the app under Settings and on the landing page. They are plain-language drafts, not legal advice.
+Production drafts describe free play, local storage, caching, Google Fonts, GitHub Pages hosting, the seller, and support.
+Review mode adds Plus, the $4.99 price, the 14 day refund policy, and the test checkout.
+The refund policy and support address each appear once on the review terms draft.

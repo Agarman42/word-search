@@ -9,6 +9,7 @@ import {
   plusScreenHref,
   readLaunchIntent,
   stripLaunchParams,
+  withPlusReview,
 } from './launchRoutes';
 
 describe('launch routes', () => {
@@ -21,6 +22,9 @@ describe('launch routes', () => {
   it('preserves review mode on landing and play links', () => {
     expect(playDailyHref('?plus=1')).toBe('/word-search/?plus=1&daily=1');
     expect(landingLegalHref('privacy', '?plus=1')).toBe('/word-search/landing/?plus=1&legal=privacy');
+    expect(landingLegalHref('terms', withPlusReview('?legal=privacy', true))).toBe(
+      '/word-search/landing/?legal=terms&plus=1',
+    );
     expect(gameHomeHref('?plus=1&daily=1')).toBe('/word-search/?plus=1');
   });
 

@@ -1,15 +1,16 @@
-import { PRIVACY_DRAFT, TERMS_DRAFT } from '../lib/legalCopy';
+import { privacyDraft, termsDraft } from '../lib/legalCopy';
 import { IconBack } from './Icons';
 import { ScreenHeader } from './ScreenHeader';
 
 interface LegalPageProps {
   kind: 'privacy' | 'terms';
+  commerceEnabled?: boolean;
   onBack: () => void;
 }
 
-export function LegalPage({ kind, onBack }: LegalPageProps) {
+export function LegalPage({ kind, commerceEnabled = false, onBack }: LegalPageProps) {
   const title = kind === 'privacy' ? 'Privacy draft' : 'Terms draft';
-  const paragraphs = kind === 'privacy' ? PRIVACY_DRAFT : TERMS_DRAFT;
+  const paragraphs = kind === 'privacy' ? privacyDraft(commerceEnabled) : termsDraft(commerceEnabled);
 
   return (
     <div className="screen legal-screen">

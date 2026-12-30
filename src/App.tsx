@@ -599,10 +599,18 @@ export default function App() {
           />
         )}
         {screen === 'privacy' && (
-          <LegalPage kind="privacy" onBack={() => navigateTo(legalReturn)} />
+          <LegalPage
+            kind="privacy"
+            commerceEnabled={plus.commerceEnabled}
+            onBack={() => navigateTo(legalReturn)}
+          />
         )}
         {screen === 'terms' && (
-          <LegalPage kind="terms" onBack={() => navigateTo(legalReturn)} />
+          <LegalPage
+            kind="terms"
+            commerceEnabled={plus.commerceEnabled}
+            onBack={() => navigateTo(legalReturn)}
+          />
         )}
         {screen === 'stats' && (
           <div className="screen stats-hub-screen">
