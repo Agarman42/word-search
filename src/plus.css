@@ -50,8 +50,28 @@
   font-size: 0.88rem;
 }
 
-.plus-refund-line {
+.plus-refund-line,
+.plus-restore-hint {
   margin: 0;
+}
+
+.plus-restore-field {
+  display: grid;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.plus-restore-field input {
+  width: 100%;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  padding: 12px 14px;
 }
 
 .plus-buy,
@@ -63,10 +83,12 @@
 .plus-feature-list {
   display: grid;
   gap: 10px;
+  align-items: stretch;
 }
 
 .plus-feature {
   padding: 14px 16px;
+  height: 100%;
 }
 
 .plus-feature h3 {

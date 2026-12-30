@@ -9,6 +9,12 @@ dist/
 build/
 *.log
 tsconfig.tsbuildinfo
+.wrangler/
+workers/plus/.wrangler/
+artifacts/2.13.0/
+
+# Local Plus worker state
+.plus-local/
 
 # OS
 .DS_Store

@@ -18,7 +18,7 @@ Plus is built and hidden. Production stays on the free game until review mode is
 
 ## Decided offer
 
-These values live in `src/lib/plus/offerConfig.ts`. Screens, drafts, and docs should read from that module.
+These values live in `src/lib/plus/offerConfig.ts`. Screens, drafts, docs, and the checkout worker read from that module.
 
 - Price: $4.99 USD, one-time unlock, no subscription
 - Refunds: full refund within 14 days of purchase, on request to support
@@ -38,39 +38,75 @@ Turn it on with either:
 
 `?plus=1` is stored in sessionStorage for that tab so in-app navigation keeps review mode. Use `?plus=0` to turn it off.
 
-The Plus screen labels checkout as test mode. The test adapter writes a local entitlement and never calls a payment network. Review mode may show the $4.99 price and the 14 day refund line. Production does not show Plus, the price, a refund line, or a paywall.
+Review mode may show the $4.99 price and the 14 day refund line. Production does not show Plus, the price, a refund line, or a paywall.
+
+If `VITE_PLUS_API_URL` is set and review mode is on, checkout goes through the Plus worker. If that URL is missing, review mode keeps the local test adapter.
 
 Production Settings rows stay on free-play wording. Terms says "How free play works". Support says "Questions, bugs, or saved progress". Review mode may keep the Plus wording on those rows.
 
-Public privacy and terms drafts hide Plus, the price, the refund policy, and test checkout unless Plus commerce is enabled. Review mode shows those paragraphs on the in-game legal screens and on the landing privacy and terms pages. Landing links between the landing page and its legal pages keep `?plus=1` in review mode. Production drafts still cover storage, caching, Google Fonts, hosting, the seller, and support. They also say WordSeek works without an account.
+Public privacy and terms drafts hide Plus, the price, the refund policy, test checkout, and purchase-data wording unless Plus commerce is enabled. Review mode shows those paragraphs on the in-game legal screens and on the landing privacy and terms pages. Landing links between the landing page and its legal pages keep `?plus=1` in review mode. Production drafts still cover storage, caching, Google Fonts, hosting, the seller, and support. They also say WordSeek works without an account.
 
 ## Payment adapter
 
 `src/lib/plus/payments.ts` exposes `PaymentAdapter` with `purchasePlus` and `restorePurchases`.
 
-The shipped adapter is `testPaymentAdapter`. Later, add a Stripe Checkout or Payment Links adapter and return it from `getPaymentAdapter()`. Keep the Plus screen on that interface.
+The production default adapter is `testPaymentAdapter`. Review mode can swap in the Stripe Checkout adapter from `getPaymentAdapter()` when the worker URL is set. Keep the Plus screen on that interface.
 
-## Entitlement and later server checks
+The client never sends a price. The worker creates the Checkout Session for 499 cents.
 
-The unlock lives in `localStorage` under `wordseek-plus-entitlement-v1`.
+## Purchase flow
 
-A later server path should:
+The worker lives in `workers/plus`. Persistent storage is D1 on Cloudflare, or local SQLite through `scripts/plus-local-server.ts`.
 
-1. Start Checkout on the server or with a Payment Link.
-2. Receive the paid session or receipt id.
-3. Verify it on a trusted server. Do not trust a client-only flag for real money.
-4. Save `source: "server"` and `verifiedAt` after the check.
+1. The review client asks the worker to create a Checkout Session.
+2. The worker sets the amount from `offerConfig.ts`.
+3. Stripe, or the local test checkout page, collects the checkout email.
+4. A signed webhook is the source of truth. The worker stores a paid entitlement only after it verifies the signature, test mode, paid status, and the fixed amount.
+5. The client confirms the session id and stores a signed server token.
+6. A full refund webhook marks the purchase refunded and later entitlement checks lock Plus.
+7. Restore asks for the checkout email, always returns the same message, and if a paid purchase exists, writes a one-time restore link to the local mailbox in local mode.
 
-`entitlementNeedsServerCheck()` marks non-test grants that still need that step. This repo does not build the server.
+The worker rejects live Stripe keys and live events. Duplicate webhook ids are ignored. Old signed timestamps are treated as replays.
 
-## What real payments still need
+## Local test
 
-- A payment provider account
-- A server receipt check
-- Restoring a purchase on another device
-- Confirmed seller details
+```
+npm run plus:server
+VITE_PLUS_API_URL=http://127.0.0.1:8787 npm run dev
+```
 
-Do not build those in this version.
+Open `http://127.0.0.1:5173/word-search/?plus=1&open=plus`.
+
+Local checkout is a labeled test page. After restore starts, read the one-time link from `http://127.0.0.1:8787/local/mailbox`. That mailbox route stays off unless local mode is on.
+
+`npm test` covers forged and replayed webhooks, duplicate events, wrong amount, unpaid sessions, live mode, refunds, and restore.
+
+## What the owner would need later
+
+Do not create these in this version. This repo stays on test mode and does not deploy the worker.
+
+Accounts:
+
+- A Cloudflare account for the Worker and a D1 database
+- A Stripe account with test mode keys first
+- An email sender account, such as Resend, Postmark, or Amazon SES, if restore mail should leave the local mailbox
+
+Credentials and secrets, stored only in the Worker or local env, never in git:
+
+- `STRIPE_SECRET_KEY` with a `sk_test_` prefix
+- `STRIPE_WEBHOOK_SECRET` from the Stripe test webhook endpoint
+- `ENTITLEMENT_SIGNING_KEY`
+- `EMAIL_PEPPER`
+- Later, an email API key for the chosen sender
+
+Email sending setup later:
+
+- Verify a sending domain or sender address
+- Send only the restore link, with no purchase details in the subject
+- Keep the public restore response the same whether or not the email bought Plus
+- Do not turn on live Stripe keys until a separate launch decision
+
+GitHub Pages stays the frontend host. Point `VITE_PLUS_API_URL` at the Worker only for a review build. Leave it unset for the production default.
 
 ## Analytics
 
@@ -100,5 +136,5 @@ In review mode:
 
 Draft pages live in the app under Settings and on the landing page. They are plain-language drafts, not legal advice.
 Production drafts describe free play, local storage, caching, Google Fonts, GitHub Pages hosting, the seller, and support.
-Review mode adds Plus, the $4.99 price, the 14 day refund policy, and the test checkout.
+Review mode adds Plus, the $4.99 price, the 14 day refund policy, test checkout, hashed checkout email, and restore.
 The refund policy and support address each appear once on the review terms draft.

@@ -13,7 +13,7 @@ export function settingsSupportDesc(commerceEnabled: boolean): string {
 export function settingsPlusDesc(hasPlus: boolean): string {
   return hasPlus
     ? 'Archive, packs, boards, themes, and stats'
-    : `One-time unlock for ${formatPlusPrice()}. Test checkout for now.`;
+    : `One-time unlock for ${formatPlusPrice()}. Test checkout only.`;
 }
 
 export function settingsAboutRows(commerceEnabled: boolean): string {

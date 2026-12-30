@@ -585,8 +585,8 @@ export default function App() {
             onPurchase={() => {
               void plus.purchase();
             }}
-            onRestore={() => {
-              void plus.restore();
+            onRestore={(email) => {
+              void plus.restore(email);
             }}
             onOpenPrivacy={() => {
               setLegalReturn('plus');

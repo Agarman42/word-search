@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { PLUS_FEATURES, PLUS_PRODUCT_NAME } from '../lib/plus/catalog';
 import { plusCheckoutLabel, plusPriceLine, plusRefundLine } from '../lib/plus/offerConfig';
 import { trackEvent } from '../lib/plus/analytics';
@@ -13,7 +13,7 @@ interface PlusScreenProps {
   adapter: PaymentAdapter;
   onBack: () => void;
   onPurchase: () => void;
-  onRestore: () => void;
+  onRestore: (email?: string) => void;
   onOpenPrivacy: () => void;
   onOpenTerms: () => void;
 }
@@ -29,6 +29,8 @@ export function PlusScreen({
   onOpenPrivacy,
   onOpenTerms,
 }: PlusScreenProps) {
+  const [restoreEmail, setRestoreEmail] = useState('');
+
   useEffect(() => {
     trackEvent('paywall_view', { source: 'plus_screen' });
   }, []);
@@ -47,7 +49,9 @@ export function PlusScreen({
 
       {adapter.isTest && (
         <p className="plus-test-banner" role="status">
-          Test mode. Purchases are simulated on this device. No payment is taken.
+          {adapter.id === 'stripe-checkout'
+            ? 'Test mode. Checkout uses the Plus worker. No live payment is taken.'
+            : 'Test mode. Purchases are simulated on this device. No payment is taken.'}
         </p>
       )}
 
@@ -66,14 +70,30 @@ export function PlusScreen({
           </button>
         )}
         <p className="plus-refund-line">{plusRefundLine()}</p>
+        {adapter.needsRestoreEmail && (
+          <label className="plus-restore-field">
+            Checkout email
+            <input
+              type="email"
+              name="restore-email"
+              autoComplete="email"
+              value={restoreEmail}
+              onChange={(event) => setRestoreEmail(event.target.value)}
+              placeholder="name@example.com"
+            />
+          </label>
+        )}
         <button
           type="button"
           className="btn btn-glass plus-restore"
-          onClick={onRestore}
+          onClick={() => onRestore(adapter.needsRestoreEmail ? restoreEmail : undefined)}
           disabled={busy}
         >
           Restore purchase
         </button>
+        {adapter.needsRestoreEmail && (
+          <p className="plus-restore-hint">We never say whether that email bought Plus.</p>
+        )}
         {status && <p className="plus-status">{status}</p>}
       </section>
 

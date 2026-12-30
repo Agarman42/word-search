@@ -7,8 +7,10 @@ export interface PlusEntitlement {
   source: EntitlementSource;
   purchasedAt: number | null;
   receiptId: string | null;
-  /** Reserved for a later server check. Local test grants skip this. */
+  /** Set after a trusted server check. Local test grants use the purchase time. */
   verifiedAt: number | null;
+  /** Signed server token. Absent for local test grants. */
+  token: string | null;
 }
 
 export const EMPTY_ENTITLEMENT: PlusEntitlement = {
@@ -17,6 +19,7 @@ export const EMPTY_ENTITLEMENT: PlusEntitlement = {
   purchasedAt: null,
   receiptId: null,
   verifiedAt: null,
+  token: null,
 };
 
 function isSource(value: unknown): value is EntitlementSource {
@@ -35,6 +38,7 @@ export function parseEntitlement(raw: string | null): PlusEntitlement {
       purchasedAt: typeof parsed.purchasedAt === 'number' ? parsed.purchasedAt : null,
       receiptId: typeof parsed.receiptId === 'string' ? parsed.receiptId : null,
       verifiedAt: typeof parsed.verifiedAt === 'number' ? parsed.verifiedAt : null,
+      token: typeof parsed.token === 'string' ? parsed.token : null,
     };
   } catch {
     return { ...EMPTY_ENTITLEMENT };
@@ -61,16 +65,30 @@ export function grantPlusEntitlement(
   source: EntitlementSource,
   receiptId: string,
   purchasedAt = Date.now(),
+  extras: { verifiedAt?: number | null; token?: string | null } = {},
 ): PlusEntitlement {
   const next: PlusEntitlement = {
     plus: true,
     source,
     purchasedAt,
     receiptId,
-    verifiedAt: source === 'test' ? purchasedAt : null,
+    verifiedAt: extras.verifiedAt ?? (source === 'test' ? purchasedAt : null),
+    token: extras.token ?? null,
   };
   saveEntitlement(next);
   return next;
+}
+
+export function grantServerEntitlement(input: {
+  receiptId: string;
+  purchasedAt: number;
+  verifiedAt: number;
+  token: string;
+}): PlusEntitlement {
+  return grantPlusEntitlement('server', input.receiptId, input.purchasedAt, {
+    verifiedAt: input.verifiedAt,
+    token: input.token,
+  });
 }
 
 export function clearPlusEntitlement(): PlusEntitlement {
@@ -79,11 +97,8 @@ export function clearPlusEntitlement(): PlusEntitlement {
 }
 
 /**
- * Later server verification should:
- * 1. Send receiptId to a trusted endpoint.
- * 2. Accept Plus only when the server confirms a paid Checkout Session.
- * 3. Write source "server" and verifiedAt after that check.
- * This client never calls a payment network. See docs/PLUS.md.
+ * Server grants stay locked until a trusted check writes verifiedAt.
+ * Local test grants skip that step.
  */
 export function entitlementNeedsServerCheck(entitlement: PlusEntitlement): boolean {
   return entitlement.plus && entitlement.source !== 'test' && entitlement.verifiedAt == null;

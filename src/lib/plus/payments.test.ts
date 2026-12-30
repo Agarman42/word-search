@@ -25,6 +25,7 @@ describe('test payment adapter', () => {
   it('ships only the test adapter', () => {
     expect(getPaymentAdapter().id).toBe('test');
     expect(getPaymentAdapter().isTest).toBe(true);
+    expect(getPaymentAdapter().needsRestoreEmail).toBe(false);
   });
 
   it('simulates purchase and restore without a network call', async () => {

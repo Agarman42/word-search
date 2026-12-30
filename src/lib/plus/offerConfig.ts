@@ -5,6 +5,7 @@ export const SUPPORT_EMAIL = 'agarman.938@mail.grokbot.com';
 
 export const PLUS_PRICE_AMOUNT = 4.99;
 export const PLUS_CURRENCY = 'USD';
+export const PLUS_PRICE_CENTS = Math.round(PLUS_PRICE_AMOUNT * 100);
 export const PLUS_REFUND_DAYS = 14;
 
 export function formatPlusPrice(): string {
