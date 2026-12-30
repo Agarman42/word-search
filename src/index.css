@@ -3100,8 +3100,14 @@ html.theme-dark .install-prompt {
 }
 
 .app[data-screen='home'] .version-footer-subtle {
-  opacity: 0.4;
-  font-size: var(--text-micro);
+  opacity: 0.82;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+html.theme-dark .app[data-screen='home'] .version-footer-subtle {
+  opacity: 0.86;
+  color: var(--text-secondary);
 }
 
 html.theme-dark {
@@ -6834,8 +6840,9 @@ html.theme-dark .option-btn.active {
 
   .home-rail {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
     gap: 12px;
+    align-items: stretch;
   }
 
   .home-brand-name { font-size: 1.6rem; }
@@ -7597,8 +7604,9 @@ html.theme-dark .pack-status-chip.is-complete {
 @media (min-width: 900px) {
   .home-rail {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
     gap: 12px;
+    align-items: stretch;
   }
 
   .home-freeze-card,
@@ -7607,6 +7615,43 @@ html.theme-dark .pack-status-chip.is-complete {
     min-height: 132px;
     height: 100%;
   }
+
+  .home-archive-card,
+  .home-packs-card {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+
+  .home-archive-cta,
+  .home-packs-card .home-archive-cta {
+    margin-top: auto;
+  }
+}
+
+.swipe-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+}
+
+.swipe-hint p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+}
+
+.swipe-hint-dismiss {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 /* v2.7.0: share grid, stars, mute, word chips, return loop */

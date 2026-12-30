@@ -12,14 +12,26 @@ export function gameHomeHref(search = ''): string {
   params.delete('daily');
   params.delete('legal');
   params.delete('open');
+  params.delete('packs');
   const query = params.toString();
   return query ? `${GAME_BASE_PATH}?${query}` : GAME_BASE_PATH;
+}
+
+export function browsePacksHref(search = ''): string {
+  const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+  params.set('packs', '1');
+  params.delete('daily');
+  params.delete('legal');
+  params.delete('open');
+  return `${GAME_BASE_PATH}?${params.toString()}`;
 }
 
 export function playDailyHref(search = ''): string {
   const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
   params.set('daily', '1');
   params.delete('legal');
+  params.delete('packs');
+  params.delete('open');
   return `${GAME_BASE_PATH}?${params.toString()}`;
 }
 
@@ -51,6 +63,7 @@ export function readLaunchIntent(search: string): {
   daily: boolean;
   legal: 'privacy' | 'terms' | null;
   openPlus: boolean;
+  packs: boolean;
 } {
   const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
   const legal = params.get('legal');
@@ -58,6 +71,7 @@ export function readLaunchIntent(search: string): {
     daily: params.get('daily') === '1',
     legal: legal === 'privacy' || legal === 'terms' ? legal : null,
     openPlus: params.get('open') === 'plus',
+    packs: params.get('packs') === '1',
   };
 }
 
@@ -66,6 +80,7 @@ export function stripLaunchParams(search: string): string {
   params.delete('daily');
   params.delete('legal');
   params.delete('open');
+  params.delete('packs');
   const query = params.toString();
   return query ? `?${query}` : '';
 }

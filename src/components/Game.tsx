@@ -47,6 +47,7 @@ import {
   saveInProgress,
 } from '../lib/inProgress';
 import { resolvePackLevelConfig } from '../lib/resolvePackLevel';
+import { dismissSwipeHint, isSwipeHintDismissed, shouldShowSwipeHint } from '../lib/swipeHint';
 import { isCuratedPack } from '../lib/curatedPacks';
 import { displayWord } from '../lib/wordDisplay';
 import { CategoryIcon, IconBack, IconHint, IconMute, IconPack, IconShuffle, IconSound, IconSpark } from './Icons';
@@ -289,6 +290,7 @@ export function Game({
   const [hintUsed, setHintUsed] = useState(() =>
     resumeActive && savedProgress ? savedProgress.hintUsed : false,
   );
+  const [swipeHintDismissed, setSwipeHintDismissed] = useState(() => isSwipeHintDismissed());
   const [showUndo, setShowUndo] = useState(false);
   const [isLandscape, setIsLandscape] = useState(false);
   const [gridReady, setGridReady] = useState(false);
@@ -817,6 +819,27 @@ export function Game({
       {isZen && !completed && (
         <div className="zen-hud" aria-live="polite">
           {wordsLeft === 0 ? 'All found' : `${wordsLeft} left`}
+        </div>
+      )}
+
+      {shouldShowSwipeHint({
+        totalPuzzlesCompleted,
+        foundCount: foundWords.size,
+        completed,
+        dismissed: swipeHintDismissed,
+      }) && (
+        <div className="swipe-hint panel-card" role="status">
+          <p>Press a letter and drag in a straight line to find a word.</p>
+          <button
+            type="button"
+            className="swipe-hint-dismiss"
+            onClick={() => {
+              dismissSwipeHint();
+              setSwipeHintDismissed(true);
+            }}
+          >
+            Got it
+          </button>
         </div>
       )}
 

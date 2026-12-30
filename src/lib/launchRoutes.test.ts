@@ -3,6 +3,7 @@ import {
   gameHomeHref,
   isLandingPath,
   landingHref,
+  browsePacksHref,
   landingLegalHref,
   playDailyHref,
   plusScreenHref,
@@ -24,11 +25,33 @@ describe('launch routes', () => {
   });
 
   it('reads and strips launch params without dropping plus review', () => {
-    expect(readLaunchIntent('?daily=1&plus=1')).toEqual({ daily: true, legal: null, openPlus: false });
-    expect(readLaunchIntent('?legal=terms')).toEqual({ daily: false, legal: 'terms', openPlus: false });
-    expect(readLaunchIntent('?plus=1&open=plus')).toEqual({ daily: false, legal: null, openPlus: true });
+    expect(readLaunchIntent('?daily=1&plus=1')).toEqual({
+      daily: true,
+      legal: null,
+      openPlus: false,
+      packs: false,
+    });
+    expect(readLaunchIntent('?legal=terms')).toEqual({
+      daily: false,
+      legal: 'terms',
+      openPlus: false,
+      packs: false,
+    });
+    expect(readLaunchIntent('?plus=1&open=plus')).toEqual({
+      daily: false,
+      legal: null,
+      openPlus: true,
+      packs: false,
+    });
+    expect(readLaunchIntent('?packs=1')).toEqual({
+      daily: false,
+      legal: null,
+      openPlus: false,
+      packs: true,
+    });
     expect(plusScreenHref()).toBe('/word-search/?plus=1&open=plus');
-    expect(stripLaunchParams('?plus=1&daily=1&legal=privacy&open=plus')).toBe('?plus=1');
+    expect(browsePacksHref()).toBe('/word-search/?packs=1');
+    expect(stripLaunchParams('?plus=1&daily=1&legal=privacy&open=plus&packs=1')).toBe('?plus=1');
   });
 
   it('recognizes the landing path under the GitHub Pages base', () => {

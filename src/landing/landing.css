@@ -6,17 +6,16 @@
 .landing-shell {
   position: relative;
   z-index: 1;
-  width: min(920px, calc(100% - 32px));
+  width: min(1040px, calc(100% - 32px));
   margin: 0 auto;
-  padding: calc(var(--safe-top) + 20px) 0 32px;
+  padding: calc(var(--safe-top) + 16px) 0 32px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
 .landing-top,
 .landing-brand,
-.landing-hero-actions,
 .landing-footer {
   display: flex;
   align-items: center;
@@ -33,86 +32,98 @@
   text-decoration: none;
 }
 
-.landing-brand h1,
 .landing-brand span {
-  font-size: 1.5rem;
+  font-size: 1.35rem;
   line-height: 1.1;
 }
 
-.landing-kicker {
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  font-weight: 700;
+.landing-hero {
+  display: grid;
+  gap: 16px;
+  align-items: center;
 }
 
-.landing-hero,
-.landing-plus,
-.landing-point,
-.landing-shot {
-  padding: 16px;
+.landing-hero-copyblock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.landing-headline {
+  font-size: clamp(2.15rem, 8vw, 3.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  max-width: 12ch;
 }
 
 .landing-hero-copy,
 .landing-point p,
 .landing-plus p,
-.landing-shot figcaption,
+.landing-close p,
 .landing-legal-back,
 .landing-version {
   color: var(--text-secondary);
-  font-size: 0.92rem;
-}
-
-.landing-hero-actions {
-  gap: 10px;
-  margin-top: 14px;
-  align-items: stretch;
+  font-size: 0.95rem;
 }
 
 .landing-cta {
   justify-content: center;
   text-decoration: none;
   min-height: 48px;
+  width: min(100%, 280px);
 }
 
-.landing-hero-actions .landing-cta {
-  flex: 1;
+.landing-quiet-link {
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
 }
 
-.landing-shots,
-.landing-points {
-  display: grid;
-  gap: 12px;
+.landing-quiet-link:hover {
+  color: var(--accent);
 }
 
-.landing-shot {
+.landing-hero-board {
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
+  padding: 10px;
 }
 
-.landing-shot img {
+.landing-hero-board img {
+  display: block;
   width: 100%;
   height: auto;
-  max-height: 420px;
-  object-fit: cover;
-  object-position: top center;
   border-radius: var(--radius-sm);
   border: 1px solid var(--card-border);
   background: var(--bg);
 }
 
-.landing-shot figcaption {
-  margin-top: 10px;
+.landing-points {
+  display: grid;
+  gap: 12px;
+}
+
+.landing-plus,
+.landing-point,
+.landing-close {
+  padding: 16px;
 }
 
 .landing-point h2,
 .landing-plus h2,
-.legal-card h1 {
+.legal-card h1,
+.landing-close h2 {
   font-size: 1.05rem;
   margin-bottom: 6px;
+}
+
+.landing-close h2 {
+  font-size: 1.45rem;
+}
+
+.landing-close .landing-cta {
+  margin-top: 12px;
 }
 
 .landing-plus .landing-cta {
@@ -144,23 +155,37 @@
 }
 
 @media (min-width: 760px) {
-  .landing-shots,
+  .landing-hero {
+    grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr);
+    gap: 28px;
+    align-items: stretch;
+  }
+
+  .landing-hero-copyblock {
+    justify-content: center;
+    padding: 8px 0;
+  }
+
   .landing-points {
     grid-template-columns: 1fr 1fr;
     align-items: stretch;
   }
 
-  .landing-hero-actions {
-    max-width: 520px;
+  .landing-hero-board {
+    display: flex;
+    align-items: stretch;
   }
 
-  .landing-shot img {
-    max-height: 520px;
+  .landing-hero-board img {
+    object-fit: contain;
+    object-position: top center;
+    max-height: 560px;
+    margin: 0 auto;
   }
 }
 
 @media (max-width: 759px) {
-  .landing-hero-actions {
-    flex-direction: column;
+  .landing-hero-board img {
+    max-height: none;
   }
 }

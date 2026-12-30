@@ -9,7 +9,6 @@ import { canOpenPackOnPublicSurface, getPackPlayState, getPackReplayRound } from
 import { getActiveSeason, resolveSeasonalPlay } from './lib/seasonal';
 import { getPostDailyGoal } from './lib/homeGoals';
 import { parseChallengeFromHash, clearChallengeHash } from './lib/challenge';
-import { shouldShowBlockingOnboarding } from './lib/firstVisit';
 import { readLaunchIntent, stripLaunchParams } from './lib/launchRoutes';
 import { hasFinishedFirstDaily, shouldShowPlusOffer } from './lib/plus/placement';
 import { shouldShowDailyNudge } from './lib/dailyNudge';
@@ -80,7 +79,6 @@ export default function App() {
     replayRound: number;
   } | null>(null);
   const [initialLayoutKey, setInitialLayoutKey] = useState(0);
-  const [showOnboarding] = useState(() => shouldShowBlockingOnboarding());
   const [showDailyNudge, setShowDailyNudge] = useState(false);
   const [showNewPacks, setShowNewPacks] = useState(false);
   const [returnScreen, setReturnScreen] = useState<Screen>('home');
@@ -164,9 +162,12 @@ export default function App() {
       setInitialLayoutKey(0);
       setReturnScreen('home');
       setScreen('game');
+    } else if (intent.packs) {
+      setPuzzleTab('packs');
+      setScreen('puzzles');
     }
 
-    if (intent.legal || intent.openPlus || intent.daily) {
+    if (intent.legal || intent.openPlus || intent.daily || intent.packs) {
       const next = `${window.location.pathname}${stripLaunchParams(window.location.search)}${window.location.hash}`;
       window.history.replaceState(null, '', next);
     }
@@ -175,16 +176,16 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!showOnboarding && shouldShowDailyNudge(dailyCompleted, state.stats.totalPuzzlesCompleted)) {
+    if (shouldShowDailyNudge(dailyCompleted, state.stats.totalPuzzlesCompleted)) {
       setShowDailyNudge(true);
     }
-  }, [showOnboarding, dailyCompleted, state.stats.totalPuzzlesCompleted]);
+  }, [dailyCompleted, state.stats.totalPuzzlesCompleted]);
 
   useEffect(() => {
-    if (shouldShowNewPacksPopup(state.stats, { onboardingVisible: showOnboarding })) {
+    if (shouldShowNewPacksPopup(state.stats)) {
       setShowNewPacks(true);
     }
-  }, [showOnboarding, state.stats]);
+  }, [state.stats]);
 
   const navigateTo = (target: Screen) => {
     const from = prevScreen.current;
@@ -651,7 +652,7 @@ export default function App() {
       </main>
       <VersionFooter />
       <Navigation screen={screen} onNavigate={handleNavigate} />
-      {showNewPacks && screen === 'home' && !showOnboarding && (
+      {showNewPacks && screen === 'home' && (
         <NewPacksPopup
           onSelectPack={(packId, level, category) => {
             dismissNewPacksWave();

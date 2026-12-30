@@ -4,7 +4,7 @@ import { APP_VERSION } from '../lib/version';
 import { isPlusCommerceEnabled } from '../lib/plus/flags';
 import { shouldShowPlusOffer } from '../lib/plus/placement';
 import {
-  gameHomeHref,
+  browsePacksHref,
   landingHref,
   landingLegalHref,
   playDailyHref,
@@ -43,9 +43,10 @@ export function LandingApp() {
   }, [lightBackground]);
 
   const playHref = playDailyHref(search);
-  const homeHref = gameHomeHref(search);
+  const packsHref = browsePacksHref(search);
   const privacyHref = landingLegalHref('privacy', search);
   const termsHref = landingLegalHref('terms', search);
+  const boardSrc = screenshotSrc(lightBackground ? 'daily-light.webp' : 'daily-dark.webp');
 
   if (legal) {
     const paragraphs = legal === 'privacy' ? PRIVACY_DRAFT : TERMS_DRAFT;
@@ -87,59 +88,44 @@ export function LandingApp() {
           </div>
         )}
         <header className="landing-top">
-          <div className="landing-brand">
+          <a className="landing-brand" href={landingHref(search)}>
             <LogoMark size={36} />
-            <div>
-              <p className="landing-kicker">Daily word search</p>
-              <h1 className="display-font">{APP_NAME}</h1>
-            </div>
-          </div>
+            <span className="display-font">{APP_NAME}</span>
+          </a>
           <ThemeToggle lightBackground={lightBackground} onChange={setLightBackground} compact />
         </header>
 
-        <section className="landing-hero panel-card">
-          <p className="landing-hero-copy">
-            One shared puzzle each day. Swipe letters, keep a local streak, and share a spoiler-free result.
-          </p>
-          <div className="landing-hero-actions">
-            <a className="btn btn-primary btn-glow btn-large landing-cta" href={playHref}>
+        <section className="landing-hero">
+          <div className="landing-hero-copyblock">
+            <h1 className="display-font landing-headline">Today's word search is ready</h1>
+            <p className="landing-hero-copy">
+              One free Daily. The same board for everyone today. No account needed.
+            </p>
+            <a className="btn btn-primary btn-glow landing-cta" href={playHref}>
               Play today's free Daily
             </a>
-            <a className="btn btn-glass btn-large landing-cta" href={homeHref}>
-              Open the game
+            <a className="landing-quiet-link" href={packsHref}>
+              Browse puzzle packs
             </a>
           </div>
-        </section>
-
-        <section className="landing-shots" aria-label="WordSeek screenshots">
-          <figure className="landing-shot panel-card">
+          <figure className="landing-hero-board panel-card">
             <img
-              src={screenshotSrc(lightBackground ? 'home-light.webp' : 'home-dark.webp')}
-              alt="WordSeek home screen with today's Daily ready to play"
+              src={boardSrc}
+              alt="Today's WordSeek Daily board with letters and a word list"
               width={390}
-              height={844}
+              height={640}
             />
-            <figcaption>Home keeps today's Daily one tap away.</figcaption>
-          </figure>
-          <figure className="landing-shot panel-card">
-            <img
-              src={screenshotSrc(lightBackground ? 'daily-light.webp' : 'daily-dark.webp')}
-              alt="WordSeek daily puzzle board with a word list"
-              width={390}
-              height={844}
-            />
-            <figcaption>The Daily board is the same for everyone that day.</figcaption>
           </figure>
         </section>
 
         <section className="landing-points">
           <article className="panel-card landing-point">
-            <h2>Free Daily</h2>
-            <p>Today's puzzle, streaks, and sharing stay free. No account is required.</p>
+            <h2>A new puzzle every day</h2>
+            <p>Play today's free Daily, then share a spoiler-free result if you want.</p>
           </article>
           <article className="panel-card landing-point">
-            <h2>On this device</h2>
-            <p>Progress and settings stay in this browser. Clear site data to reset them.</p>
+            <h2>Come back for the streak</h2>
+            <p>Finish today, then return tomorrow for the next board.</p>
           </article>
         </section>
 
@@ -156,6 +142,14 @@ export function LandingApp() {
             </a>
           </section>
         )}
+
+        <section className="landing-close panel-card">
+          <h2 className="display-font">Ready when you are</h2>
+          <p>Today's board is waiting. One tap starts the free Daily.</p>
+          <a className="btn btn-primary btn-glow landing-cta" href={playHref}>
+            Play today's free Daily
+          </a>
+        </section>
 
         <footer className="landing-footer">
           <a href={privacyHref}>Privacy draft</a>
