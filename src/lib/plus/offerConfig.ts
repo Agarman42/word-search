@@ -1,4 +1,4 @@
-/** Seller name stays in this one constant until Indiana good standing is confirmed. */
+/** Seller display name. AWG Rentals, LLC was confirmed Active in Indiana on December 31, 2026. Keep the legal suffix out of this constant. */
 export const SELLER_NAME = 'AWG Rentals';
 
 export const SUPPORT_EMAIL = 'agarman.938@mail.grokbot.com';
