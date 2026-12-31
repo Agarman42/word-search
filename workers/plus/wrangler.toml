@@ -2,12 +2,21 @@ name = "wordseek-plus"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
-# Test mode only. Do not put live keys in this file.
+# Test mode only. Do not put live keys or secret values in this file.
 # The deployed entry never serves local checkout or the local mailbox.
+# Set secrets with `npx wrangler secret put`. A later `npx wrangler deploy`
+# updates this script and [vars] and leaves those secrets in place.
+# Secret names: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, ENTITLEMENT_SIGNING_KEY,
+# EMAIL_PEPPER, RESEND_API_KEY.
 
 [vars]
 PUBLIC_APP_URL = "https://agarman42.github.io/word-search/"
 ALLOWED_ORIGINS = "https://agarman42.github.io"
+# onboarding@resend.dev only delivers to the Resend account email.
+# Replace this with a verified sender before mail to buyers.
+RESEND_FROM = "WordSeek <onboarding@resend.dev>"
+# Must match database_id below. The placeholder fails closed on every request.
+D1_DATABASE_ID = "00000000-0000-0000-0000-000000000000"
 
 [[d1_databases]]
 binding = "DB"

@@ -25,7 +25,7 @@ These values live in `src/lib/plus/offerConfig.ts`. Screens, drafts, docs, and t
 - Support: `agarman.938@mail.grokbot.com`
 - Seller: AWG Rentals
 
-The seller name stays in that one constant. Indiana good standing is not yet confirmed. Legal pages stay marked as drafts. Do not add a street address, phone number, or a legal suffix.
+The seller name stays in that one constant. AWG Rentals, LLC was confirmed Active in Indiana on December 31, 2026. Legal pages stay marked as drafts. Do not add a street address, phone number, or a legal suffix.
 
 ## Review mode
 
@@ -40,7 +40,7 @@ Turn it on with either:
 
 Review mode may show the $4.99 price and the 14 day refund line. Production does not show Plus, the price, a refund line, or a paywall.
 
-If `VITE_PLUS_API_URL` is set and review mode is on, checkout goes through the Plus worker. If that URL is missing, review mode keeps the local test adapter.
+If `VITE_PLUS_API_URL` is set and review mode is on, checkout goes through the Plus worker. If that URL is missing, review mode keeps the local test adapter. The site reads that URL only from the build. It never reads a worker URL from the query string. A normal visit still hides Plus when the variable is set.
 
 Production Settings rows stay on free-play wording. Terms says "How free play works". Support says "Questions, bugs, or saved progress". Review mode may keep the Plus wording on those rows.
 
@@ -70,7 +70,7 @@ The worker rejects live Stripe keys and live events. Duplicate webhook ids are i
 
 Entitlement tokens expire after 24 hours. Refresh is allowed when the presented token itself was issued within the last 30 days. Each successful refresh issues a new token with a new issue time, so an active buyer never has to restore. Only a device that has not refreshed for more than 30 days needs email restore. A refund still locks Plus on the next refresh. The client evaluates stored expiry before first render, when the app returns to the foreground, and after a canceled checkout. If the worker cannot be reached, Plus stays available for a 7 day offline grace period from the last successful check. After that, Plus locks but the signed token stays so the next online load can refresh it. A local test unlock is not locked by that grace. With commerce off, the client adds no focus or visibility listener and makes no entitlement network call. A 5xx, 429, or network error does not delete the entitlement. The client clears it only after a successful response that says Plus is false.
 
-The deployed Worker accepts browser calls only from `https://agarman42.github.io`. It uses `CF-Connecting-IP` for restore rate limits. It rejects requests when a required secret is missing, including the webhook secret. Restore mail uses an email sender interface. The deployed default fails closed with `email_sender_not_configured` until a provider is added.
+The deployed Worker accepts browser calls only from `https://agarman42.github.io`. It uses `CF-Connecting-IP` for restore rate limits. It rejects requests when a required secret is missing, including the webhook secret. Restore mail uses an email sender interface. With `RESEND_API_KEY` set, the deployed worker sends the restore link through Resend. Without that key, `POST /v1/restore/start` still fails closed with `email_sender_not_configured`. Checkout, webhooks, and `/health` do not need the Resend key. The deployed worker does not serve `/local/checkout` or `/local/mailbox`.
 
 ## Local test
 
@@ -81,37 +81,68 @@ VITE_PLUS_API_URL=http://127.0.0.1:8787 npm run dev
 
 Open `http://127.0.0.1:5173/word-search/?plus=1&open=plus`.
 
-Local checkout is a labeled test page. After restore starts, read the one-time link from `http://127.0.0.1:8787/local/mailbox`. That mailbox route exists only on the local entry point. The deployed Worker returns 404 for it.
+Local checkout is a labeled test page. After restore starts, read the one-time link from `http://127.0.0.1:8787/local/mailbox`. That mailbox route and `/local/checkout` exist only on the local entry point. The deployed Worker returns 404 for both.
 
 `npm test` covers forged and replayed webhooks, duplicate events, wrong amount, unpaid sessions, live mode, refunds, restore, out-of-order refunds, confirm nonce checks, and the deployed mailbox 404.
 
-## What the owner would need later
+## Hosted test (Stripe test mode only)
 
-Do not create these in this version. This repo stays on test mode and does not deploy the worker.
+This repo does not deploy the worker, create accounts, or store secret values. The worker rejects live Stripe keys and live events. Stay on test mode.
 
-Accounts:
+The Pages app has no Content Security Policy. The service worker precaches the game and does not intercept calls to the worker origin, so review mode can call the worker without a policy change.
 
-- A Cloudflare account for the Worker and a D1 database
-- A Stripe account with test mode keys first
-- An email sender account, such as Resend, Postmark, or Amazon SES, if restore mail should leave the local mailbox
+### D1
 
-Credentials and secrets, stored only in the Worker or local env, never in git:
+Run these from `workers/plus`, in order. The free D1 database is enough.
 
-- `STRIPE_SECRET_KEY` with a `sk_test_` prefix
-- `STRIPE_WEBHOOK_SECRET` from the Stripe test webhook endpoint
-- `ENTITLEMENT_SIGNING_KEY`
-- `EMAIL_PEPPER`
-- Later, an email API key for the chosen sender
-- A restore email sender wired to the Worker interface. Until then the deployed Worker fails closed and does not send mail.
+1. `npx wrangler d1 create wordseek-plus`
+2. Copy the printed `database_id` into both `database_id` and `D1_DATABASE_ID` in `workers/plus/wrangler.toml`. Replace the placeholder `00000000-0000-0000-0000-000000000000`. Do not add a second `[[d1_databases]]` block.
+3. `npx wrangler d1 execute wordseek-plus --remote --file=schema.sql`
+4. From the repo root, `npx tsx scripts/check-plus-d1.ts`. It exits with an error while the placeholder id is still present, or if the two ids differ. `npm test` does not run that script, so local tests stay green with the placeholder committed.
+5. Deploy only after that check passes. If the placeholder var is still deployed, every route, including `/health`, returns 503 `d1_database_id_placeholder`.
 
-Email sending setup later:
+### Secrets
 
-- Verify a sending domain or sender address
-- Send only the restore link, with no purchase details in the subject
-- Keep the public restore response the same whether or not the email bought Plus
-- Do not turn on live Stripe keys until a separate launch decision
+Set these with `npx wrangler secret put` from `workers/plus`. Do not commit the values. Do not paste them into `wrangler.toml`.
 
-GitHub Pages stays the frontend host. Point `VITE_PLUS_API_URL` at the Worker only for a review build. Leave it unset for the production default.
+- `STRIPE_SECRET_KEY` with an `sk_test_` prefix only
+- `STRIPE_WEBHOOK_SECRET`
+- `ENTITLEMENT_SIGNING_KEY` from `openssl rand -hex 32`
+- `EMAIL_PEPPER` from a second `openssl rand -hex 32`
+- `RESEND_API_KEY`
+
+`npx wrangler deploy` updates the script and the plain `[vars]`. It leaves secrets already stored on the worker in place. Do not pass `--secrets-file` unless that file contains every secret you still need. Secrets omitted from a secrets file are kept. Removing a secret is `npx wrangler secret delete`, which is separate from deploy.
+
+The worker needs `STRIPE_WEBHOOK_SECRET` before it will serve requests, and Stripe needs the worker URL before it can create the webhook. Use a temporary non-empty value for `STRIPE_WEBHOOK_SECRET`, deploy, create the webhook, then `npx wrangler secret put STRIPE_WEBHOOK_SECRET` again with the signing secret Stripe shows. That update does not remove the other secrets, and you do not need a code deploy for it.
+
+### Stripe test webhook
+
+In Stripe test mode, add an endpoint at `https://<worker-host>/v1/webhooks/stripe` for these events:
+
+- `checkout.session.completed`
+- `checkout.session.async_payment_succeeded`
+- `charge.refunded`
+
+### Deploy and health
+
+From `workers/plus`, `npx wrangler deploy`. Note the `workers.dev` host. `GET https://<worker-host>/health` should return `{"ok":true,"mode":"test"}`.
+
+### Connect review mode
+
+GitHub Pages stays the frontend host. Add a repository variable named `VITE_PLUS_API_URL` (Settings, Secrets and variables, Actions, Variables). Set it to the worker origin only, for example `https://wordseek-plus.<account>.workers.dev`. No path and no query. The Deploy workflow passes `vars.VITE_PLUS_API_URL` into `npm run build`.
+
+If that variable is unset or empty, the build matches today: a normal visit hides Plus, and `?plus=1` keeps the local test adapter. Do not set `VITE_PLUS_ENABLED` on the Pages build. Changing the variable needs a new Pages build. This repository does not set the variable.
+
+### Purchase, restore, then refund
+
+Open `https://agarman42.github.io/word-search/?plus=1` after the Pages build includes the worker URL.
+
+1. Buy Plus for $4.99 with Stripe test card `4242 4242 4242 4242`, any future expiry, and any CVC. While `RESEND_FROM` is `WordSeek <onboarding@resend.dev>`, use the email address on the Resend account. Resend only delivers that sender to the account's own email. A verified sender is required before sending to buyers. Set that sender in `RESEND_FROM` and deploy the script again. The API key stays put.
+2. Confirm Plus unlocks on that device.
+3. Restore before any refund. Ask for a restore link with the checkout email. The public reply is the same generic message for every email. The subject is `WordSeek restore link` and the body is only the link. Open the link. It loads `https://agarman42.github.io/word-search/?plus=1&restore=...` and finishes restore on that device.
+4. After restore works, refund the payment in full in the Stripe test dashboard. The `charge.refunded` webhook locks Plus on the next refresh.
+
+The worker does not log API keys, email addresses, or restore tokens. A non-success response from Resend is a send failure and does not change the public restore reply.
 
 ## Analytics
 
