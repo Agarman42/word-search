@@ -16,10 +16,10 @@ ALLOWED_ORIGINS = "https://agarman42.github.io"
 # Replace this with a verified sender before mail to buyers.
 RESEND_FROM = "WordSeek <onboarding@resend.dev>"
 # Must match database_id below. The placeholder fails closed on every request.
-D1_DATABASE_ID = "00000000-0000-0000-0000-000000000000"
+D1_DATABASE_ID = "df476c16-34a7-4c0b-84dd-812bb3ec8a70"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "wordseek-plus"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "df476c16-34a7-4c0b-84dd-812bb3ec8a70"
 migrations_dir = "."
