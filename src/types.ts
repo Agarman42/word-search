@@ -38,6 +38,8 @@ export type BoardThemeId = 'classic' | 'forest' | 'ocean' | 'dusk' | 'ember';
 
 export type Screen =
   | 'home'
+  | 'games'
+  | 'wheel'
   | 'puzzles'
   | 'categories'
   | 'game'

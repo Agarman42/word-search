@@ -10,6 +10,8 @@ import { getActiveSeason, resolveSeasonalPlay } from './lib/seasonal';
 import { getPostDailyGoal } from './lib/homeGoals';
 import { parseChallengeFromHash, clearChallengeHash } from './lib/challenge';
 import { readLaunchIntent, stripLaunchParams } from './lib/launchRoutes';
+import { isPlusCommerceEnabled } from './lib/plus/flags';
+import { bootScreen, coerceReviewScreen } from './lib/wheel/reviewGate';
 import { hasFinishedFirstDaily, shouldShowPlusOffer } from './lib/plus/placement';
 import { shouldShowDailyNudge } from './lib/dailyNudge';
 import { useInstallPrompt } from './hooks/useInstallPrompt';
@@ -32,13 +34,20 @@ import { dismissNewPacksWave, shouldShowNewPacksPopup } from './lib/newPacksWave
 import { usePlus } from './hooks/usePlus';
 import { PlusScreen } from './components/PlusScreen';
 import { LegalPage } from './components/LegalPage';
+import { GatedSwitcher } from './components/wheel/GameSwitcher';
+import { WheelHub } from './components/wheel/WheelHub';
+import { WheelPlay } from './components/wheel/WheelPlay';
+import { canPlayWheelLevel } from './lib/wheel/rules';
+import { loadWheelProgress } from './lib/wheel/storage';
 
 type NavDirection = 'forward' | 'back' | 'tab';
 
 const SCREEN_DEPTH: Partial<Record<Screen, number>> = {
   home: 0,
+  games: 0,
   stats: 0,
   settings: 0,
+  wheel: 1,
   puzzles: 1,
   categories: 1,
   packs: 1,
@@ -66,7 +75,15 @@ export default function App() {
     onToggleFavorite,
     onStartPackReplay,
   } = useAppState();
-  const [screen, setScreen] = useState<Screen>('home');
+  const [screen, setScreen] = useState<Screen>(() => {
+    if (typeof window === 'undefined') return 'home';
+    const intent = readLaunchIntent(window.location.search);
+    return bootScreen(intent, isPlusCommerceEnabled());
+  });
+  const [wheelPhase, setWheelPhase] = useState<'hub' | 'play'>('hub');
+  const [wheelMode, setWheelMode] = useState<'daily' | 'level'>('daily');
+  const [wheelLevel, setWheelLevel] = useState(1);
+  const [wheelDate, setWheelDate] = useState(() => todayString());
   const [navDirection, setNavDirection] = useState<NavDirection>('forward');
   const [puzzleTab, setPuzzleTab] = useState<PuzzleTab>('categories');
   const [activeCategory, setActiveCategory] = useState<CategoryId | null>(null);
@@ -174,6 +191,11 @@ export default function App() {
     // Launch intent is read once on first mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const next = coerceReviewScreen(screen, plus.commerceEnabled);
+    if (next !== screen) setScreen(next);
+  }, [screen, plus.commerceEnabled]);
 
   useEffect(() => {
     if (shouldShowDailyNudge(dailyCompleted, state.stats.totalPuzzlesCompleted)) {
@@ -393,6 +415,11 @@ export default function App() {
   };
 
   const handleNavigate = (target: Screen) => {
+    if (target === 'home' && plus.commerceEnabled) {
+      setWheelPhase('hub');
+      navigateTo('games');
+      return;
+    }
     if (target === 'categories' || target === 'atlas' || target === 'packs') {
       const tab: PuzzleTab =
         target === 'packs' ? 'packs' : target === 'atlas' ? 'atlas' : 'categories';
@@ -422,7 +449,7 @@ export default function App() {
         state.settings.reduceMotion && 'reduce-motion',
         state.settings.highContrast && 'high-contrast',
       ].filter(Boolean).join(' ')}
-      data-screen={screen}
+      data-screen={screen === 'wheel' && wheelPhase === 'play' ? 'wheelplay' : screen}
     >
       <AmbientBackground />
       {plus.commerceEnabled && (
@@ -468,6 +495,64 @@ export default function App() {
             hasPlus={plus.hasPlus}
             hasFinishedDaily={finishedDaily}
             onOpenPlus={() => openPlus('home')}
+            onOpenGames={plus.commerceEnabled ? () => navigateTo('games') : undefined}
+          />
+        )}
+        {screen === 'games' && (
+          <GatedSwitcher
+            commerceEnabled={plus.commerceEnabled}
+            lightBackground={lightBackground}
+            onToggleLight={(v) => patchSettings({ lightBackground: v })}
+            onWordSearch={() => navigateTo('home')}
+            onLetterWheel={() => {
+              setWheelPhase('hub');
+              navigateTo('wheel');
+            }}
+          />
+        )}
+        {screen === 'wheel' && plus.commerceEnabled && wheelPhase === 'hub' && (
+          <WheelHub
+            date={todayString()}
+            hasPlus={plus.hasPlus}
+            commerceEnabled={plus.commerceEnabled}
+            onBack={() => navigateTo('games')}
+            onPlayDaily={() => {
+              setWheelDate(todayString());
+              setWheelMode('daily');
+              setWheelPhase('play');
+            }}
+            onPlayLevel={(nextLevel) => {
+              setWheelLevel(nextLevel);
+              setWheelMode('level');
+              setWheelPhase('play');
+            }}
+            onOpenPlus={() => openPlus('wheel')}
+          />
+        )}
+        {screen === 'wheel' && plus.commerceEnabled && wheelPhase === 'play' && (
+          <WheelPlay
+            key={`${wheelMode}-${wheelMode === 'daily' ? wheelDate : wheelLevel}`}
+            mode={wheelMode}
+            date={wheelDate}
+            level={wheelLevel}
+            hasPlus={plus.hasPlus}
+            commerceEnabled={plus.commerceEnabled}
+            haptics={state.settings.haptics}
+            sound={state.settings.sound}
+            soundPack={state.settings.soundPack}
+            onBack={() => setWheelPhase('hub')}
+            onPlayLevel={() => {
+              const progress = loadWheelProgress();
+              let next = Math.max(1, progress.unlockedLevel);
+              if (!canPlayWheelLevel(next, plus.commerceEnabled, plus.hasPlus)) next = 20;
+              setWheelMode('level');
+              setWheelLevel(next);
+            }}
+            onNextLevel={(nextLevel) => setWheelLevel(nextLevel)}
+            onOpenPlus={() => {
+              setWheelPhase('hub');
+              openPlus('wheel');
+            }}
           />
         )}
         {screen === 'archive' && (
@@ -660,7 +745,11 @@ export default function App() {
         )}
       </main>
       <VersionFooter />
-      <Navigation screen={screen} onNavigate={handleNavigate} />
+      <Navigation
+        screen={screen}
+        hide={screen === 'wheel' && wheelPhase === 'play'}
+        onNavigate={handleNavigate}
+      />
       {showNewPacks && screen === 'home' && (
         <NewPacksPopup
           onSelectPack={(packId, level, category) => {
