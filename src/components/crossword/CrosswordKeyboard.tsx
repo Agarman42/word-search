@@ -1,4 +1,5 @@
-import type { PointerEvent } from 'react';
+import { useState, type PointerEvent } from 'react';
+import { IconBackspace } from '../Icons';
 
 const ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 
@@ -8,10 +9,15 @@ interface CrosswordKeyboardProps {
 }
 
 export function CrosswordKeyboard({ onLetter, onBackspace }: CrosswordKeyboardProps) {
-  const press = (event: PointerEvent<HTMLButtonElement>, action: () => void) => {
+  const [pressed, setPressed] = useState('');
+
+  const press = (event: PointerEvent<HTMLButtonElement>, key: string, action: () => void) => {
     event.preventDefault();
+    setPressed(key);
     action();
   };
+
+  const release = () => setPressed('');
 
   return (
     <div className="xw-keys" aria-label="Crossword keyboard">
@@ -21,10 +27,13 @@ export function CrosswordKeyboard({ onLetter, onBackspace }: CrosswordKeyboardPr
             <button
               key={letter}
               type="button"
-              className="xw-key"
+              className={`xw-key${pressed === letter ? ' is-pressed' : ''}`}
               data-xw-key={letter}
               aria-label={letter}
-              onPointerDown={(event) => press(event, () => onLetter(letter))}
+              onPointerDown={(event) => press(event, letter, () => onLetter(letter))}
+              onPointerUp={release}
+              onPointerCancel={release}
+              onPointerLeave={release}
             >
               {letter}
             </button>
@@ -32,12 +41,15 @@ export function CrosswordKeyboard({ onLetter, onBackspace }: CrosswordKeyboardPr
           {row.startsWith('Z') && (
             <button
               type="button"
-              className="xw-key xw-key-wide"
+              className={`xw-key xw-key-wide${pressed === 'BACK' ? ' is-pressed' : ''}`}
               data-xw-key="BACK"
               aria-label="Backspace"
-              onPointerDown={(event) => press(event, onBackspace)}
+              onPointerDown={(event) => press(event, 'BACK', onBackspace)}
+              onPointerUp={release}
+              onPointerCancel={release}
+              onPointerLeave={release}
             >
-              Delete
+              <IconBackspace />
             </button>
           )}
         </div>

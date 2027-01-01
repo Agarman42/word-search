@@ -606,6 +606,18 @@ export default function App() {
             today={todayString()}
             hasPlus={plus.hasPlus}
             onBack={() => setXwPhase('hub')}
+            onArchive={() => {
+              if (plus.hasPlus) {
+                setXwPhase('archive');
+                return;
+              }
+              setXwPhase('hub');
+              openPlus('crossword');
+            }}
+            onHome={() => {
+              setXwPhase('hub');
+              navigateTo('games');
+            }}
             onOpenPlus={() => {
               setXwPhase('hub');
               openPlus('crossword');

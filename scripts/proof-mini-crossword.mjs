@@ -108,6 +108,7 @@ async function measure(page) {
       overlay: boxOverflow(overlay),
       keyTop: keyBox ? Math.round(keyBox.top) : null,
       keyBottom: keyBox ? Math.round(keyBox.bottom) : null,
+      keyHeight: keyBox ? Math.round(keyBox.height) : null,
       keysHidden,
       cardBottom: cardBox ? Math.round(cardBox.bottom) : null,
       innerHeight: window.innerHeight,
@@ -125,6 +126,10 @@ async function assertFits(page, label, { keys = false, finish = false } = {}) {
   if (keys) {
     if (gap.keysHidden || gap.keyTop == null || gap.keyTop < -1 || gap.keyBottom > gap.innerHeight + 1) {
       throw new Error(`${label} keyboard is outside the viewport ${JSON.stringify(gap)}`);
+    }
+    const minKey = gap.innerHeight >= 800 ? 48 : 44;
+    if (gap.keyHeight == null || gap.keyHeight < minKey - 1) {
+      throw new Error(`${label} keys are shorter than ${minKey}px ${JSON.stringify(gap)}`);
     }
   }
   if (finish && (gap.overlay > 2 || (gap.cardBottom != null && gap.cardBottom > gap.innerHeight + 1))) {
@@ -158,6 +163,13 @@ async function typeMobile(page, letter) {
     const filled = [...document.querySelectorAll('.xw-letter')].filter((node) => node.textContent.trim()).length;
     return filled > count || document.querySelector('[data-xw-done="1"]');
   }, before);
+}
+
+async function waitForRunningTimer(page) {
+  await page.waitForFunction(() => {
+    const node = document.querySelector('.xw-timer');
+    return Boolean(node && node.textContent && node.textContent.trim() !== '0:00');
+  }, { timeout: 5000 });
 }
 
 async function solveMobile(page, letters, { pauseAt = 0 } = {}) {
@@ -201,8 +213,11 @@ async function main() {
     const mobile = await reviewPage(browser, { width: 390, height: 844 });
     await shot(mobile, 'mobile-light-switcher.png');
     await openDaily(mobile);
+    const reveals = await mobile.locator('[data-xw-reveals]').innerText();
+    if (!/reveal/i.test(reveals)) throw new Error(`Reveals indicator is unreadable: ${reveals}`);
     await assertFits(mobile, '390x844 play', { keys: true });
     await solveMobile(mobile, letters, { pauseAt: 6 });
+    await waitForRunningTimer(mobile);
     await assertFits(mobile, '390x844 mid', { keys: true });
     await shot(mobile, 'mobile-light-mid.png');
     await solveMobile(mobile, letters.slice(6));
@@ -212,12 +227,12 @@ async function main() {
     if (!/Mini crossword in /.test(summary) || !summary.includes('Streak') || !summary.includes('Reveals')) {
       throw new Error(`Finish summary missing time, streak, or reveals: ${summary}`);
     }
+    await mobile.locator('[data-xw-complete]').getByRole('button', { name: 'Get Plus for the archive' }).waitFor();
+    await mobile.locator('[data-xw-complete]').getByRole('button', { name: 'Home' }).waitFor();
     await assertFits(mobile, '390x844 finish', { finish: true });
     await mobile.waitForTimeout(700);
     await shot(mobile, 'mobile-light-finish.png');
-    await mobile.locator('[data-xw-complete]').getByRole('button', { name: 'Back to puzzles' }).click();
-    await mobile.locator('[data-xw-hub]').waitFor();
-    await mobile.getByRole('button', { name: 'Back to games' }).click();
+    await mobile.locator('[data-xw-complete]').getByRole('button', { name: 'Home' }).click();
     await mobile.locator('[data-game-switcher]').waitFor();
     await mobile.getByRole('button', { name: 'Switch to dark background' }).click();
     await mobile.waitForFunction(() => document.documentElement.classList.contains('theme-dark'));
@@ -225,6 +240,7 @@ async function main() {
     await openDaily(mobile);
     await assertFits(mobile, '390x844 dark play', { keys: true });
     await solveMobile(mobile, letters, { pauseAt: 6 });
+    await waitForRunningTimer(mobile);
     await shot(mobile, 'mobile-dark-mid.png');
     await solveMobile(mobile, letters.slice(6));
     await assertFits(mobile, '390x844 dark finish', { finish: true });
@@ -251,6 +267,7 @@ async function main() {
     for (const letter of letters.slice(0, 4)) {
       await desktop.keyboard.press(`Key${letter}`);
     }
+    await waitForRunningTimer(desktop);
     await shot(desktop, 'desktop-play.png');
     await solveDesktop(desktop, letters.slice(4));
     await assertFits(desktop, '1280x800 finish', { finish: true });

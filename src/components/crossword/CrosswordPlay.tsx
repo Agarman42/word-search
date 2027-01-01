@@ -26,7 +26,7 @@ import {
   withActive,
   type CrosswordRun,
 } from '../../lib/crossword/storage';
-import { IconBack } from '../Icons';
+import { IconBack, IconSettings } from '../Icons';
 import { CrosswordComplete } from './CrosswordComplete';
 import { CrosswordGrid } from './CrosswordGrid';
 import { CrosswordKeyboard } from './CrosswordKeyboard';
@@ -36,6 +36,8 @@ interface CrosswordPlayProps {
   today: string;
   hasPlus: boolean;
   onBack: () => void;
+  onArchive: () => void;
+  onHome: () => void;
   onOpenPlus: () => void;
 }
 
@@ -87,13 +89,22 @@ function bootPlay(date: string, puzzleId: string, size: number, fresh: XwPlay): 
   };
 }
 
-export function CrosswordPlay({ date, today, hasPlus, onBack, onOpenPlus }: CrosswordPlayProps) {
+function clockShouldRun(play: XwPlay): boolean {
+  return play.elapsedMs > 0 || play.revealsUsed > 0 || play.letters.some((letter) => letter !== '');
+}
+
+export function CrosswordPlay({ date, today, hasPlus, onBack, onArchive, onHome, onOpenPlus }: CrosswordPlayProps) {
   const puzzle = useMemo(() => puzzleForDate(date), [date]);
   const [play, setPlay] = useState<XwPlay>(() => bootPlay(date, puzzle.id, puzzle.size, blankPlay(puzzle)));
   const [note, setNote] = useState('');
   const [menu, setMenu] = useState(false);
+  const [settings, setSettings] = useState(false);
   const playRef = useRef(play);
   const closedRef = useRef(false);
+  const clockRef = useRef<{ on: boolean; anchor: number } | null>(null);
+  if (clockRef.current === null) {
+    clockRef.current = { on: clockShouldRun(play), anchor: Date.now() };
+  }
   playRef.current = play;
 
   const persist = (next: XwPlay) => {
@@ -114,19 +125,68 @@ export function CrosswordPlay({ date, today, hasPlus, onBack, onOpenPlus }: Cros
     persist(next);
   };
 
+  const armClock = () => {
+    const clock = clockRef.current;
+    if (!clock || clock.on) return;
+    clock.on = true;
+    clock.anchor = Date.now();
+  };
+
+  const flushElapsed = (current: XwPlay): XwPlay => {
+    const clock = clockRef.current;
+    if (!clock?.on || current.done || closedRef.current) return current;
+    const now = Date.now();
+    const extra = Math.max(0, now - clock.anchor);
+    clock.anchor = now;
+    if (extra === 0) return current;
+    return { ...current, elapsedMs: current.elapsedMs + extra };
+  };
+
+  const input = (mutate: (current: XwPlay) => XwPlay) => {
+    if (playRef.current.done || closedRef.current) return;
+    armClock();
+    commit(mutate(flushElapsed(playRef.current)));
+  };
+
   useEffect(() => {
-    const id = window.setInterval(() => {
+    const tick = () => {
       const current = playRef.current;
-      if (current.done || closedRef.current) return;
-      commit({ ...current, elapsedMs: current.elapsedMs + 1000 });
-    }, 1000);
-    return () => window.clearInterval(id);
+      const clock = clockRef.current;
+      if (!clock?.on || current.done || closedRef.current || document.hidden) return;
+      const pending = current.elapsedMs + Math.max(0, Date.now() - clock.anchor);
+      if (Math.floor(pending / 1000) === Math.floor(current.elapsedMs / 1000)) return;
+      const now = Date.now();
+      const extra = Math.max(0, now - clock.anchor);
+      clock.anchor = now;
+      if (extra <= 0) return;
+      commit({ ...current, elapsedMs: current.elapsedMs + extra });
+    };
+    const onVisibility = () => {
+      const current = playRef.current;
+      const clock = clockRef.current;
+      if (!clock) return;
+      if (document.hidden) {
+        if (!clock.on || current.done || closedRef.current) return;
+        const now = Date.now();
+        const extra = Math.max(0, now - clock.anchor);
+        clock.anchor = now;
+        if (extra > 0) commit({ ...current, elapsedMs: current.elapsedMs + extra });
+        return;
+      }
+      clock.anchor = Date.now();
+    };
+    const id = window.setInterval(tick, 250);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [date, puzzle.id]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (target?.closest('button, a, input, textarea, select')) return;
+      if (target?.closest('button, a, input, textarea, select') && !target.closest('.xw-clue')) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const current = playRef.current;
       if (current.done) return;
@@ -137,18 +197,18 @@ export function CrosswordPlay({ date, today, hasPlus, onBack, onOpenPlus }: Cros
       }
       if (event.key === 'Backspace') {
         event.preventDefault();
-        commit(backspace(puzzle, current));
+        input((state) => backspace(puzzle, state));
         return;
       }
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'ArrowUp' || event.key === 'ArrowDown') {
         event.preventDefault();
         const arrow = event.key === 'ArrowLeft' ? 'left' : event.key === 'ArrowRight' ? 'right' : event.key === 'ArrowUp' ? 'up' : 'down';
-        commit(moveArrow(puzzle, current, arrow));
+        commit(moveArrow(puzzle, playRef.current, arrow));
         return;
       }
       if (/^[a-zA-Z]$/.test(event.key)) {
         event.preventDefault();
-        commit(typeLetter(puzzle, current, event.key));
+        input((state) => typeLetter(puzzle, state, event.key));
       }
     };
     window.addEventListener('keydown', onKey);
@@ -156,34 +216,52 @@ export function CrosswordPlay({ date, today, hasPlus, onBack, onOpenPlus }: Cros
   }, [puzzle]);
 
   useEffect(() => {
+    if (!menu && !settings) return;
+    const onPointerDown = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest('.xw-reveal-wrap, .xw-settings-wrap')) return;
+      setMenu(false);
+      setSettings(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [menu, settings]);
+
+  useEffect(() => {
     const node = document.querySelector(`[data-xw-cell="${play.row},${play.col}"]`) as HTMLElement | null;
     const active = document.activeElement as HTMLElement | null;
-    if (active?.closest('button, a, input, textarea, select')) return;
+    if (active?.closest('button, a, input, textarea, select') && !active.closest('.xw-clue, .xw-keys')) return;
     node?.focus();
   }, [play.row, play.col, play.dir]);
 
   const active = entryAt(puzzle, play.row, play.col, play.dir);
   const left = revealsRemaining(hasPlus, play.revealsUsed);
-  const clueLabel = active ? `${active.number} ${active.dir === 'across' ? 'Across' : 'Down'}` : 'Clue';
+  const direction = active?.dir === 'down' ? 'Down' : 'Across';
+  const clueLabel = active ? `${active.number} ${direction}` : 'Clue';
+  const clueText = active?.clue ?? '';
+  const revealsLabel = hasPlus ? 'Unlimited reveals' : `${left} reveals left`;
 
   const runReveal = (kind: 'letter' | 'word' | 'puzzle') => {
+    setMenu(false);
+    setSettings(false);
     const current = playRef.current;
     if (!canReveal(hasPlus, current.revealsUsed)) {
-      setMenu(false);
       onOpenPlus();
       return;
     }
+    armClock();
+    const stamped = flushElapsed(current);
     const result = kind === 'letter'
-      ? revealLetter(puzzle, current, hasPlus, FREE_REVEALS)
+      ? revealLetter(puzzle, stamped, hasPlus, FREE_REVEALS)
       : kind === 'word'
-        ? revealWord(puzzle, current, hasPlus, FREE_REVEALS)
-        : revealPuzzle(puzzle, current, hasPlus, FREE_REVEALS);
-    setMenu(false);
+        ? revealWord(puzzle, stamped, hasPlus, FREE_REVEALS)
+        : revealPuzzle(puzzle, stamped, hasPlus, FREE_REVEALS);
     if (result.blocked) {
       onOpenPlus();
       return;
     }
-    if (result.state.revealsUsed !== current.revealsUsed) setNote('Filled in');
+    if (result.state.revealsUsed !== stamped.revealsUsed) setNote('Filled in');
     commit(result.state);
   };
 
@@ -204,9 +282,11 @@ export function CrosswordPlay({ date, today, hasPlus, onBack, onOpenPlus }: Cros
           <h1 className="xw-title display-font">Mini</h1>
           <p className="xw-timer">{formatTime(play.elapsedMs)}</p>
         </div>
-        <span className="xw-budget">{hasPlus ? 'Plus' : `${left} left`}</span>
+        <span className="game-chip count-chip xw-reveals" data-xw-reveals role="status" aria-label={revealsLabel}>
+          {hasPlus ? 'Unlimited' : `${left} reveals left`}
+        </span>
       </header>
-      <p className="xw-note" role="status">{note}</p>
+      {note ? <p className="xw-note" role="status">{note}</p> : null}
       <CrosswordGrid
         puzzle={puzzle}
         play={play}
@@ -215,16 +295,25 @@ export function CrosswordPlay({ date, today, hasPlus, onBack, onOpenPlus }: Cros
           commit(selectCell(puzzle, playRef.current, row, col));
         }}
       />
-      <div className="xw-clue" aria-live="polite" data-xw-clue>
+      <div className={`xw-clue is-${play.dir}`} aria-live="polite" data-xw-clue>
         <button type="button" className="xw-clue-nav" data-xw-prev aria-label="Previous clue" onClick={() => commit(moveClue(puzzle, playRef.current, -1))}>
-          ‹
+          <span aria-hidden="true">‹</span>
         </button>
-        <p className="xw-clue-text" title={active?.clue ?? ''}>
+        <button
+          type="button"
+          className="xw-clue-body"
+          aria-label={`${clueLabel}. ${clueText}. Toggle direction`}
+          onClick={() => {
+            if (play.done) return;
+            const current = playRef.current;
+            commit(selectCell(puzzle, current, current.row, current.col));
+          }}
+        >
           <span className="xw-clue-kicker">{clueLabel}</span>
-          {active?.clue ?? ''}
-        </p>
+          <span className="xw-clue-text">{clueText}</span>
+        </button>
         <button type="button" className="xw-clue-nav" data-xw-next aria-label="Next clue" onClick={() => commit(moveClue(puzzle, playRef.current, 1))}>
-          ›
+          <span aria-hidden="true">›</span>
         </button>
       </div>
       <div className="xw-tools">
@@ -233,6 +322,8 @@ export function CrosswordPlay({ date, today, hasPlus, onBack, onOpenPlus }: Cros
           className="btn btn-glass xw-tool"
           data-xw-check
           onClick={() => {
+            setMenu(false);
+            setSettings(false);
             const next = checkGrid(puzzle, playRef.current);
             if (!next.done) setNote(next.marks.some(Boolean) ? 'Have another look' : 'Looking good');
             commit(next);
@@ -246,7 +337,9 @@ export function CrosswordPlay({ date, today, hasPlus, onBack, onOpenPlus }: Cros
             className="btn btn-glass xw-tool"
             data-xw-reveal
             aria-expanded={menu}
+            aria-haspopup="menu"
             onClick={() => {
+              setSettings(false);
               if (!canReveal(hasPlus, playRef.current.revealsUsed)) {
                 onOpenPlus();
                 return;
@@ -257,26 +350,45 @@ export function CrosswordPlay({ date, today, hasPlus, onBack, onOpenPlus }: Cros
             Reveal
           </button>
           {menu && (
-            <div className="xw-reveal-menu" role="menu">
-              <button type="button" data-xw-reveal-letter onClick={() => runReveal('letter')}>Letter</button>
-              <button type="button" data-xw-reveal-word onClick={() => runReveal('word')}>Word</button>
-              <button type="button" data-xw-reveal-puzzle onClick={() => runReveal('puzzle')}>Puzzle</button>
+            <div className="xw-reveal-menu" role="menu" aria-label="Reveal">
+              <button type="button" className="btn btn-glass" role="menuitem" data-xw-reveal-letter onClick={() => runReveal('letter')}>Letter</button>
+              <button type="button" className="btn btn-glass" role="menuitem" data-xw-reveal-word onClick={() => runReveal('word')}>Word</button>
+              <button type="button" className="btn btn-glass" role="menuitem" data-xw-reveal-puzzle onClick={() => runReveal('puzzle')}>Puzzle</button>
             </div>
           )}
         </div>
-        <label className="xw-skip">
-          <input
-            type="checkbox"
-            data-xw-skip
-            checked={play.skipFilled}
-            onChange={(event) => commit(setSkipFilled(playRef.current, event.target.checked))}
-          />
-          Skip filled
-        </label>
+        <div className="xw-settings-wrap">
+          <button
+            type="button"
+            className="btn-icon-only"
+            aria-label="Settings"
+            aria-expanded={settings}
+            aria-haspopup="dialog"
+            onClick={() => {
+              setMenu(false);
+              setSettings((open) => !open);
+            }}
+          >
+            <IconSettings size={20} />
+          </button>
+          {settings && (
+            <div className="xw-settings-menu" role="dialog" aria-label="Settings">
+              <label className="toggle-row">
+                <span>Skip filled</span>
+                <input
+                  type="checkbox"
+                  data-xw-skip
+                  checked={play.skipFilled}
+                  onChange={(event) => commit(setSkipFilled(playRef.current, event.target.checked))}
+                />
+              </label>
+            </div>
+          )}
+        </div>
       </div>
       <CrosswordKeyboard
-        onLetter={(letter) => commit(typeLetter(puzzle, playRef.current, letter))}
-        onBackspace={() => commit(backspace(puzzle, playRef.current))}
+        onLetter={(letter) => input((current) => typeLetter(puzzle, current, letter))}
+        onBackspace={() => input((current) => backspace(puzzle, current))}
       />
       {play.done && (
         <CrosswordComplete
@@ -284,7 +396,9 @@ export function CrosswordPlay({ date, today, hasPlus, onBack, onOpenPlus }: Cros
           label={date === today ? 'Daily' : shortDate(date)}
           elapsedMs={play.elapsedMs}
           reveals={play.revealsUsed}
-          onHub={onBack}
+          hasPlus={hasPlus}
+          onArchive={onArchive}
+          onHome={onHome}
         />
       )}
     </div>
