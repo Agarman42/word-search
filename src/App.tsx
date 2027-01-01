@@ -11,7 +11,7 @@ import { getPostDailyGoal } from './lib/homeGoals';
 import { parseChallengeFromHash, clearChallengeHash } from './lib/challenge';
 import { readLaunchIntent, stripLaunchParams } from './lib/launchRoutes';
 import { isPlusCommerceEnabled } from './lib/plus/flags';
-import { bootScreen, coerceReviewScreen } from './lib/wheel/reviewGate';
+import { bootScreen, coerceReviewScreen } from './lib/reviewGate';
 import { hasFinishedFirstDaily, shouldShowPlusOffer } from './lib/plus/placement';
 import { shouldShowDailyNudge } from './lib/dailyNudge';
 import { useInstallPrompt } from './hooks/useInstallPrompt';
@@ -34,14 +34,13 @@ import { dismissNewPacksWave, shouldShowNewPacksPopup } from './lib/newPacksWave
 import { usePlus } from './hooks/usePlus';
 import { PlusScreen } from './components/PlusScreen';
 import { LegalPage } from './components/LegalPage';
-import { GatedSwitcher } from './components/wheel/GameSwitcher';
-import { WheelHub } from './components/wheel/WheelHub';
-import { WheelPlay } from './components/wheel/WheelPlay';
+import { GatedSwitcher } from './components/games/GameSwitcher';
+import { PhraseHub } from './components/phrase/PhraseHub';
+import { PhraseArchive } from './components/phrase/PhraseArchive';
+import { PhrasePlay } from './components/phrase/PhrasePlay';
 import { CrosswordHub } from './components/crossword/CrosswordHub';
 import { CrosswordArchive } from './components/crossword/CrosswordArchive';
 import { CrosswordPlay } from './components/crossword/CrosswordPlay';
-import { canPlayWheelLevel } from './lib/wheel/rules';
-import { loadWheelProgress } from './lib/wheel/storage';
 
 type NavDirection = 'forward' | 'back' | 'tab';
 
@@ -50,7 +49,7 @@ const SCREEN_DEPTH: Partial<Record<Screen, number>> = {
   games: 0,
   stats: 0,
   settings: 0,
-  wheel: 1,
+  phrase: 1,
   crossword: 1,
   puzzles: 1,
   categories: 1,
@@ -84,10 +83,9 @@ export default function App() {
     const intent = readLaunchIntent(window.location.search);
     return bootScreen(intent, isPlusCommerceEnabled());
   });
-  const [wheelPhase, setWheelPhase] = useState<'hub' | 'play'>('hub');
-  const [wheelMode, setWheelMode] = useState<'daily' | 'level'>('daily');
-  const [wheelLevel, setWheelLevel] = useState(1);
-  const [wheelDate, setWheelDate] = useState(() => todayString());
+  const [pfPhase, setPfPhase] = useState<'hub' | 'archive' | 'play'>('hub');
+  const [pfMode, setPfMode] = useState<'daily' | 'trio'>('daily');
+  const [pfDate, setPfDate] = useState(() => todayString());
   const [xwPhase, setXwPhase] = useState<'hub' | 'archive' | 'play'>('hub');
   const [xwDate, setXwDate] = useState(() => todayString());
   const [navDirection, setNavDirection] = useState<NavDirection>('forward');
@@ -422,7 +420,7 @@ export default function App() {
 
   const handleNavigate = (target: Screen) => {
     if (target === 'home' && plus.commerceEnabled) {
-      setWheelPhase('hub');
+      setPfPhase('hub');
       navigateTo('games');
       return;
     }
@@ -456,8 +454,8 @@ export default function App() {
         state.settings.highContrast && 'high-contrast',
       ].filter(Boolean).join(' ')}
       data-screen={
-        screen === 'wheel' && wheelPhase === 'play'
-          ? 'wheelplay'
+        screen === 'phrase' && pfPhase === 'play'
+          ? 'phraseplay'
           : screen === 'crossword' && xwPhase === 'play'
             ? 'crosswordplay'
             : screen
@@ -516,9 +514,10 @@ export default function App() {
             lightBackground={lightBackground}
             onToggleLight={(v) => patchSettings({ lightBackground: v })}
             onWordSearch={() => navigateTo('home')}
-            onLetterWheel={() => {
-              setWheelPhase('hub');
-              navigateTo('wheel');
+            onPhraseFlip={() => {
+              setPfPhase('hub');
+              setPfDate(todayString());
+              navigateTo('phrase');
             }}
             onMiniCrossword={() => {
               setXwPhase('hub');
@@ -527,48 +526,61 @@ export default function App() {
             }}
           />
         )}
-        {screen === 'wheel' && plus.commerceEnabled && wheelPhase === 'hub' && (
-          <WheelHub
+        {screen === 'phrase' && plus.commerceEnabled && pfPhase === 'hub' && (
+          <PhraseHub
             date={todayString()}
             hasPlus={plus.hasPlus}
             commerceEnabled={plus.commerceEnabled}
             onBack={() => navigateTo('games')}
             onPlayDaily={() => {
-              setWheelDate(todayString());
-              setWheelMode('daily');
-              setWheelPhase('play');
+              setPfDate(todayString());
+              setPfMode('daily');
+              setPfPhase('play');
             }}
-            onPlayLevel={(nextLevel) => {
-              setWheelLevel(nextLevel);
-              setWheelMode('level');
-              setWheelPhase('play');
+            onPlayTrio={() => {
+              setPfDate(todayString());
+              setPfMode('trio');
+              setPfPhase('play');
             }}
-            onOpenPlus={() => openPlus('wheel')}
+            onOpenArchive={() => setPfPhase('archive')}
+            onOpenPlus={() => openPlus('phrase')}
           />
         )}
-        {screen === 'wheel' && plus.commerceEnabled && wheelPhase === 'play' && (
-          <WheelPlay
-            key={`${wheelMode}-${wheelMode === 'daily' ? wheelDate : wheelLevel}`}
-            mode={wheelMode}
-            date={wheelDate}
-            level={wheelLevel}
+        {screen === 'phrase' && plus.commerceEnabled && pfPhase === 'archive' && (
+          <PhraseArchive
+            today={todayString()}
             hasPlus={plus.hasPlus}
             commerceEnabled={plus.commerceEnabled}
-            haptics={state.settings.haptics}
-            sound={state.settings.sound}
-            soundPack={state.settings.soundPack}
-            onBack={() => setWheelPhase('hub')}
-            onPlayLevel={() => {
-              const progress = loadWheelProgress();
-              let next = Math.max(1, progress.unlockedLevel);
-              if (!canPlayWheelLevel(next, plus.commerceEnabled, plus.hasPlus)) next = 20;
-              setWheelMode('level');
-              setWheelLevel(next);
+            onBack={() => setPfPhase('hub')}
+            onPlay={(nextDate) => {
+              setPfDate(nextDate);
+              setPfMode('daily');
+              setPfPhase('play');
             }}
-            onNextLevel={(nextLevel) => setWheelLevel(nextLevel)}
-            onOpenPlus={() => {
-              setWheelPhase('hub');
-              openPlus('wheel');
+            onOpenPlus={() => openPlus('phrase')}
+          />
+        )}
+        {screen === 'phrase' && plus.commerceEnabled && pfPhase === 'play' && (
+          <PhrasePlay
+            key={`${pfMode}-${pfDate}`}
+            mode={pfMode}
+            date={pfDate}
+            today={todayString()}
+            hasPlus={plus.hasPlus}
+            haptics={state.settings.haptics}
+            reduceMotion={state.settings.reduceMotion}
+            onBack={() => setPfPhase(pfMode === 'daily' && pfDate !== todayString() ? 'archive' : 'hub')}
+            onArchive={() => {
+              if (plus.hasPlus) {
+                setPfPhase('archive');
+                return;
+              }
+              setPfPhase('hub');
+              openPlus('phrase');
+            }}
+            onHome={() => {
+              setPfPhase('hub');
+              navigateTo('games');
             }}
           />
         )}
@@ -816,7 +828,7 @@ export default function App() {
       <VersionFooter />
       <Navigation
         screen={screen}
-        hide={(screen === 'wheel' && wheelPhase === 'play') || (screen === 'crossword' && xwPhase === 'play')}
+        hide={(screen === 'phrase' && pfPhase === 'play') || (screen === 'crossword' && xwPhase === 'play')}
         onNavigate={handleNavigate}
       />
       {showNewPacks && screen === 'home' && (

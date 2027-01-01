@@ -1,0 +1,447 @@
+.app[data-screen='phraseplay'] {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+.app[data-screen='phraseplay'] .app-main {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: calc(var(--version-height) + var(--safe-bottom) + 2px);
+}
+
+.app[data-screen='phraseplay'] .plus-review-chip {
+  margin: 2px 10px 0;
+  padding: 2px 8px;
+  font-size: 0.66rem;
+  line-height: 1.2;
+}
+
+.app[data-screen='phraseplay'] .version-footer {
+  bottom: calc(var(--safe-bottom) + 2px);
+}
+
+.pf-hub .wheel-hub-card {
+  min-height: 0;
+}
+
+.pf-hub .pf-today {
+  grid-column: 1 / -1;
+  min-height: 148px;
+}
+
+.pf-archive-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.pf-archive-row {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pf-play {
+  flex: 1;
+  min-height: 0;
+  width: min(100%, 520px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 8px;
+  padding: 0 12px;
+  overflow: hidden;
+  touch-action: manipulation;
+  outline: none;
+}
+
+.pf-play:focus,
+.pf-play:focus-visible {
+  outline: none;
+}
+
+.pf-top,
+.pf-meters,
+.pf-board,
+.pf-status,
+.pf-actions,
+.pf-keys {
+  flex: 0 0 auto;
+}
+
+.pf-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.pf-top-copy {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.pf-kicker {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.pf-category {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pf-score {
+  margin: 0;
+  min-width: 3.2rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  font-size: 1.05rem;
+  letter-spacing: -0.03em;
+}
+
+.pf-meters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 18px;
+}
+
+.pf-strikes,
+.pf-vowels {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pf-strikes span,
+.pf-vowels span {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 28%, transparent);
+  background: transparent;
+}
+
+.pf-strikes span.is-out {
+  background: #e11d48;
+  box-shadow: none;
+}
+
+.pf-vowels span.is-left {
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.pf-vowels span.is-spent {
+  opacity: 0.45;
+}
+
+.pf-board {
+  width: 100%;
+  aspect-ratio: 14 / 4.35;
+  display: grid;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  container-type: inline-size;
+  perspective: 700px;
+}
+
+.pf-row {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 3px;
+  min-height: 0;
+}
+
+.pf-gap,
+.pf-mark,
+.pf-tile {
+  min-width: 0;
+  min-height: 0;
+}
+
+.pf-mark {
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+  font-weight: 700;
+  font-size: calc((100cqi - 39px) / 14 * 0.5);
+  line-height: 1;
+}
+
+.pf-tile {
+  position: relative;
+  border-radius: 5px;
+  background: var(--grid-paper, var(--card-bg));
+  box-shadow: inset 0 0 0 1px var(--grid-line, var(--border));
+  color: var(--text);
+  overflow: hidden;
+}
+
+.pf-tile-letter {
+  position: absolute;
+  inset: 1px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: calc((100cqi - 39px) / 14 * 0.66);
+  line-height: 1;
+}
+
+.pf-tile.is-open {
+  background: color-mix(in srgb, var(--accent) 18%, var(--card-bg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 62%, var(--border));
+}
+
+.pf-tile.is-guess .pf-tile-letter {
+  color: var(--accent);
+}
+
+.pf-tile.is-flip {
+  animation: pfFlip 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pf-board.is-shake {
+  animation: pfShake 0.32s ease;
+}
+
+@keyframes pfFlip {
+  from { transform: rotateX(86deg); }
+  to { transform: rotateX(0); }
+}
+
+@keyframes pfShake {
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(-4px); }
+  70% { transform: translateX(4px); }
+}
+
+.pf-status {
+  margin: 0;
+  min-height: 2.4em;
+  max-height: 2.4em;
+  overflow: hidden;
+  text-align: center;
+  font-size: 0.82rem;
+  line-height: 1.2;
+  color: var(--text-secondary);
+}
+
+.pf-status.is-good {
+  color: #047857;
+}
+
+.pf-status.is-bad {
+  color: #be123c;
+}
+
+html.theme-dark .pf-status.is-good {
+  color: #34d399;
+}
+
+html.theme-dark .pf-status.is-bad {
+  color: #fb7185;
+}
+
+.pf-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.pf-action {
+  flex: 1;
+  min-height: 44px;
+  padding: 8px 16px;
+  justify-content: center;
+  text-align: center;
+}
+
+.pf-keys {
+  display: grid;
+  gap: 4px;
+  margin-top: auto;
+}
+
+.pf-key-row {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  height: 44px;
+}
+
+.pf-key {
+  position: relative;
+  flex: 1 1 0;
+  max-width: 52px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--card-bg);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--card-border), 0 1px 0 rgba(28, 22, 16, 0.06);
+  font: inherit;
+  font-weight: 750;
+  font-size: 0.95rem;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pf-key:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pf-key:active:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 24%, var(--card-bg));
+  transform: translateY(1px);
+}
+
+.pf-key.is-hit {
+  background: color-mix(in srgb, var(--accent) 28%, var(--card-bg));
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.pf-key.is-miss {
+  color: var(--text-muted);
+  text-decoration: line-through;
+  background: color-mix(in srgb, var(--text) 8%, var(--card-bg));
+}
+
+.pf-key:disabled {
+  opacity: 0.55;
+}
+
+.pf-key.is-hit:disabled,
+.pf-key.is-miss:disabled {
+  opacity: 1;
+}
+
+.pf-key-wide {
+  flex: 1.55 1 0;
+  max-width: 72px;
+}
+
+.pf-coin {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.pf-answer {
+  margin: 0 16px;
+  text-align: center;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+}
+
+.pf-finish {
+  z-index: 420;
+}
+
+.pf-finish .game-complete-card {
+  width: min(360px, 100%);
+  max-height: calc(100dvh - 28px);
+  overflow: hidden;
+}
+
+.pf-finish .complete-hero {
+  padding: 14px 16px 4px;
+}
+
+.pf-finish .complete-check-ring {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 8px;
+}
+
+.pf-finish .complete-headline {
+  font-size: 1.35rem;
+}
+
+.pf-finish .complete-hero-stat {
+  padding-bottom: 6px;
+}
+
+.pf-finish .complete-hero-value {
+  font-size: 2rem;
+}
+
+.pf-finish .complete-stat-row {
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  padding: 0 12px 4px;
+}
+
+.pf-finish .complete-stat-pill {
+  padding: 8px 4px;
+}
+
+.pf-finish .complete-stat-pill-val {
+  font-size: 1.15rem;
+}
+
+.pf-finish .complete-actions {
+  padding: 10px 16px 14px;
+}
+
+@media (min-height: 800px) {
+  .pf-key-row {
+    height: 48px;
+  }
+}
+
+@media (min-width: 800px) {
+  .pf-keys {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-tile.is-flip,
+  .pf-board.is-shake,
+  .pf-key,
+  .pf-finish {
+    animation: none;
+    transition: none;
+  }
+}
+
+.reduce-motion .pf-tile.is-flip,
+.reduce-motion .pf-board.is-shake,
+.reduce-motion .pf-key,
+.reduce-motion .pf-finish {
+  animation: none;
+  transition: none;
+}

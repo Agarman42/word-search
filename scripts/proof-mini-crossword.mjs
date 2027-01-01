@@ -143,7 +143,7 @@ async function reviewPage(browser, viewport) {
   await page.locator('[data-game-switcher]').waitFor();
   await page.waitForFunction(() => document.fonts.ready.then(() => true));
   const version = await page.locator('.version-footer').innerText();
-  if (!version.includes('2.17.0')) throw new Error(`Version footer missing 2.17.0: ${version}`);
+  if (!version.includes('2.18.0')) throw new Error(`Version footer missing 2.18.0: ${version}`);
   return page;
 }
 
@@ -281,16 +281,18 @@ async function main() {
       return {
         switcher: Boolean(document.querySelector('[data-game-switcher]')),
         wheel: Boolean(document.querySelector('[data-wheel-play], [data-wheel-hub], [data-games-wheel]')),
+        phrase: Boolean(document.querySelector('[data-pf-play], [data-pf-hub], [data-games-phrase]')),
         crossword: Boolean(document.querySelector('[data-xw-play], [data-xw-hub], [data-games-crossword]')),
         wheelLabel: text.includes('Letter Wheel'),
+        phraseLabel: text.includes('Phrase Flip'),
         miniLabel: text.includes('Mini Crossword'),
       };
     });
-    if (leaked.switcher || leaked.wheel || leaked.crossword || leaked.wheelLabel || leaked.miniLabel) {
+    if (leaked.switcher || leaked.wheel || leaked.phrase || leaked.crossword || leaked.wheelLabel || leaked.phraseLabel || leaked.miniLabel) {
       throw new Error(`Normal visitor can see a gated game: ${JSON.stringify(leaked)}`);
     }
     const visitorVersion = await visitor.locator('.version-footer').innerText();
-    if (!visitorVersion.includes('2.17.0')) throw new Error(`Visitor version missing 2.17.0: ${visitorVersion}`);
+    if (!visitorVersion.includes('2.18.0')) throw new Error(`Visitor version missing 2.18.0: ${visitorVersion}`);
     await shot(visitor, 'normal-visitor.png');
     await visitor.close();
     console.log('proof ok');

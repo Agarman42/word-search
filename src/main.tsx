@@ -6,8 +6,9 @@ import { initPwaUpdates } from './lib/pwaUpdate';
 import './index.css';
 import './newPacks.css';
 import './plus.css';
-import './wheel.css';
+import './games.css';
 import './crossword.css';
+import './phrase.css';
 
 initPwaUpdates();
 

@@ -1,0 +1,91 @@
+import { useMemo, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
+import { phraseDailyStreak, loadPhraseProgress } from '../../lib/phrase/storage';
+import { IconTrophy } from '../Icons';
+
+interface PhraseCompleteProps {
+  date: string;
+  label: string;
+  outcome: 'solved' | 'failed' | 'time';
+  score: number;
+  letters: number;
+  strikes: number;
+  phrase: string;
+  hasPlus: boolean;
+  onArchive: () => void;
+  onHome: () => void;
+}
+
+export function PhraseComplete({
+  date,
+  label,
+  outcome,
+  score,
+  letters,
+  strikes,
+  phrase,
+  hasPlus,
+  onArchive,
+  onHome,
+}: PhraseCompleteProps) {
+  const progress = useMemo(() => loadPhraseProgress(), []);
+  const streak = phraseDailyStreak(progress, date);
+  const headline = outcome === 'failed' ? 'So close' : outcome === 'time' ? 'Time is up' : 'Puzzle complete';
+  const summary = outcome === 'failed'
+    ? `So close. The phrase was ${phrase}. Score 0. Streak ${streak}.`
+    : `Score ${score}. Letters ${letters}. Strikes ${strikes}. Streak ${streak}.`;
+
+  const dialog = (
+    <div className="game-complete-overlay pf-finish" data-pf-complete role="dialog" aria-modal="true" aria-label={headline}>
+      <div className="game-complete-card">
+        <div className="complete-scroll">
+          <div className="complete-hero">
+            {outcome === 'solved' && (
+              <div className="wheel-burst" aria-hidden="true">
+                {Array.from({ length: 16 }, (_, i) => (
+                  <span key={i} className="wheel-burst-bit" style={{ '--i': i } as CSSProperties} />
+                ))}
+              </div>
+            )}
+            <div className="complete-check-ring">
+              <IconTrophy size={32} className="complete-check-icon" />
+            </div>
+            <p className="complete-eyebrow">{label}</p>
+            <h2 className="complete-headline">{headline}</h2>
+          </div>
+          <div className="complete-hero-stat">
+            <span className="complete-hero-value" data-pf-final-score>{score}</span>
+            <span className="complete-hero-label">score</span>
+          </div>
+          <div className="complete-stat-row">
+            <div className="complete-stat-pill">
+              <span className="complete-stat-pill-val">{letters}</span>
+              <span className="complete-stat-pill-lbl">Letters</span>
+            </div>
+            <div className="complete-stat-pill">
+              <span className="complete-stat-pill-val">{strikes}</span>
+              <span className="complete-stat-pill-lbl">Strikes</span>
+            </div>
+            <div className="complete-stat-pill">
+              <span className="complete-stat-pill-val">{streak}</span>
+              <span className="complete-stat-pill-lbl">Streak</span>
+            </div>
+          </div>
+          <p className="pf-answer" data-pf-answer>{phrase}</p>
+          <p className="xw-summary" data-pf-summary>{summary}</p>
+          <div className="complete-actions">
+            <button type="button" className="btn btn-primary btn-complete-primary" autoFocus onClick={onArchive}>
+              {hasPlus ? 'Play the archive' : 'Get Plus for the archive'}
+            </button>
+            <button type="button" className="btn btn-glass btn-complete-secondary" onClick={onHome}>
+              Home
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  if (typeof document === 'undefined') return dialog;
+  return createPortal(dialog, document.body);
+}
