@@ -41,6 +41,6 @@ export function bootScreen(
 }
 
 export function coerceReviewScreen(screen: Screen, commerceEnabled: boolean): Screen {
-  if (!commerceEnabled && (screen === 'games' || screen === 'wheel')) return 'home';
+  if (!commerceEnabled && (screen === 'games' || screen === 'wheel' || screen === 'crossword')) return 'home';
   return screen;
 }

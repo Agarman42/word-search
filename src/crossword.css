@@ -1,0 +1,361 @@
+.app[data-screen='crosswordplay'] {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+.app[data-screen='crosswordplay'] .app-main {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: calc(var(--version-height) + var(--safe-bottom) + 2px);
+}
+
+.app[data-screen='crosswordplay'] .plus-review-chip {
+  margin: 2px 10px 0;
+  padding: 2px 8px;
+  font-size: 0.66rem;
+  line-height: 1.2;
+}
+
+.app[data-screen='crosswordplay'] .version-footer {
+  bottom: calc(var(--safe-bottom) + 2px);
+}
+
+.xw-hub,
+.xw-archive {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.xw-archive-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.xw-archive-row {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.xw-play {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 2px 8px 0;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+.xw-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: 36px;
+}
+
+.xw-top-center {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.xw-title {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.1;
+}
+
+.xw-timer {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.xw-budget {
+  min-width: 52px;
+  text-align: right;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.xw-note {
+  flex: 0 0 auto;
+  min-height: 1.05em;
+  margin: 0;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.xw-board {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+
+.xw-grid {
+  width: min(100cqi, 100cqb, 100%, 420px);
+  height: min(100cqi, 100cqb, 100%, 420px);
+  aspect-ratio: 1;
+  display: grid;
+  grid-template-rows: repeat(var(--n), minmax(0, 1fr));
+  gap: 3px;
+  user-select: none;
+}
+
+.xw-row {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 3px;
+  min-height: 0;
+}
+
+.xw-cell {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 6px;
+  background: var(--grid-paper);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--grid-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.xw-cell.is-black {
+  background: #221e18;
+  box-shadow: none;
+  cursor: default;
+}
+
+html.theme-dark .xw-cell.is-black {
+  background: #05050a;
+}
+
+.xw-cell.is-word {
+  background: rgba(139, 92, 246, 0.14);
+}
+
+.xw-cell.is-selected {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  z-index: 1;
+}
+
+.xw-cell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.xw-cell.is-check {
+  background: rgba(217, 119, 6, 0.28);
+}
+
+.xw-cell.is-revealed .xw-letter {
+  color: var(--accent);
+}
+
+.xw-num {
+  position: absolute;
+  top: 1px;
+  left: 3px;
+  font-size: 0.55rem;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.xw-letter {
+  font-size: clamp(0.95rem, 5cqb, 1.6rem);
+  font-weight: 750;
+  line-height: 1;
+}
+
+.xw-clue {
+  flex: 0 0 auto;
+  min-height: 2.5em;
+  display: grid;
+  grid-template-columns: 32px 1fr 32px;
+  gap: 4px;
+  align-items: center;
+}
+
+.xw-clue-text {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  max-height: 2.4em;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.xw-clue-kicker {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.xw-clue-nav,
+.xw-reveal-menu button {
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.xw-clue-nav {
+  height: 32px;
+}
+
+.xw-clue-nav:focus-visible,
+.xw-key:focus-visible,
+.xw-tool:focus-visible,
+.xw-reveal-menu button:focus-visible,
+.xw-archive-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.xw-tools {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+}
+
+.xw-tool {
+  min-height: 32px;
+  padding: 0 10px;
+}
+
+.xw-reveal-wrap {
+  position: relative;
+}
+
+.xw-reveal-menu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 4px);
+  z-index: 4;
+  display: grid;
+  gap: 4px;
+  min-width: 108px;
+}
+
+.xw-reveal-menu button {
+  min-height: 32px;
+  text-align: left;
+  padding: 0 10px;
+}
+
+.xw-skip {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--text-secondary);
+}
+
+.xw-keys {
+  flex: 0 0 auto;
+  display: grid;
+  gap: 3px;
+}
+
+.xw-key-row {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  height: 32px;
+}
+
+.xw-key {
+  flex: 1 1 0;
+  max-width: 42px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--card-bg);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--card-border);
+  font: inherit;
+  font-weight: 750;
+  font-size: 0.85rem;
+  padding: 0;
+}
+
+.xw-key-wide {
+  flex: 1.4 1 0;
+  max-width: 64px;
+  font-size: 0.68rem;
+}
+
+.xw-summary {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.xw-finish .game-complete-card {
+  width: min(360px, 100%);
+  max-height: calc(100dvh - 24px);
+  overflow: hidden;
+  padding: 16px 14px;
+}
+
+.xw-finish .complete-headline {
+  font-size: 1.35rem;
+}
+
+@media (min-width: 800px) {
+  .xw-keys {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xw-cell,
+  .xw-key,
+  .xw-finish {
+    transition: none;
+    animation: none;
+  }
+}

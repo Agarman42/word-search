@@ -7,6 +7,7 @@ import './index.css';
 import './newPacks.css';
 import './plus.css';
 import './wheel.css';
+import './crossword.css';
 
 initPwaUpdates();
 

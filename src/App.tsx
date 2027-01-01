@@ -37,6 +37,9 @@ import { LegalPage } from './components/LegalPage';
 import { GatedSwitcher } from './components/wheel/GameSwitcher';
 import { WheelHub } from './components/wheel/WheelHub';
 import { WheelPlay } from './components/wheel/WheelPlay';
+import { CrosswordHub } from './components/crossword/CrosswordHub';
+import { CrosswordArchive } from './components/crossword/CrosswordArchive';
+import { CrosswordPlay } from './components/crossword/CrosswordPlay';
 import { canPlayWheelLevel } from './lib/wheel/rules';
 import { loadWheelProgress } from './lib/wheel/storage';
 
@@ -48,6 +51,7 @@ const SCREEN_DEPTH: Partial<Record<Screen, number>> = {
   stats: 0,
   settings: 0,
   wheel: 1,
+  crossword: 1,
   puzzles: 1,
   categories: 1,
   packs: 1,
@@ -84,6 +88,8 @@ export default function App() {
   const [wheelMode, setWheelMode] = useState<'daily' | 'level'>('daily');
   const [wheelLevel, setWheelLevel] = useState(1);
   const [wheelDate, setWheelDate] = useState(() => todayString());
+  const [xwPhase, setXwPhase] = useState<'hub' | 'archive' | 'play'>('hub');
+  const [xwDate, setXwDate] = useState(() => todayString());
   const [navDirection, setNavDirection] = useState<NavDirection>('forward');
   const [puzzleTab, setPuzzleTab] = useState<PuzzleTab>('categories');
   const [activeCategory, setActiveCategory] = useState<CategoryId | null>(null);
@@ -449,7 +455,13 @@ export default function App() {
         state.settings.reduceMotion && 'reduce-motion',
         state.settings.highContrast && 'high-contrast',
       ].filter(Boolean).join(' ')}
-      data-screen={screen === 'wheel' && wheelPhase === 'play' ? 'wheelplay' : screen}
+      data-screen={
+        screen === 'wheel' && wheelPhase === 'play'
+          ? 'wheelplay'
+          : screen === 'crossword' && xwPhase === 'play'
+            ? 'crosswordplay'
+            : screen
+      }
     >
       <AmbientBackground />
       {plus.commerceEnabled && (
@@ -508,6 +520,11 @@ export default function App() {
               setWheelPhase('hub');
               navigateTo('wheel');
             }}
+            onMiniCrossword={() => {
+              setXwPhase('hub');
+              setXwDate(todayString());
+              navigateTo('crossword');
+            }}
           />
         )}
         {screen === 'wheel' && plus.commerceEnabled && wheelPhase === 'hub' && (
@@ -552,6 +569,46 @@ export default function App() {
             onOpenPlus={() => {
               setWheelPhase('hub');
               openPlus('wheel');
+            }}
+          />
+        )}
+        {screen === 'crossword' && plus.commerceEnabled && xwPhase === 'hub' && (
+          <CrosswordHub
+            date={todayString()}
+            hasPlus={plus.hasPlus}
+            commerceEnabled={plus.commerceEnabled}
+            onBack={() => navigateTo('games')}
+            onPlayDaily={() => {
+              setXwDate(todayString());
+              setXwPhase('play');
+            }}
+            onOpenArchive={() => setXwPhase('archive')}
+            onOpenPlus={() => openPlus('crossword')}
+          />
+        )}
+        {screen === 'crossword' && plus.commerceEnabled && xwPhase === 'archive' && (
+          <CrosswordArchive
+            today={todayString()}
+            hasPlus={plus.hasPlus}
+            commerceEnabled={plus.commerceEnabled}
+            onBack={() => setXwPhase('hub')}
+            onPlay={(date) => {
+              setXwDate(date);
+              setXwPhase('play');
+            }}
+            onOpenPlus={() => openPlus('crossword')}
+          />
+        )}
+        {screen === 'crossword' && plus.commerceEnabled && xwPhase === 'play' && (
+          <CrosswordPlay
+            key={xwDate}
+            date={xwDate}
+            today={todayString()}
+            hasPlus={plus.hasPlus}
+            onBack={() => setXwPhase('hub')}
+            onOpenPlus={() => {
+              setXwPhase('hub');
+              openPlus('crossword');
             }}
           />
         )}
@@ -747,7 +804,7 @@ export default function App() {
       <VersionFooter />
       <Navigation
         screen={screen}
-        hide={screen === 'wheel' && wheelPhase === 'play'}
+        hide={(screen === 'wheel' && wheelPhase === 'play') || (screen === 'crossword' && xwPhase === 'play')}
         onNavigate={handleNavigate}
       />
       {showNewPacks && screen === 'home' && (
