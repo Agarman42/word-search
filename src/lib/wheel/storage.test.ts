@@ -4,6 +4,7 @@ import {
   emptyWheelState,
   finishWheelSession,
   levelKey,
+  wheelDailyStreak,
   loadWheelProgress,
   parseWheelState,
   resumeOrStart,
@@ -104,5 +105,18 @@ describe('wheel storage', () => {
     expect(faster.stats.solved).toBe(1);
     expect(faster.stats.bestDailyMs).toBe(4000);
     expect(faster.clears[key].timeMs).toBe(4000);
+  });
+
+  it('keeps a faster level time and counts a daily streak', () => {
+    const first = finishWheelSession(emptyWheelState(), run({ elapsedMs: 8000 }), 1);
+    const faster = finishWheelSession(first, run({ elapsedMs: 3000 }), 2);
+    expect(faster.stats.solved).toBe(1);
+    expect(faster.clears[levelKey(1)].timeMs).toBe(3000);
+    let state = emptyWheelState();
+    state = finishWheelSession(state, run({ kind: 'daily', key: dailyKey('2026-04-01'), seed: 'a' }), 1);
+    state = finishWheelSession(state, run({ kind: 'daily', key: dailyKey('2026-04-02'), seed: 'b' }), 2);
+    expect(wheelDailyStreak(state, '2026-04-02')).toBe(2);
+    expect(wheelDailyStreak(state, '2026-04-03')).toBe(2);
+    expect(wheelDailyStreak(state, '2026-04-04')).toBe(0);
   });
 });

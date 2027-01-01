@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { WheelPuzzle } from '../../lib/wheel/generate';
 import { cellKey, coveredCells } from '../../lib/wheel/rules';
 
@@ -15,7 +16,11 @@ export function WheelGrid({ puzzle, found, revealed }: WheelGridProps) {
       className="wheel-grid"
       role="grid"
       aria-label="Target words"
-      style={{ gridTemplateColumns: `repeat(${puzzle.cols}, var(--wheel-cell))` }}
+      style={{
+        gridTemplateColumns: `repeat(${puzzle.cols}, var(--wheel-cell))`,
+        '--wheel-cols': puzzle.cols,
+        '--wheel-rows': puzzle.rows,
+      } as CSSProperties}
     >
       {puzzle.grid.map((row, r) =>
         row.map((letter, c) => {

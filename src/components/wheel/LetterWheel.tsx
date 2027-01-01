@@ -4,6 +4,7 @@ interface LetterWheelProps {
   letters: readonly string[];
   path: readonly number[];
   disabled?: boolean;
+  shakeKey?: number;
   onDown: (index: number) => void;
   onEnter: (index: number) => void;
   onNudge: () => void;
@@ -23,6 +24,7 @@ export function LetterWheel({
   letters,
   path,
   disabled,
+  shakeKey = 0,
   onDown,
   onEnter,
   onNudge,
@@ -39,6 +41,14 @@ export function LetterWheel({
     face.addEventListener('touchmove', block, { passive: false });
     return () => face.removeEventListener('touchmove', block);
   }, []);
+
+  useEffect(() => {
+    const face = faceRef.current;
+    if (!face || shakeKey === 0) return;
+    face.classList.remove('is-shake');
+    void face.offsetWidth;
+    face.classList.add('is-shake');
+  }, [shakeKey]);
 
   const hitIndex = (clientX: number, clientY: number): number | null => {
     const face = faceRef.current;

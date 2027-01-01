@@ -32,30 +32,38 @@ describe('wheel words', () => {
 });
 
 describe('wheel generator', () => {
-  it('raises the letter count and the shortest target as levels climb', () => {
-    expect(wheelLevelSpec(1)).toMatchObject({ letters: 5, minLen: 3 });
-    expect(wheelLevelSpec(13)).toMatchObject({ letters: 6, minLen: 3 });
-    expect(wheelLevelSpec(40)).toMatchObject({ letters: 6, minLen: 4 });
-    expect(wheelLevelSpec(60)).toMatchObject({ letters: 7, minLen: 3 });
-    expect(wheelLevelSpec(80)).toMatchObject({ letters: 7, minLen: 4 });
-    expect(dailyWheelSpec()).toMatchObject({ letters: 6, minTargets: 4, maxTargets: 6 });
+  it('raises the letter count and the target range as levels climb', () => {
+    expect(wheelLevelSpec(1)).toMatchObject({ letters: 5, minTargets: 4, maxTargets: 6 });
+    expect(wheelLevelSpec(5)).toMatchObject({ letters: 5, minTargets: 5, maxTargets: 7 });
+    expect(wheelLevelSpec(13)).toMatchObject({ letters: 6, minTargets: 7, maxTargets: 9 });
+    expect(wheelLevelSpec(40)).toMatchObject({ letters: 6, minTargets: 8, maxTargets: 10 });
+    expect(wheelLevelSpec(60)).toMatchObject({ letters: 7, minTargets: 7, maxTargets: 9 });
+    expect(wheelLevelSpec(80)).toMatchObject({ letters: 7, minTargets: 7, maxTargets: 9 });
+    expect(dailyWheelSpec()).toMatchObject({ letters: 6, minTargets: 7, maxTargets: 10, minLengths: 2 });
   });
 
   it('builds a deterministic solvable puzzle for thousands of seeds', () => {
     let date = '2016-01-01';
     const signatures = new Set<string>();
+    let dailiesWithBonus = 0;
     for (let i = 0; i < 3000; i++) {
       const puzzle = generateDailyWheel(date);
       expect(generateDailyWheel(date)).toEqual(puzzle);
       const check = validateWheelPuzzle(puzzle);
       expect(check.ok, `${date} ${check.reason ?? ''}`).toBe(true);
       expect(puzzle.letters).toHaveLength(6);
+      expect(puzzle.targets.length).toBeGreaterThanOrEqual(7);
+      expect(puzzle.targets.length).toBeLessThanOrEqual(10);
+      expect(puzzle.targets.some((target) => target.word.length === puzzle.letters.length)).toBe(true);
+      expect(new Set(puzzle.targets.map((target) => target.word.length)).size).toBeGreaterThanOrEqual(2);
       expect(puzzle.rows).toBeLessThanOrEqual(6);
       expect(puzzle.cols).toBeLessThanOrEqual(7);
+      if (puzzle.bonus.length > 0) dailiesWithBonus += 1;
       signatures.add(puzzle.letters.join(''));
       date = addDaysToDateString(date, 1);
     }
     expect(signatures.size).toBeGreaterThan(100);
+    expect(dailiesWithBonus).toBeGreaterThan(2700);
 
     for (let level = 1; level <= 3000; level++) {
       const puzzle = generateLevelWheel(level);
@@ -68,6 +76,8 @@ describe('wheel generator', () => {
       expect(puzzle.letters).toHaveLength(spec.letters);
       expect(puzzle.targets.length).toBeGreaterThanOrEqual(spec.minTargets);
       expect(puzzle.targets.length).toBeLessThanOrEqual(spec.maxTargets);
+      expect(puzzle.targets.some((target) => target.word.length === puzzle.letters.length)).toBe(true);
+      expect(new Set(puzzle.targets.map((target) => target.word.length)).size).toBeGreaterThanOrEqual(spec.minLengths);
       for (const target of puzzle.targets) {
         expect(target.word.length).toBeGreaterThanOrEqual(spec.minLen);
         expect(target.word.length).toBeLessThanOrEqual(spec.maxLen);

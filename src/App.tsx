@@ -37,6 +37,8 @@ import { LegalPage } from './components/LegalPage';
 import { GatedSwitcher } from './components/wheel/GameSwitcher';
 import { WheelHub } from './components/wheel/WheelHub';
 import { WheelPlay } from './components/wheel/WheelPlay';
+import { canPlayWheelLevel } from './lib/wheel/rules';
+import { loadWheelProgress } from './lib/wheel/storage';
 
 type NavDirection = 'forward' | 'back' | 'tab';
 
@@ -539,7 +541,13 @@ export default function App() {
             sound={state.settings.sound}
             soundPack={state.settings.soundPack}
             onBack={() => setWheelPhase('hub')}
-            onLevels={() => setWheelPhase('hub')}
+            onPlayLevel={() => {
+              const progress = loadWheelProgress();
+              let next = Math.max(1, progress.unlockedLevel);
+              if (!canPlayWheelLevel(next, plus.commerceEnabled, plus.hasPlus)) next = 20;
+              setWheelMode('level');
+              setWheelLevel(next);
+            }}
             onNextLevel={(nextLevel) => setWheelLevel(nextLevel)}
             onOpenPlus={() => {
               setWheelPhase('hub');

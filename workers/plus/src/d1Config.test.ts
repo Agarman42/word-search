@@ -51,8 +51,13 @@ describe('D1 placeholder guard', () => {
     expect(await response.json()).toEqual({ error: 'd1_database_id_placeholder' });
   });
 
-  it('leaves the committed wrangler file on the placeholder until setup replaces it', () => {
+  it('accepts the committed D1 id when it is a real uuid', () => {
     const committed = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
-    expect(assessD1Wrangler(committed)).toBe('d1_database_id_placeholder');
+    expect(assessD1Wrangler(committed)).toBeNull();
+    const match = committed.match(/database_id\s*=\s*"([^"]+)"/);
+    const id = match?.[1] ?? '';
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+    expect(id).not.toBe(PLACEHOLDER_D1_DATABASE_ID);
+    expect(id.includes('placeholder')).toBe(false);
   });
 });

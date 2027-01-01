@@ -1,3 +1,5 @@
+import { addDaysToDateString } from '../rng';
+
 export const WHEEL_STORAGE_KEY = 'wordseek-wheel-v1';
 
 export interface WheelRun {
@@ -45,6 +47,17 @@ export function dailyKey(date: string): string {
 
 export function levelKey(level: number): string {
   return `level:${Math.max(1, Math.floor(level))}`;
+}
+
+/** Consecutive cleared dailies ending today, or yesterday when today is still open. */
+export function wheelDailyStreak(state: WheelState, today: string): number {
+  let cursor = state.clears[dailyKey(today)] ? today : addDaysToDateString(today, -1);
+  let count = 0;
+  while (count < 5000 && state.clears[dailyKey(cursor)]) {
+    count += 1;
+    cursor = addDaysToDateString(cursor, -1);
+  }
+  return count;
 }
 
 export function emptyWheelState(): WheelState {
@@ -238,16 +251,18 @@ export function finishWheelSession(state: WheelState, run: WheelRun, now = 0): W
       const level = Number(run.key.slice('level:'.length));
       if (level === state.unlockedLevel) unlockedLevel += 1;
     }
-  } else if (run.kind === 'daily' && run.elapsedMs >= 0 && run.elapsedMs < already.timeMs) {
+  } else if (run.elapsedMs >= 0 && run.elapsedMs < already.timeMs) {
     clears = {
       ...clears,
       [run.key]: { ...already, timeMs: Math.floor(run.elapsedMs), completedAt: now },
     };
-    stats = {
-      ...stats,
-      bestDailyMs:
-        stats.bestDailyMs == null ? run.elapsedMs : Math.min(stats.bestDailyMs, run.elapsedMs),
-    };
+    if (run.kind === 'daily') {
+      stats = {
+        ...stats,
+        bestDailyMs:
+          stats.bestDailyMs == null ? run.elapsedMs : Math.min(stats.bestDailyMs, run.elapsedMs),
+      };
+    }
   }
   return { ...state, unlockedLevel, clears, stats, active: null };
 }

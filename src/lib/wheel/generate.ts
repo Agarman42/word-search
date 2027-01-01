@@ -10,6 +10,10 @@ export interface WheelSpec {
   maxTargets: number;
   minLen: number;
   maxLen: number;
+  /** Distinct target lengths required, including the full-letter word. */
+  minLengths: number;
+  /** Preferred minimum bonus words. Generation keeps a thinner puzzle only if nothing richer exists. */
+  minBonus: number;
 }
 
 export interface WheelTarget {
@@ -52,17 +56,15 @@ const poolCache = new Map<string, ReadyWheel[]>();
 
 export function wheelLevelSpec(level: number): WheelSpec {
   const n = Math.max(1, Math.floor(level));
-  if (n <= 5) return { letters: 5, minTargets: 3, maxTargets: 4, minLen: 3, maxLen: 5 };
-  if (n <= 12) return { letters: 5, minTargets: 4, maxTargets: 5, minLen: 3, maxLen: 5 };
-  if (n <= 22) return { letters: 6, minTargets: 4, maxTargets: 5, minLen: 3, maxLen: 6 };
-  if (n <= 36) return { letters: 6, minTargets: 5, maxTargets: 6, minLen: 3, maxLen: 6 };
-  if (n <= 52) return { letters: 6, minTargets: 5, maxTargets: 7, minLen: 4, maxLen: 6 };
-  if (n <= 70) return { letters: 7, minTargets: 4, maxTargets: 6, minLen: 3, maxLen: 7 };
-  return { letters: 7, minTargets: 5, maxTargets: 7, minLen: 4, maxLen: 7 };
+  if (n <= 4) return { letters: 5, minTargets: 4, maxTargets: 6, minLen: 3, maxLen: 5, minLengths: 2, minBonus: 0 };
+  if (n <= 12) return { letters: 5, minTargets: 5, maxTargets: 7, minLen: 3, maxLen: 5, minLengths: 2, minBonus: 0 };
+  if (n <= 30) return { letters: 6, minTargets: 7, maxTargets: 9, minLen: 3, maxLen: 6, minLengths: 2, minBonus: 1 };
+  if (n <= 52) return { letters: 6, minTargets: 8, maxTargets: 10, minLen: 3, maxLen: 6, minLengths: 2, minBonus: 1 };
+  return { letters: 7, minTargets: 7, maxTargets: 9, minLen: 3, maxLen: 7, minLengths: 2, minBonus: 1 };
 }
 
 export function dailyWheelSpec(): WheelSpec {
-  return { letters: 6, minTargets: 4, maxTargets: 6, minLen: 3, maxLen: 6 };
+  return { letters: 6, minTargets: 7, maxTargets: 10, minLen: 3, maxLen: 6, minLengths: 2, minBonus: 1 };
 }
 
 export function dailyWheelSeed(date: string): string {
@@ -82,17 +84,22 @@ export function generateLevelWheel(level: number): WheelPuzzle {
   return createWheelPuzzle(levelWheelSeed(n), wheelLevelSpec(n));
 }
 
+function eligibleWords(wheel: ReadyWheel, spec: WheelSpec): string[] {
+  return wheel.subs.filter((word) => word.length >= spec.minLen && word.length <= spec.maxLen);
+}
+
 function poolFor(spec: WheelSpec): ReadyWheel[] {
-  const key = `${spec.letters}:${spec.minLen}:${spec.maxLen}:${spec.minTargets}`;
+  const key = `${spec.letters}:${spec.minLen}:${spec.maxLen}:${spec.minTargets}:${spec.minLengths}`;
   const hit = poolCache.get(key);
   if (hit) return hit;
   const lex = getWheelLexicon();
   const list = lex.wheels[spec.letters].filter((wheel) => {
-    let count = 0;
-    for (const word of wheel.subs) {
-      if (word.length >= spec.minLen && word.length <= spec.maxLen) count += 1;
-    }
-    return count >= spec.minTargets;
+    const words = eligibleWords(wheel, spec);
+    if (words.length < spec.minTargets) return false;
+    if (!words.includes(wheel.core)) return false;
+    if (spec.minLengths <= 1) return true;
+    const lengths = new Set(words.map((word) => word.length));
+    return lengths.size >= spec.minLengths;
   });
   poolCache.set(key, list);
   return list;
@@ -157,15 +164,18 @@ function canPlace(
   if (grid.has(cellKey(row - dr, col - dc))) return -1;
   if (grid.has(cellKey(row + dr * word.length, col + dc * word.length))) return -1;
   let crossings = 0;
+  let prevExisting = false;
   for (let i = 0; i < word.length; i++) {
     const r = row + dr * i;
     const c = col + dc * i;
     const existing = grid.get(cellKey(r, c));
     if (existing) {
-      if (existing !== word[i]) return -1;
+      if (existing !== word[i] || prevExisting) return -1;
+      prevExisting = true;
       crossings += 1;
-    } else if (grid.has(cellKey(r + pr, c + pc)) || grid.has(cellKey(r - pr, c - pc))) {
-      return -1;
+    } else {
+      prevExisting = false;
+      if (grid.has(cellKey(r + pr, c + pc)) || grid.has(cellKey(r - pr, c - pc))) return -1;
     }
   }
   if (crossings === 0 || crossings === word.length) return -1;
@@ -221,51 +231,52 @@ function applyWord(grid: Map<string, string>, word: string, slot: Slot): string[
   return fresh;
 }
 
-function grow(wheel: ReadyWheel, rng: () => number, spec: WheelSpec): Placement[] | null {
-  const candidates = shuffle(
-    wheel.subs.filter((word) => word.length >= spec.minLen && word.length <= spec.maxLen && word !== wheel.core),
-    rng,
-  );
+function distinctLengths(placed: readonly Placement[]): number {
+  return new Set(placed.map((item) => item.word.length)).size;
+}
+
+function placeGreedy(core: string, order: readonly string[], limit: number): Placement[] {
   const grid = new Map<string, string>();
-  for (let i = 0; i < wheel.core.length; i++) grid.set(cellKey(0, i), wheel.core[i]);
-  const placed: Placement[] = [{ word: wheel.core, dir: 'H', row: 0, col: 0 }];
-  const used = new Set<string>([wheel.core]);
-  let nodes = 0;
-  let best: Placement[] | null = null;
-
-  const remember = () => {
-    if (placed.length >= spec.minTargets) best = placed.map((item) => ({ ...item }));
-  };
-
-  const search = (): boolean => {
-    remember();
-    if (placed.length >= spec.maxTargets) return true;
-    if (nodes > 70) return false;
-    let tried = 0;
-    for (const word of candidates) {
+  for (let i = 0; i < core.length; i++) grid.set(cellKey(0, i), core[i]);
+  const placed: Placement[] = [{ word: core, dir: 'H', row: 0, col: 0 }];
+  const used = new Set<string>([core]);
+  while (placed.length < limit) {
+    let best: { word: string; slot: Slot } | null = null;
+    let scanned = 0;
+    for (const word of order) {
       if (used.has(word)) continue;
+      scanned += 1;
       const slots = collectSlots(grid, word);
-      if (slots.length === 0) continue;
-      tried += 1;
-      if (tried > 5) break;
-      const take = placed.length + 1 >= spec.minTargets ? 1 : Math.min(2, slots.length);
-      for (let s = 0; s < take; s++) {
-        nodes += 1;
-        const slot = slots[s];
-        const fresh = applyWord(grid, word, slot);
-        placed.push({ word, dir: slot.dir, row: slot.row, col: slot.col });
-        used.add(word);
-        if (search()) return true;
-        used.delete(word);
-        placed.pop();
-        for (const key of fresh) grid.delete(key);
-        if (best && nodes > 36) return false;
+      if (slots.length > 0) {
+        const slot = slots[0];
+        if (!best || slot.score < best.slot.score) best = { word, slot };
       }
+      if (scanned >= 12 && best) break;
+      if (scanned >= 24) break;
     }
-    return false;
-  };
+    if (!best) break;
+    applyWord(grid, best.word, best.slot);
+    placed.push({ word: best.word, dir: best.slot.dir, row: best.slot.row, col: best.slot.col });
+    used.add(best.word);
+  }
+  return placed;
+}
 
-  search();
+function grow(wheel: ReadyWheel, rng: () => number, spec: WheelSpec): Placement[] | null {
+  const extras = eligibleWords(wheel, spec).filter((word) => word !== wheel.core);
+  const reserve = wheel.subs.length > spec.minTargets ? 1 : 0;
+  const limit = Math.min(spec.maxTargets, Math.max(spec.minTargets, eligibleWords(wheel, spec).length - reserve));
+  let best: Placement[] | null = null;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const order = shuffle(extras, rng);
+    if (attempt % 2 === 0) order.sort((a, b) => a.length - b.length || a.localeCompare(b));
+    const placed = placeGreedy(wheel.core, order, limit);
+    if (placed.length < spec.minTargets) continue;
+    if (distinctLengths(placed) < spec.minLengths) continue;
+    if (!placed.some((item) => item.word.length === wheel.core.length)) continue;
+    if (!best || placed.length > best.length) best = placed;
+    if (placed.length >= limit) return placed;
+  }
   return best;
 }
 
@@ -341,21 +352,35 @@ function finish(seed: string, wheel: ReadyWheel, placed: Placement[], rng: () =>
   };
 }
 
+function meetsShape(puzzle: WheelPuzzle, spec: WheelSpec): boolean {
+  if (puzzle.targets.length < spec.minTargets || puzzle.targets.length > spec.maxTargets) return false;
+  if (distinctLengths(puzzle.targets) < spec.minLengths) return false;
+  if (!puzzle.targets.some((target) => target.word.length === puzzle.letters.length)) return false;
+  for (const target of puzzle.targets) {
+    if (target.word.length < spec.minLen || target.word.length > spec.maxLen) return false;
+  }
+  return validateWheelPuzzle(puzzle).ok;
+}
+
 export function createWheelPuzzle(seed: string, spec: WheelSpec): WheelPuzzle {
   const rng = createRng(seed);
   const pool = poolFor(spec);
   if (pool.length === 0) throw new Error(`No letter wheels for ${seed}`);
   const start = Math.floor(rng() * pool.length);
-  const limit = Math.min(pool.length, 14);
+  const limit = Math.min(pool.length, 18);
+  let fallback: WheelPuzzle | null = null;
   for (let i = 0; i < limit; i++) {
     const wheel = pool[(start + i) % pool.length];
-    for (let attempt = 0; attempt < 4; attempt++) {
+    for (let attempt = 0; attempt < 2; attempt++) {
       const placed = grow(wheel, rng, spec);
       if (!placed) continue;
       const puzzle = finish(seed, wheel, placed, rng);
-      if (validateWheelPuzzle(puzzle).ok) return puzzle;
+      if (!meetsShape(puzzle, spec)) continue;
+      if (puzzle.bonus.length >= spec.minBonus) return puzzle;
+      if (!fallback || puzzle.bonus.length > fallback.bonus.length) fallback = puzzle;
     }
   }
+  if (fallback) return fallback;
   throw new Error(`Could not build a wheel puzzle for ${seed}`);
 }
 

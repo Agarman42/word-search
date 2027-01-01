@@ -2,6 +2,57 @@ import { APP_NAME } from '../../lib/brand';
 import { LogoMark } from '../Icons';
 import { ThemeToggle } from '../ThemeToggle';
 
+function SearchArt() {
+  return (
+    <svg className="games-art-svg" viewBox="0 0 64 64" aria-hidden="true">
+      {Array.from({ length: 25 }, (_, i) => {
+        const row = Math.floor(i / 5);
+        const col = i % 5;
+        const on = row === 2 || (col === 1 && row > 0 && row < 4);
+        return <rect key={i} className={on ? 'is-on' : ''} x={6 + col * 11} y={6 + row * 11} width="8" height="8" rx="1.6" />;
+      })}
+    </svg>
+  );
+}
+
+function WheelArt() {
+  const spots = [
+    [32, 12],
+    [49, 22],
+    [49, 42],
+    [32, 52],
+    [15, 42],
+    [15, 22],
+  ];
+  return (
+    <svg className="games-art-svg" viewBox="0 0 64 64" aria-hidden="true">
+      <circle className="games-art-ring" cx="32" cy="32" r="22" />
+      {spots.map(([cx, cy], index) => (
+        <circle key={index} className={index === 0 ? 'is-on' : 'games-art-disc'} cx={cx} cy={cy} r="5.5" />
+      ))}
+    </svg>
+  );
+}
+
+function CrosswordArt() {
+  const ink = new Set([0, 1, 5, 6, 8, 13, 18, 20, 24, 27, 30, 35]);
+  return (
+    <svg className="games-art-svg" viewBox="0 0 64 64" aria-hidden="true">
+      {Array.from({ length: 36 }, (_, i) => {
+        const row = Math.floor(i / 6);
+        const col = i % 6;
+        return <rect key={i} className={ink.has(i) ? 'is-ink' : 'is-paper'} x={5 + col * 9.2} y={5 + row * 9.2} width="8" height="8" rx="1.2" />;
+      })}
+    </svg>
+  );
+}
+
+const ART = {
+  'word-search': SearchArt,
+  wheel: WheelArt,
+  crossword: CrosswordArt,
+} as const;
+
 const GAMES = [
   {
     id: 'word-search',
@@ -57,7 +108,9 @@ export function GameSwitcher({
         <ThemeToggle lightBackground={lightBackground} onChange={onToggleLight} compact />
       </header>
       <div className="games-list">
-        {GAMES.map((game) => (
+        {GAMES.map((game) => {
+          const Art = ART[game.id];
+          return (
           <button
             key={game.id}
             type="button"
@@ -68,11 +121,13 @@ export function GameSwitcher({
             disabled={!game.enabled}
             onClick={() => open(game.id)}
           >
+            <span className="games-art"><Art /></span>
             <span className="games-kicker">{game.kicker}</span>
             <span className="games-title display-font">{game.title}</span>
             <span className="games-copy">{game.copy}</span>
           </button>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { formatDuration, formatTime } from '../../lib/gameLogic';
-import { wheelLevelSpec } from '../../lib/wheel/generate';
+import { dailyWheelSpec, wheelLevelSpec } from '../../lib/wheel/generate';
 import { canPlayWheelLevel } from '../../lib/wheel/rules';
 import { dailyKey, levelKey, loadWheelProgress } from '../../lib/wheel/storage';
 import { IconBack } from '../Icons';
@@ -68,7 +68,7 @@ export function WheelHub({
         <article className="panel-card wheel-hub-card">
           <span className="games-kicker">Today</span>
           <h2 className="wheel-hub-card-title display-font">{shortDate(date)}</h2>
-          <p className="wheel-hub-meta">6 letters</p>
+          <p className="wheel-hub-meta">{dailyWheelSpec().letters} letters</p>
           <p className="wheel-hub-status">{dailyStatus}</p>
           <button type="button" className="btn btn-primary wheel-action" onClick={onPlayDaily}>
             {dailyAction}

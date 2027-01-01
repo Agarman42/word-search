@@ -60,7 +60,7 @@ interface WheelPlayProps {
   onBack: () => void;
   onNextLevel: (level: number) => void;
   onOpenPlus: () => void;
-  onLevels: () => void;
+  onPlayLevel: () => void;
 }
 
 function bootSession(puzzle: WheelPuzzle, mode: 'daily' | 'level', key: string): PlaySession {
@@ -108,6 +108,8 @@ export function WheelPlay(props: WheelPlayProps) {
   const [tone, setTone] = useState<'good' | 'bad' | 'info'>('info');
   const [shake, setShake] = useState(0);
   const [bonusOpen, setBonusOpen] = useState(false);
+  const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
+  const toastSerial = useRef(0);
   const gestureRef = useRef<GestureState>(emptyGesture());
   const sessionRef = useRef(session);
   const bonusRef = useRef(bonusOpen);
@@ -147,6 +149,15 @@ export function WheelPlay(props: WheelPlayProps) {
     if (nextTone === 'bad') setShake((value) => value + 1);
   };
 
+  const flash = (text: string) => {
+    const id = toastSerial.current + 1;
+    toastSerial.current = id;
+    setToast({ id, text });
+    window.setTimeout(() => {
+      setToast((current) => (current?.id === id ? null : current));
+    }, 1400);
+  };
+
   const accept = (indices: number[]) => {
     const current = sessionRef.current;
     if (current.done) return;
@@ -159,6 +170,7 @@ export function WheelPlay(props: WheelPlayProps) {
     }
     if (judgement === 'duplicate') {
       show('Already found', 'bad');
+      flash('Already found');
       triggerHaptic(haptics, 'light');
       applyGesture(emptyGesture());
       return;
@@ -174,6 +186,7 @@ export function WheelPlay(props: WheelPlayProps) {
       const next = { ...current, bonus: [...current.bonus, word] };
       setSession(next);
       show('Bonus word', 'good');
+      flash('Bonus word');
       playFoundSound(sounds, next.bonus.length, word.length);
       triggerHaptic(haptics, 'medium');
       applyGesture(emptyGesture());
@@ -358,7 +371,10 @@ export function WheelPlay(props: WheelPlayProps) {
       <p className={`wheel-status is-${tone}`} role="status" aria-live="polite">
         {note || ' '}
       </p>
-      <WheelGrid puzzle={puzzle} found={session.found} revealed={session.revealed} />
+      <div className="wheel-board">
+      <div className="wheel-grid-wrap">
+        <WheelGrid puzzle={puzzle} found={session.found} revealed={session.revealed} />
+      </div>
       <div className="wheel-stage">
         <button
           type="button"
@@ -381,6 +397,7 @@ export function WheelPlay(props: WheelPlayProps) {
         <LetterWheel
           letters={session.letters}
           path={path}
+          shakeKey={shake}
           disabled={session.done}
           onDown={(index) => applyGesture(gestureDown(gestureRef.current, index))}
           onEnter={(index) => applyGesture(gestureEnter(gestureRef.current, index))}
@@ -393,6 +410,12 @@ export function WheelPlay(props: WheelPlayProps) {
           onType={(index) => applyGesture(gestureType(gestureRef.current, index))}
         />
       </div>
+      </div>
+      {toast && (
+        <p className="wheel-toast" aria-hidden="true">
+          {toast.text}
+        </p>
+      )}
       {bonusOpen && (
         <div className="wheel-dialog-back" onClick={() => setBonusOpen(false)}>
           <div
@@ -422,15 +445,16 @@ export function WheelPlay(props: WheelPlayProps) {
       {session.done && (
         <WheelComplete
           kind={mode}
+          date={date}
           level={level}
           elapsedMs={session.elapsedMs}
           words={session.found.length}
-          bonus={session.bonus.length}
+          bonusWords={session.bonus}
           hints={session.hintsUsed}
           nextLocked={nextLocked}
           onNext={() => (nextLocked ? props.onOpenPlus() : props.onNextLevel(nextLevel))}
-          onBack={props.onBack}
-          onLevels={props.onLevels}
+          onHome={props.onBack}
+          onPlayLevel={props.onPlayLevel}
         />
       )}
     </div>
