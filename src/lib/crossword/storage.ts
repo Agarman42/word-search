@@ -1,0 +1,224 @@
+import { addDaysToDateString } from '../rng';
+import type { Direction } from './model';
+
+export const CROSSWORD_STORAGE_KEY = 'wordseek-crossword-v1';
+
+export interface CrosswordRun {
+  key: string;
+  puzzleId: string;
+  letters: string[];
+  revealed: boolean[];
+  marks: boolean[];
+  row: number;
+  col: number;
+  dir: Direction;
+  skipFilled: boolean;
+  revealsUsed: number;
+  elapsedMs: number;
+  done: boolean;
+}
+
+export interface CrosswordClear {
+  timeMs: number;
+  reveals: number;
+  completedAt: number;
+}
+
+export interface CrosswordStats {
+  solved: number;
+  revealsUsed: number;
+  totalTimeMs: number;
+  bestDailyMs: number | null;
+}
+
+export interface CrosswordState {
+  clears: Record<string, CrosswordClear>;
+  active: CrosswordRun | null;
+  stats: CrosswordStats;
+  skipFilled: boolean;
+}
+
+export interface KeyValueStore {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+export function dailyKey(date: string): string {
+  return `daily:${date}`;
+}
+
+export function crosswordDailyStreak(state: CrosswordState, today: string): number {
+  let cursor = state.clears[dailyKey(today)] ? today : addDaysToDateString(today, -1);
+  let count = 0;
+  while (count < 5000 && state.clears[dailyKey(cursor)]) {
+    count += 1;
+    cursor = addDaysToDateString(cursor, -1);
+  }
+  return count;
+}
+
+export function emptyCrosswordState(): CrosswordState {
+  return {
+    clears: {},
+    active: null,
+    skipFilled: true,
+    stats: { solved: 0, revealsUsed: 0, totalTimeMs: 0, bestDailyMs: null },
+  };
+}
+
+function boolList(value: unknown, length: number): boolean[] | null {
+  if (!Array.isArray(value) || value.length !== length) return null;
+  return value.map((item) => item === true);
+}
+
+function letterList(value: unknown, length: number): string[] | null {
+  if (!Array.isArray(value) || value.length !== length) return null;
+  return value.map((item) => (typeof item === 'string' && /^[A-Z]$/.test(item) ? item : ''));
+}
+
+function parseRun(value: unknown): CrosswordRun | null {
+  if (!value || typeof value !== 'object') return null;
+  const raw = value as Partial<CrosswordRun>;
+  if (typeof raw.key !== 'string' || typeof raw.puzzleId !== 'string') return null;
+  if (!Array.isArray(raw.letters) || raw.letters.length < 16) return null;
+  const letters = letterList(raw.letters, raw.letters.length);
+  const revealed = boolList(raw.revealed, raw.letters.length);
+  const marks = boolList(raw.marks, raw.letters.length);
+  if (!letters || !revealed || !marks) return null;
+  if (raw.dir !== 'across' && raw.dir !== 'down') return null;
+  return {
+    key: raw.key,
+    puzzleId: raw.puzzleId,
+    letters,
+    revealed,
+    marks,
+    row: typeof raw.row === 'number' ? Math.max(0, Math.floor(raw.row)) : 0,
+    col: typeof raw.col === 'number' ? Math.max(0, Math.floor(raw.col)) : 0,
+    dir: raw.dir,
+    skipFilled: raw.skipFilled !== false,
+    revealsUsed: typeof raw.revealsUsed === 'number' ? Math.max(0, Math.floor(raw.revealsUsed)) : 0,
+    elapsedMs: typeof raw.elapsedMs === 'number' ? Math.max(0, Math.floor(raw.elapsedMs)) : 0,
+    done: raw.done === true,
+  };
+}
+
+function parseClear(value: unknown): CrosswordClear | null {
+  if (!value || typeof value !== 'object') return null;
+  const raw = value as Partial<CrosswordClear>;
+  if (typeof raw.timeMs !== 'number') return null;
+  return {
+    timeMs: Math.max(0, Math.floor(raw.timeMs)),
+    reveals: typeof raw.reveals === 'number' ? Math.max(0, Math.floor(raw.reveals)) : 0,
+    completedAt: typeof raw.completedAt === 'number' ? raw.completedAt : 0,
+  };
+}
+
+export function parseCrosswordState(raw: string | null): CrosswordState {
+  if (!raw) return emptyCrosswordState();
+  try {
+    const parsed = JSON.parse(raw) as Partial<CrosswordState>;
+    const clears: Record<string, CrosswordClear> = {};
+    if (parsed.clears && typeof parsed.clears === 'object') {
+      for (const [key, value] of Object.entries(parsed.clears)) {
+        const clear = parseClear(value);
+        if (clear) clears[key] = clear;
+      }
+    }
+    const stats: Partial<CrosswordStats> = parsed.stats ?? {};
+    return {
+      clears,
+      active: parseRun(parsed.active),
+      skipFilled: parsed.skipFilled !== false,
+      stats: {
+        solved: typeof stats.solved === 'number' ? Math.max(0, Math.floor(stats.solved)) : 0,
+        revealsUsed: typeof stats.revealsUsed === 'number' ? Math.max(0, Math.floor(stats.revealsUsed)) : 0,
+        totalTimeMs: typeof stats.totalTimeMs === 'number' ? Math.max(0, Math.floor(stats.totalTimeMs)) : 0,
+        bestDailyMs: typeof stats.bestDailyMs === 'number' ? Math.max(0, Math.floor(stats.bestDailyMs)) : null,
+      },
+    };
+  } catch {
+    return emptyCrosswordState();
+  }
+}
+
+const memory = new Map<string, string>();
+const memoryStore: KeyValueStore = {
+  getItem: (key) => memory.get(key) ?? null,
+  setItem: (key, value) => {
+    memory.set(key, value);
+  },
+};
+
+function defaultStore(): KeyValueStore {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(CROSSWORD_STORAGE_KEY + ':probe', '1');
+      localStorage.removeItem(CROSSWORD_STORAGE_KEY + ':probe');
+      return localStorage;
+    }
+  } catch {
+    /* private mode */
+  }
+  return memoryStore;
+}
+
+export function loadCrosswordProgress(store: KeyValueStore = defaultStore()): CrosswordState {
+  try {
+    return parseCrosswordState(store.getItem(CROSSWORD_STORAGE_KEY));
+  } catch {
+    return emptyCrosswordState();
+  }
+}
+
+export function saveCrosswordProgress(state: CrosswordState, store: KeyValueStore = defaultStore()): void {
+  try {
+    store.setItem(CROSSWORD_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    /* quota or private mode */
+  }
+}
+
+export function resumeOrStart(state: CrosswordState, run: CrosswordRun): CrosswordState {
+  const active = state.active;
+  if (active && active.key === run.key && active.puzzleId === run.puzzleId && active.letters.length === run.letters.length) {
+    return state;
+  }
+  return { ...state, active: run };
+}
+
+export function withActive(state: CrosswordState, run: CrosswordRun): CrosswordState {
+  return { ...state, active: run, skipFilled: run.skipFilled };
+}
+
+export function finishCrosswordSession(state: CrosswordState, run: CrosswordRun, now = 0): CrosswordState {
+  const already = state.clears[run.key];
+  let clears = state.clears;
+  let stats = { ...state.stats };
+  if (!already) {
+    clears = {
+      ...clears,
+      [run.key]: {
+        timeMs: Math.max(0, Math.floor(run.elapsedMs)),
+        reveals: run.revealsUsed,
+        completedAt: now,
+      },
+    };
+    stats = {
+      solved: stats.solved + 1,
+      revealsUsed: stats.revealsUsed + run.revealsUsed,
+      totalTimeMs: stats.totalTimeMs + Math.max(0, Math.floor(run.elapsedMs)),
+      bestDailyMs:
+        stats.bestDailyMs == null ? run.elapsedMs : Math.min(stats.bestDailyMs, run.elapsedMs),
+    };
+  } else if (run.elapsedMs >= 0 && run.elapsedMs < already.timeMs) {
+    clears = {
+      ...clears,
+      [run.key]: { ...already, timeMs: Math.floor(run.elapsedMs), completedAt: now },
+    };
+    stats = {
+      ...stats,
+      bestDailyMs: stats.bestDailyMs == null ? run.elapsedMs : Math.min(stats.bestDailyMs, run.elapsedMs),
+    };
+  }
+  return { ...state, clears, stats, active: null, skipFilled: run.skipFilled };
+}

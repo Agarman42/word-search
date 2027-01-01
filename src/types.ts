@@ -40,6 +40,7 @@ export type Screen =
   | 'home'
   | 'games'
   | 'wheel'
+  | 'crossword'
   | 'puzzles'
   | 'categories'
   | 'game'

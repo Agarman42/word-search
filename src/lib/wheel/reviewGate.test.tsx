@@ -21,6 +21,7 @@ describe('letter wheel review gate', () => {
     expect(bootScreen({ legal: null, openPlus: false, daily: false, packs: false }, false)).toBe('home');
     expect(coerceReviewScreen('games', false)).toBe('home');
     expect(coerceReviewScreen('wheel', false)).toBe('home');
+    expect(coerceReviewScreen('crossword', false)).toBe('home');
 
     const hidden = render(
       <GatedSwitcher
@@ -29,6 +30,7 @@ describe('letter wheel review gate', () => {
         onToggleLight={() => undefined}
         onWordSearch={() => undefined}
         onLetterWheel={() => undefined}
+        onMiniCrossword={() => undefined}
       />,
     );
     expect(hidden.container.querySelector('[data-game-switcher]')).toBeNull();
@@ -70,10 +72,13 @@ describe('letter wheel review gate', () => {
         onToggleLight={() => undefined}
         onWordSearch={() => undefined}
         onLetterWheel={() => undefined}
+        onMiniCrossword={() => undefined}
       />,
     );
     expect(shown.container.querySelector('[data-game-switcher]')).not.toBeNull();
     expect(shown.container.querySelector('[data-games-wheel]')).not.toBeNull();
-    expect(shown.container.querySelector('[data-games-crossword]')).not.toBeNull();
+    const crossword = shown.container.querySelector('[data-games-crossword]') as HTMLButtonElement | null;
+    expect(crossword).not.toBeNull();
+    expect(crossword?.disabled).toBe(false);
   });
 });

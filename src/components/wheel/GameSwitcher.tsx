@@ -71,9 +71,9 @@ const GAMES = [
   {
     id: 'crossword',
     title: 'Mini Crossword',
-    kicker: 'Coming soon',
-    copy: 'A compact grid is next.',
-    enabled: false,
+    kicker: 'Play',
+    copy: 'Fill a tiny grid.',
+    enabled: true,
   },
 ] as const;
 
@@ -82,6 +82,7 @@ interface GameSwitcherProps {
   onToggleLight: (light: boolean) => void;
   onWordSearch: () => void;
   onLetterWheel: () => void;
+  onMiniCrossword: () => void;
 }
 
 export function GameSwitcher({
@@ -89,10 +90,12 @@ export function GameSwitcher({
   onToggleLight,
   onWordSearch,
   onLetterWheel,
+  onMiniCrossword,
 }: GameSwitcherProps) {
   const open = (id: (typeof GAMES)[number]['id']) => {
     if (id === 'word-search') onWordSearch();
     if (id === 'wheel') onLetterWheel();
+    if (id === 'crossword') onMiniCrossword();
   };
 
   return (

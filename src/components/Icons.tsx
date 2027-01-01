@@ -55,6 +55,15 @@ export function IconBack({ size = 20, className }: IconProps) {
   );
 }
 
+export function IconBackspace({ size = 22, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <path d="M21 6H9L3 12l6 6h12V6z" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
+      <path d="M11 10l4 4M15 10l-4 4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function IconHint({ size = 20, className }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className}>
