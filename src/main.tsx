@@ -6,6 +6,7 @@ import { initPwaUpdates } from './lib/pwaUpdate';
 import './index.css';
 import './newPacks.css';
 import './plus.css';
+import './wheel.css';
 
 initPwaUpdates();
 

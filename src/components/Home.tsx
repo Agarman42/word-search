@@ -66,6 +66,7 @@ interface HomeProps {
   hasPlus?: boolean;
   hasFinishedDaily?: boolean;
   onOpenPlus?: () => void;
+  onOpenGames?: () => void;
 }
 
 export function Home({
@@ -92,6 +93,7 @@ export function Home({
   hasPlus = false,
   hasFinishedDaily = false,
   onOpenPlus,
+  onOpenGames,
 }: HomeProps) {
   const today = todayString();
   const dailyCat = getDailyCategory(today);
@@ -150,7 +152,14 @@ export function Home({
               {isNewPlayer && <p className="home-brand-welcome">{APP_TAGLINE}</p>}
             </div>
           </div>
-          <ThemeToggle lightBackground={lightBackground} onChange={onToggleLight} compact />
+          <div className="home-brand-tools">
+            {onOpenGames && (
+              <button type="button" className="btn btn-glass home-games-btn" onClick={onOpenGames}>
+                Games
+              </button>
+            )}
+            <ThemeToggle lightBackground={lightBackground} onChange={onToggleLight} compact />
+          </div>
         </header>
 
         <AnnouncementRail
