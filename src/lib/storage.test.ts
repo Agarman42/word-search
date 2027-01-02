@@ -110,8 +110,22 @@ describe('storage resilience', () => {
     );
     expect(unlocked.find((item) => item.id === 'hint_used')?.unlockedAt).toBeTruthy();
     expect(unlocked.find((item) => item.id === 'first_puzzle')?.unlockedAt).toBeTruthy();
-    expect(unlocked.find((item) => item.id === 'perfect')?.unlockedAt).toBeTruthy();
+    expect(unlocked.find((item) => item.id === 'perfect')?.unlockedAt ?? null).toBeNull();
     expect(unlocked.find((item) => item.id === 'speed_5')?.unlockedAt).toBeTruthy();
+
+    const kept = checkAchievements(
+      unlocked.map((item) => (item.id === 'perfect' ? { ...item, unlockedAt: 50 } : item)),
+      daily,
+      dailyRecord({ usedHint: true, mode: 'timed', timeMs: 20000, wrongAttempts: 0 }),
+    );
+    expect(kept.find((item) => item.id === 'perfect')?.unlockedAt).toBe(50);
+
+    const clean = checkAchievements(
+      createDefaultAchievements(),
+      daily,
+      dailyRecord({ mode: 'timed', timeMs: 20000, wrongAttempts: 0 }),
+    );
+    expect(clean.find((item) => item.id === 'perfect')?.unlockedAt).toBeTruthy();
   });
 
   it('does not count a full reveal as a solve or personal best', () => {

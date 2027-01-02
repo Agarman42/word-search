@@ -189,7 +189,7 @@ export function StatsPanel({
         </div>
       )}
 
-      {filter === 'word-search' && (
+      {showWordSearch && (
         <div className="stats-streak-pair">
           <div className="stats-highlight panel-card">
             <span className="stats-highlight-value">{visibleStreak}</span>
@@ -209,7 +209,7 @@ export function StatsPanel({
             {filter === 'word-search' ? ` · ${accuracy}% accurate` : ''}
             {filter === 'word-search' && bestCat ? ` · ${bestCat.name}` : ''}
           </span>
-          {filter === 'word-search' && (
+          {showWordSearch && (
             <span className="stats-highlight-meta">{getStreakFreezeLabel(stats)}</span>
           )}
         </div>

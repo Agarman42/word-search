@@ -1060,6 +1060,8 @@ export function Game({
             isDaily,
             dailyDate: isDaily ? dailyDate : undefined,
             wordLengths: puzzle.words.map((w) => w.word.length),
+            ...(hintUsed ? { usedHint: true } : {}),
+            ...(puzzleRevealed ? { revealed: true } : {}),
           }}
           dailyNumber={isDaily ? getDailyNumber(dailyDate) : undefined}
           seed={seed}

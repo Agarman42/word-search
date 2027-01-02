@@ -3,6 +3,7 @@ import { getDailyNumber } from './daily';
 import { APP_NAME } from './brand';
 import { encodeChallengePayload } from './challenge';
 import { formatTime } from './gameLogic';
+import { isFlawlessResult } from './microcopy';
 import { buildShareEmojiGrid } from './shareGrid';
 
 export interface ShareTextExtras {
@@ -15,12 +16,12 @@ export function generateShareText(
   dailyNumber?: number,
   extras: ShareTextExtras = {},
 ): string {
-  const emoji = record.wrongAttempts === 0 ? '💎' : '✦';
+  const clean = isFlawlessResult(record);
+  const emoji = clean ? '💎' : '✦';
   const time = formatTime(record.timeMs);
-  const mistakes =
-    record.wrongAttempts === 0
-      ? 'flawless'
-      : `${record.wrongAttempts} miss${record.wrongAttempts > 1 ? 'es' : ''}`;
+  const mistakes = clean
+    ? 'flawless'
+    : `${record.wrongAttempts} miss${record.wrongAttempts === 1 ? '' : 'es'}`;
   const grid = extras.wordLengths?.length ? `${buildShareEmojiGrid(extras.wordLengths)}\n` : '';
   const streak =
     extras.streak && extras.streak > 0 ? ` · ${extras.streak}-day streak` : '';

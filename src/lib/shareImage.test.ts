@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { foundCellKeys, foundWordLengths, type ShareFoundPath } from './shareImage';
+import { foundCellKeys, foundWordLengths, shareMissColumn, type ShareFoundPath } from './shareImage';
 
 describe('foundCellKeys', () => {
   it('marks every cell on each found path', () => {
@@ -40,5 +40,11 @@ describe('foundCellKeys', () => {
         ],
       }),
     ).toEqual([6, 4]);
+  });
+
+  it('keeps flawless off a hinted or revealed share image', () => {
+    expect(shareMissColumn({ wrongAttempts: 0 })).toEqual({ value: 'Flawless', label: 'FLAWLESS' });
+    expect(shareMissColumn({ wrongAttempts: 0, usedHint: true })).toEqual({ value: '0', label: 'MISSES' });
+    expect(shareMissColumn({ wrongAttempts: 0, revealed: true })).toEqual({ value: '0', label: 'MISSES' });
   });
 });

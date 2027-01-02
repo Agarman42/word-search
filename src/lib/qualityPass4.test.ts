@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { getCompletionMessage, revealLabel } from './microcopy';
+import { getCompletionMessage, isFlawlessResult, revealLabel } from './microcopy';
 import { completionWordCount } from './packWordCount';
 import { parsePhraseState, dailyKey } from './phrase/storage';
 import {
@@ -116,10 +116,17 @@ describe('quality pass 4 stats and pack counts', () => {
     expect(completionWordCount({ isBlitz: true, foundCount: 3, boardWords: ['A'] })).toBe(3);
   });
 
-  it('hides the quick and flawless lines once a hint was used', () => {
-    expect(getCompletionMessage(0, 40_000, true)).not.toBe('Clean and quick.');
+  it('hides flawless praise once a hint or reveal was used', () => {
+    expect(getCompletionMessage(0, 40_000, true)).toBe('A swift finish.');
+    expect(getCompletionMessage(0, 180_000, true)).toBe('Board cleared.');
+    expect(getCompletionMessage(1, 200_000, true)).toBe('Board cleared.');
     expect(getCompletionMessage(0, 40_000)).toBe('Clean and quick.');
-    expect(getCompletionMessage(0, 180_000, true)).toBe('Every letter. No misses.');
+    expect(getCompletionMessage(0, 180_000)).toBe('Every letter. No misses.');
+    expect(getCompletionMessage(1, 200_000)).toBe('Almost flawless.');
+    expect(isFlawlessResult({ wrongAttempts: 0 })).toBe(true);
+    expect(isFlawlessResult({ wrongAttempts: 0, usedHint: true })).toBe(false);
+    expect(isFlawlessResult({ wrongAttempts: 0, revealed: true })).toBe(false);
+    expect(isFlawlessResult({ wrongAttempts: 2 })).toBe(false);
   });
 
   it('pluralizes a single reveal', () => {

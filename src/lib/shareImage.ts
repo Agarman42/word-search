@@ -1,6 +1,7 @@
 import type { Cell, GameRecord } from '../types';
 import { APP_NAME } from './brand';
 import { formatTime } from './gameLogic';
+import { isFlawlessResult } from './microcopy';
 import { todayString } from './rng';
 import { shareTileColor } from './shareGrid';
 
@@ -14,6 +15,11 @@ export interface ShareBoardSnapshot {
   grid: string[][];
   found: ShareFoundPath[];
   categoryLabel: string;
+}
+
+export function shareMissColumn(record: Pick<GameRecord, 'wrongAttempts' | 'usedHint' | 'revealed'>): { value: string; label: string } {
+  if (isFlawlessResult(record)) return { value: 'Flawless', label: 'FLAWLESS' };
+  return { value: String(record.wrongAttempts), label: 'MISSES' };
 }
 
 export function foundCellKeys(found: ShareFoundPath[]): Set<string> {
@@ -99,13 +105,9 @@ export async function renderShareImage(
 
     const statsY = 800;
     const time = formatTime(record.timeMs);
-    const flawless = record.wrongAttempts === 0;
     const columns: { value: string; label: string }[] = [
       { value: time, label: 'TIME' },
-      {
-        value: flawless ? 'Flawless' : String(record.wrongAttempts),
-        label: flawless ? 'FLAWLESS' : 'MISSES',
-      },
+      shareMissColumn(record),
     ];
     if (streak > 0) columns.push({ value: String(streak), label: 'STREAK' });
     const span = w / (columns.length + 1);

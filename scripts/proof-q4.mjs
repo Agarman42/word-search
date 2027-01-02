@@ -586,10 +586,19 @@ async function assertMilestone(page, label) {
   if (gap.space < 11) throw new Error(`${label} milestone space is ${gap.space}px`);
 }
 
+function assertNoFlawlessCopy(text, label) {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  if (/flawless|perfect/i.test(flat) || /every letter\. no misses|clean and quick/i.test(flat)) {
+    throw new Error(`${label} still praises a hinted run: ${flat.slice(0, 280)}`);
+  }
+}
+
 async function assertShare(page, label) {
   const hero = (await page.locator('.ws-finish .complete-hero-value').innerText()).trim();
   await page.locator('.ws-finish .complete-actions').getByRole('button', { name: 'Share' }).click();
   await page.locator('.share-visual-card').waitFor();
+  const shareText = await page.locator('.share-card-visual').innerText();
+  assertNoFlawlessCopy(shareText, `${label} share`);
   const stacked = await page.evaluate(() => {
     const value = document.querySelector('.share-streak-val')?.getBoundingClientRect();
     const label = document.querySelector('.share-streak-val')?.parentElement?.querySelector('.share-visual-lbl')?.getBoundingClientRect();
@@ -674,6 +683,9 @@ async function flow(browser, spec) {
   if ((await page.locator('.daily-calendar').count()) < 1) throw new Error(`${spec.name} calendar missing on All`);
   if ((await page.locator('[data-time-spread] [data-time-game]').count()) !== 3) throw new Error(`${spec.name} All time spread is short`);
   if ((await page.locator('[data-xw-no-reveals]').count()) < 1) throw new Error(`${spec.name} midi row missing on All`);
+  if ((await page.locator('.stats-streak-pair').count()) !== 1) throw new Error(`${spec.name} All streak pair missing`);
+  const allFreeze = (await page.locator('.stats-highlight-meta').allInnerTexts()).join(' ');
+  if (!/streak freeze/i.test(allFreeze)) throw new Error(`${spec.name} All streak freeze missing: ${allFreeze}`);
   const filters = await box(page, '.stats-game-filter-btn');
   assertTap(filters, `${spec.name} stats filter`);
   await shot(page, `${spec.name}-stats.png`);
@@ -685,10 +697,13 @@ async function flow(browser, spec) {
     throw new Error(`${spec.name} Word Search finished filter failed`);
   }
   if ((await page.locator('.stats-streak-pair').count()) !== 1) throw new Error(`${spec.name} streak pair missing`);
+  const wordSearchFreeze = (await page.locator('.stats-highlight-meta').allInnerTexts()).join(' ');
+  if (!/streak freeze/i.test(wordSearchFreeze)) throw new Error(`${spec.name} Word Search streak freeze missing`);
   await page.locator('.stats-game-filter').getByRole('tab', { name: 'Crossword' }).click();
   if ((await page.locator('[data-stats-finished]').getAttribute('data-stats-finished')) !== '2') {
     throw new Error(`${spec.name} Crossword finished filter failed`);
   }
+  if ((await page.locator('.stats-streak-pair').count()) !== 0) throw new Error(`${spec.name} Crossword shows the streak pair`);
   if ((await page.locator('.daily-calendar').count()) !== 0) throw new Error(`${spec.name} calendar stays on Crossword`);
   const crossTime = await page.locator('[data-play-time]').innerText();
   if (!crossTime.includes('2m 20s')) throw new Error(`${spec.name} Crossword play time is ${crossTime}`);
@@ -737,9 +752,7 @@ async function flow(browser, spec) {
   const words = (await page.locator('.ws-finish .complete-stat-pill').first().innerText()).replace(/\s+/g, ' ');
   console.log(spec.name, 'pack result', words);
   if (!/\b8\b/.test(words) || /0 Words/.test(packText)) throw new Error(`${spec.name} pack words are ${words}`);
-  if (packText.includes('Clean and quick') || packText.includes('Flawless run, zero misses')) {
-    throw new Error(`${spec.name} hint still claims a clean run`);
-  }
+  assertNoFlawlessCopy(packText, `${spec.name} pack`);
   await shot(page, `${spec.name}-pack.png`);
   await page.locator('.ws-finish').getByRole('button', { name: 'Home' }).click();
 
@@ -779,9 +792,12 @@ async function flow(browser, spec) {
   await page.locator('[data-games-word-search]').click();
   await page.locator('.home-daily-btn').click();
   await prepareBoard(page);
+  await page.locator('.btn-hint-v2').first().click();
+  await page.locator('.btn-hint-v2.used').first().waitFor();
   const daily = generateDailyPuzzle(today);
   console.log(spec.name, 'daily words', daily.words.length);
   await solveWordSearch(page, daily);
+  assertNoFlawlessCopy(await page.locator('.ws-finish').innerText(), `${spec.name} daily`);
   await assertReturnClear(page, spec.name);
   await shot(page, `${spec.name}-ws-complete.png`);
   await assertShare(page, spec.name);

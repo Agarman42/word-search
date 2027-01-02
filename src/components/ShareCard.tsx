@@ -13,6 +13,7 @@ import {
   renderShareImage,
   type ShareBoardSnapshot,
 } from '../lib/shareImage';
+import { isFlawlessResult } from '../lib/microcopy';
 import { shareTileColor } from '../lib/shareGrid';
 import { getCategory } from '../lib/wordLists';
 import { trackEvent } from '../lib/plus/analytics';
@@ -45,7 +46,7 @@ export function ShareCard({
   const wordLengths = foundWordLengths(snapshot);
   const shareText = generateShareText(record, dailyNumber, { streak, wordLengths });
   const challengeUrl = generateChallengeUrl(seed, record.category, challengeExtras);
-  const flawless = record.wrongAttempts === 0;
+  const flawless = isFlawlessResult(record);
   const categoryLabel = snapshot?.categoryLabel ?? getCategory(record.category).name;
 
   const flash = (msg: string) => {

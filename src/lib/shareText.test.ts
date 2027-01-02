@@ -21,9 +21,21 @@ describe('share text', () => {
     expect(text).toContain('WordSeek Daily #363');
     expect(text).toContain('2:05');
     expect(text).toContain('flawless');
+    expect(text).toContain('💎');
     expect(text).toContain('4-day streak');
     expect(text).toContain('🟪🟪🟪🟪🟪🟪🟪');
     expect(text).not.toMatch(/ARTICLE|BOOKER|SONNET/);
+  });
+
+  it('uses neutral miss copy after a hint or reveal', () => {
+    const hinted = generateShareText({ ...daily, usedHint: true }, 363, { streak: 4 });
+    const revealed = generateShareText({ ...daily, revealed: true }, 363);
+    for (const text of [hinted, revealed]) {
+      expect(text.toLowerCase()).not.toContain('flawless');
+      expect(text.toLowerCase()).not.toContain('perfect');
+      expect(text).not.toContain('💎');
+      expect(text).toContain('0 misses');
+    }
   });
 
   it('keeps free-play results letter-free', () => {

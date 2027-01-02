@@ -93,7 +93,7 @@ export function checkAchievements(
 
   if (lastGame?.usedHint) unlock('hint_used');
   if (lastGame && !lastGame.revealed) {
-    if (lastGame.wrongAttempts === 0 && lastGame.mode !== 'blitz') unlock('perfect');
+    if (lastGame.wrongAttempts === 0 && lastGame.mode !== 'blitz' && !lastGame.usedHint) unlock('perfect');
     if (lastGame.gridSize >= 15) unlock('grid_15');
     if (lastGame.mode === 'zen') unlock('zen_complete');
     if (lastGame.mode === 'coop') unlock('coop_complete');
