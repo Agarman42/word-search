@@ -108,11 +108,44 @@ export function crosswordMilestoneLine(state: CrosswordState, kind: 'mini' | 'mi
   return `${milestoneSummary(crosswordMilestones(state), CROSSWORD_TOTAL)} · Best streak ${best}`;
 }
 
-/** Titles earned by this finish, capped at two so the card stays one line. */
+const MILESTONE_LINE: Record<string, string> = {
+  'First grid': 'first grid solved',
+  'No reveals': 'solved with no reveals',
+  'Under three': 'solved in under three minutes',
+  'Full week': 'a full week of grids',
+  'Midi done': 'a midi solved',
+  'First flip': 'first flip solved',
+  'Clean board': 'a clean board',
+  'High score': 'a high score',
+  'Three-day run': 'a three-day run',
+  'Trio clear': 'a trio clear',
+};
+
+const MILESTONE_TAIL: Record<string, string> = {
+  'No reveals': 'with no reveals',
+  'Clean board': 'with a clean board',
+  'Under three': 'in under three minutes',
+};
+
+function milestoneClause(title: string, asTail: boolean): string {
+  if (asTail && MILESTONE_TAIL[title]) return MILESTONE_TAIL[title];
+  const line = MILESTONE_LINE[title] ?? title.toLowerCase();
+  return asTail ? `and ${line}` : line;
+}
+
+/** Natural language for milestones this finish newly earned, capped at two. */
 export function freshMilestoneNote(before: EarnedMilestone[], after: EarnedMilestone[]): string {
   const seen = new Set(before.map((item) => item.id));
   const titles = after.filter((item) => !seen.has(item.id)).slice(0, 2).map((item) => item.title);
-  return titles.length ? `New: ${titles.join(' · ')}` : '';
+  if (titles.length === 0) return '';
+  if (titles[0] === 'First grid' && titles[1] === 'No reveals') {
+    return 'New milestone: first grid solved with no reveals';
+  }
+  if (titles[0] === 'First flip' && titles[1] === 'Clean board') {
+    return 'New milestone: first flip solved with a clean board';
+  }
+  if (titles.length === 1) return `New milestone: ${milestoneClause(titles[0], false)}`;
+  return `New milestone: ${milestoneClause(titles[0], false)} ${milestoneClause(titles[1], true)}`;
 }
 
 export function phraseCleanSolves(state: PhraseState): number {

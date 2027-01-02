@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatTime } from '../../lib/gameLogic';
+import { triggerHaptic } from '../../lib/feedback';
+import { crosswordShareText } from '../../lib/share';
 import { entryAt } from '../../lib/crossword/model';
 import {
   backspace,
   blankPlay,
+  cellIndex,
   checkGrid,
   moveArrow,
   moveClue,
@@ -45,6 +48,8 @@ interface CrosswordPlayProps {
   onPlayAnother?: (date: string) => void;
   onHome: () => void;
   onOpenPlus: () => void;
+  haptics?: boolean;
+  reduceMotion?: boolean;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -118,6 +123,8 @@ export function CrosswordPlay({
   onPlayAnother,
   onHome,
   onOpenPlus,
+  haptics = false,
+  reduceMotion = false,
 }: CrosswordPlayProps) {
   const puzzle = useMemo(() => puzzleForSelection(selection), [selection]);
   const storageKey = selectionKey(selection);
@@ -186,6 +193,23 @@ export function CrosswordPlay({
     armClock();
     commit(mutate(flushElapsed(playRef.current)));
   };
+
+  const filledEntries = (state: XwPlay) => puzzle.entries.filter((entry) => (
+    entry.cells.every((cell) => state.letters[cellIndex(puzzle.size, cell.row, cell.col)] !== '')
+  )).length;
+
+  const typeAndBuzz = (letter: string) => {
+    input((current) => {
+      const next = typeLetter(puzzle, current, letter);
+      if (next.letters.join('') === current.letters.join('')) return next;
+      if (next.done && !current.done) triggerHaptic(haptics, 'success');
+      else if (filledEntries(next) > filledEntries(current)) triggerHaptic(haptics, 'medium');
+      else triggerHaptic(haptics, 'light');
+      return next;
+    });
+  };
+  const typeRef = useRef(typeAndBuzz);
+  typeRef.current = typeAndBuzz;
 
   useEffect(() => {
     const tick = () => {
@@ -270,7 +294,7 @@ export function CrosswordPlay({
       }
       if (/^[a-zA-Z]$/.test(event.key)) {
         event.preventDefault();
-        input((state) => typeLetter(puzzle, state, event.key));
+        typeRef.current(event.key);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -368,6 +392,7 @@ export function CrosswordPlay({
       <CrosswordGrid
         puzzle={puzzle}
         play={play}
+        reduceMotion={reduceMotion}
         onSelect={(row, col) => {
           if (play.done) return;
           commit(selectCell(puzzle, playRef.current, row, col));
@@ -465,7 +490,7 @@ export function CrosswordPlay({
         </div>
       </div>
       <CrosswordKeyboard
-        onLetter={(letter) => input((current) => typeLetter(puzzle, current, letter))}
+        onLetter={(letter) => typeAndBuzz(letter)}
         onBackspace={() => input((current) => backspace(puzzle, current))}
       />
       {play.done && (
@@ -485,6 +510,20 @@ export function CrosswordPlay({
           reveals={play.revealsUsed}
           personalBest={personalBest}
           milestoneNote={milestoneNote}
+          reduceMotion={reduceMotion}
+          shareText={crosswordShareText({
+            label: selection.kind === 'mini' && selection.date === today
+              ? 'Daily'
+              : selection.kind === 'classic'
+                ? 'Classic'
+                : selection.kind === 'midi'
+                  ? 'Midi'
+                  : 'Mini',
+            size: puzzle.size,
+            grid: puzzle.grid,
+            elapsedMs: play.elapsedMs,
+            reveals: play.revealsUsed,
+          })}
           hasPlus={hasPlus}
           onArchive={onArchive}
           onPlayAnother={anotherDate && onPlayAnother ? () => onPlayAnother(anotherDate) : undefined}

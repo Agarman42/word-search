@@ -4,6 +4,7 @@ import { createDefaultAchievements } from './achievements';
 import { getDailyNumber, getWeekStart } from './daily';
 import { dailyDateFromRecord } from './dailyCompletion';
 import { updateCategoryMastery } from './mastery';
+import { hapticsDefaultOn } from './feedback';
 import { recordPackStars, scoreLevelStars } from './packStars';
 
 export const STORAGE_KEY = 'lexis-app-state-v2';
@@ -75,7 +76,7 @@ function migrateStats(raw: Partial<Stats>): Stats {
 
 function emptyState(): AppState {
   return {
-    settings: { ...DEFAULT_SETTINGS },
+    settings: { ...DEFAULT_SETTINGS, haptics: hapticsDefaultOn() },
     stats: { ...DEFAULT_STATS, dailyResults: {} },
     achievements: createDefaultAchievements(),
     schemaVersion: SCHEMA_VERSION,

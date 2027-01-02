@@ -91,8 +91,14 @@ describe('game milestones', () => {
   it('names only the milestones this finish newly earned', () => {
     const before = phraseMilestones(emptyPhraseState());
     const after = [{ id: 'first', title: 'First flip' }, { id: 'clean', title: 'Clean board' }];
-    expect(freshMilestoneNote(before, after)).toBe('New: First flip · Clean board');
+    expect(freshMilestoneNote(before, after)).toBe('New milestone: first flip solved with a clean board');
     expect(freshMilestoneNote(after, after)).toBe('');
+    expect(freshMilestoneNote([], [{ id: 'first', title: 'First grid' }, { id: 'clean', title: 'No reveals' }])).toBe(
+      'New milestone: first grid solved with no reveals',
+    );
+    expect(freshMilestoneNote([], [{ id: 'fast', title: 'Under three' }])).toBe(
+      'New milestone: solved in under three minutes',
+    );
   });
 
   it('derives crossword milestones without a stored achievement list', () => {

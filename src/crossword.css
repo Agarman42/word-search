@@ -191,6 +191,52 @@
   min-height: 0;
 }
 
+.xw-grid {
+  perspective: 800px;
+}
+
+.xw-cell.is-flip {
+  overflow: hidden;
+}
+
+.xw-cell.is-flip .xw-letter {
+  animation: xwFlip 0.28s ease;
+}
+
+.xw-cell.is-sweep {
+  overflow: hidden;
+}
+
+.xw-cell.is-sweep::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(124, 58, 237, 0.32), transparent);
+  animation: xwSweep 0.42s ease both;
+  animation-delay: calc(var(--sweep, 0) * 36ms);
+  pointer-events: none;
+}
+
+@keyframes xwFlip {
+  0% { transform: rotateX(78deg); opacity: 0.4; }
+  100% { transform: rotateX(0deg); opacity: 1; }
+}
+
+@keyframes xwSweep {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(120%); }
+}
+
+.xw-finish .complete-check-ring {
+  animation: xwFinishPop 0.42s ease;
+}
+
+@keyframes xwFinishPop {
+  0% { transform: scale(0.86); }
+  60% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
 .xw-cell {
   position: relative;
   min-width: 0;
@@ -552,9 +598,18 @@ html.theme-dark .xw-clue.is-down .xw-clue-kicker {
 
 @media (prefers-reduced-motion: reduce) {
   .xw-cell,
+  .xw-cell.is-flip .xw-letter,
+  .xw-cell.is-sweep::after,
+  .xw-finish .complete-check-ring,
   .xw-key,
   .xw-finish {
     transition: none;
     animation: none;
   }
+}
+
+.reduce-motion .xw-cell.is-flip .xw-letter,
+.reduce-motion .xw-cell.is-sweep::after,
+.reduce-motion .xw-finish .complete-check-ring {
+  animation: none;
 }

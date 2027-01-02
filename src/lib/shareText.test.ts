@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateShareText } from './share';
+import { crosswordShareText, generateShareText, phraseShareText, phraseWordLengths } from './share';
 import type { GameRecord } from '../types';
 
 const daily: GameRecord = {
@@ -34,5 +34,37 @@ describe('share text', () => {
     );
     expect(text).toContain('WordSeek animals');
     expect(text).not.toMatch(/[A-Z]{4,}/);
+  });
+
+  it('shares a crossword as a block grid without the answers', () => {
+    const text = crosswordShareText({
+      label: 'Daily',
+      size: 5,
+      grid: [
+        ['S', 'O', 'N', '#'],
+        ['A', 'C', 'T', 'O', 'R'],
+      ],
+      elapsedMs: 65000,
+      reveals: 0,
+    });
+    expect(text.startsWith('WordSeek Daily Mini')).toBe(true);
+    expect(text).toContain('🟪🟪🟪⬛');
+    expect(text).toContain('1:05 · no reveals');
+    expect(text).not.toMatch(/SON|ACTOR/);
+  });
+
+  it('shares Phrase Flip as word lengths without the phrase', () => {
+    const phrase = 'OPEN SESAME';
+    const text = phraseShareText({
+      label: 'Daily',
+      wordLengths: phraseWordLengths(phrase),
+      score: 900,
+      strikes: 0,
+    });
+    expect(text).toContain('WordSeek Phrase Flip · Daily');
+    expect(text).toContain('🟪🟪🟪🟪');
+    expect(text).toContain('🟦🟦🟦🟦🟦🟦');
+    expect(text).toContain('900 · no strikes');
+    expect(text).not.toMatch(/OPEN|SESAME/);
   });
 });

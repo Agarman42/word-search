@@ -158,6 +158,21 @@ describe('overwriting a filled square', () => {
         });
       }
 
+      it(`backspace on an empty square stays inside ${board.puzzle.id} ${dir} ${answer}`, () => {
+        const pattern = `${answer[0]}${'.'.repeat(answer.length - 1)}`;
+        let state = place(board.puzzle, entry, pattern, 1, true);
+        const first = cellIndex(board.puzzle.size, entry.cells[0].row, entry.cells[0].col);
+        expect(state.letters[first]).toBe(answer[0]);
+        state = backspace(board.puzzle, state);
+        expect(state.letters[first]).toBe('');
+        onCell(entry, state, 0);
+
+        state = place(board.puzzle, entry, '.'.repeat(answer.length), 0, false);
+        state = backspace(board.puzzle, state);
+        onCell(entry, state, 0);
+        expect(state.letters.every((letter) => letter === '')).toBe(true);
+      });
+
       it(`still leaves ${board.puzzle.id} ${dir} ${answer} after a fresh last letter`, () => {
         let state = blankPlay(board.puzzle, true);
         state = selectCell(board.puzzle, state, entry.row, entry.col);

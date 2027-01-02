@@ -126,6 +126,17 @@ export function playHintSound(settings: SoundSettings): void {
   setTimeout(() => playTone(880, 0.12, 0.05, 'sine', settings.soundPack), 80);
 }
 
+/** Phones and anything we cannot measure start with haptics on. A fine pointer desktop starts off. */
+export function hapticsDefaultOn(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true;
+  try {
+    const desktop = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 821px)').matches;
+    return !desktop;
+  } catch {
+    return true;
+  }
+}
+
 export function triggerHaptic(enabled: boolean, style: 'light' | 'medium' | 'success' = 'light'): void {
   if (!enabled || typeof navigator === 'undefined') return;
   const patterns: Record<string, number | number[]> = {

@@ -1,6 +1,7 @@
-import { useMemo, type CSSProperties } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { phraseDailyStreak, loadPhraseProgress } from '../../lib/phrase/storage';
+import { copyToClipboard, phraseShareText, phraseWordLengths } from '../../lib/share';
 import { IconTrophy } from '../Icons';
 
 interface PhraseCompleteProps {
@@ -14,6 +15,7 @@ interface PhraseCompleteProps {
   hasPlus: boolean;
   personalBest?: boolean;
   milestoneNote?: string;
+  reduceMotion?: boolean;
   onArchive: () => void;
   onPlayAnother?: () => void;
   onHome: () => void;
@@ -30,6 +32,7 @@ export function PhraseComplete({
   hasPlus,
   personalBest = false,
   milestoneNote = '',
+  reduceMotion = false,
   onArchive,
   onPlayAnother,
   onHome,
@@ -37,13 +40,23 @@ export function PhraseComplete({
   const progress = useMemo(() => loadPhraseProgress(), []);
   const streak = phraseDailyStreak(progress, date);
   const headline = outcome === 'failed' ? 'So close' : outcome === 'time' ? 'Time is up' : 'Puzzle complete';
+  const shareText = outcome === 'solved'
+    ? phraseShareText({ label, wordLengths: phraseWordLengths(phrase), score, strikes })
+    : '';
+  const [shareLabel, setShareLabel] = useState('Share result');
+  const share = async () => {
+    if (!shareText) return;
+    const ok = await copyToClipboard(shareText);
+    setShareLabel(ok ? 'Copied' : 'Could not share');
+    window.setTimeout(() => setShareLabel('Share result'), 2000);
+  };
 
   const dialog = (
     <div className="game-complete-overlay pf-finish" data-pf-complete role="dialog" aria-modal="true" aria-label={headline}>
       <div className="game-complete-card">
         <div className="complete-scroll">
           <div className="complete-hero">
-            {outcome === 'solved' && (
+            {outcome === 'solved' && !reduceMotion && (
               <div className="wheel-burst" aria-hidden="true">
                 {Array.from({ length: 16 }, (_, i) => (
                   <span key={i} className="wheel-burst-bit" style={{ '--i': i } as CSSProperties} />
@@ -93,6 +106,11 @@ export function PhraseComplete({
             >
               Try the archive
             </button>
+            {shareText && (
+              <button type="button" className="btn btn-glass btn-complete-secondary" data-share-result onClick={share}>
+                {shareLabel}
+              </button>
+            )}
             <button type="button" className="btn btn-glass btn-complete-secondary" onClick={onHome}>
               Home
             </button>

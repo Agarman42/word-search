@@ -111,15 +111,22 @@
 .pf-top { order: 1; }
 .pf-meters { order: 2; }
 .pf-board { order: 3; }
-.pf-status { order: 4; }
-.pf-actions { order: 5; }
+.pf-hint-solve { order: 4; }
 .pf-keys { order: 6; }
+
+.pf-hint-solve {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 0 0 auto;
+}
 
 .pf-top,
 .pf-meters,
 .pf-board,
 .pf-status,
 .pf-actions,
+.pf-hint-solve,
 .pf-keys {
   flex: 0 0 auto;
 }
@@ -297,7 +304,11 @@ html.theme-dark .pf-tile.is-open {
 }
 
 .pf-tile.is-flip {
-  animation: pfFlip 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: pfFlip 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pf-board.is-solved {
+  animation: pfSolve 0.55s ease;
 }
 
 .pf-board.is-shake {
@@ -313,6 +324,12 @@ html.theme-dark .pf-tile.is-open {
   0%, 100% { transform: translateX(0); }
   30% { transform: translateX(-4px); }
   70% { transform: translateX(4px); }
+}
+
+@keyframes pfSolve {
+  0% { transform: scale(0.985); }
+  45% { transform: scale(1.012); }
+  100% { transform: scale(1); }
 }
 
 .pf-status {
@@ -596,6 +613,7 @@ html.theme-dark .pf-status.is-nudge {
   .pf-board,
   .pf-status,
   .pf-actions,
+  .pf-hint-solve,
   .pf-keys {
     order: 0;
   }
@@ -635,6 +653,7 @@ html.theme-dark .pf-status.is-nudge {
 @media (prefers-reduced-motion: reduce) {
   .pf-tile.is-flip,
   .pf-board.is-shake,
+  .pf-board.is-solved,
   .pf-key,
   .pf-finish {
     animation: none;
@@ -644,6 +663,7 @@ html.theme-dark .pf-status.is-nudge {
 
 .reduce-motion .pf-tile.is-flip,
 .reduce-motion .pf-board.is-shake,
+.reduce-motion .pf-board.is-solved,
 .reduce-motion .pf-key,
 .reduce-motion .pf-finish {
   animation: none;

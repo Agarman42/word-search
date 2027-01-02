@@ -22,6 +22,7 @@ import {
   submitSolve,
   typeSolveLetter,
 } from '../../lib/phrase/play';
+import { triggerHaptic } from '../../lib/feedback';
 import { freshMilestoneNote, phraseMilestones } from '../../lib/gameMilestones';
 import { lettersUsed, potentialScore, solveNowLabel, trioTimeBonus } from '../../lib/phrase/score';
 import { callPrompt, phraseStatusTone, solvePrompt, strikesLeftLabel, vowelCoinsLabel } from '../../lib/phrase/prompts';
@@ -230,8 +231,8 @@ export function PhrasePlay({
   const storageKey = storageKeyFor(playKind, date);
 
   const buzz = (kind: string) => {
-    if (!haptics || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
-    navigator.vibrate(kind === 'hit' || kind === 'solved' ? 12 : 18);
+    const style = kind === 'solved' ? 'success' : kind === 'hit' ? 'light' : 'medium';
+    triggerHaptic(haptics, style);
   };
 
   const elapsed = () => (mode === 'trio' ? Math.min(TRIO_MS, Math.max(0, Date.now() - startedAtRef.current)) : 0);
@@ -628,6 +629,7 @@ export function PhrasePlay({
               </span>
             </div>
           </div>
+          <div className="pf-hint-solve">
           <p className={`pf-status is-${phraseStatusTone(status)}`} data-pf-status role="status" aria-live="polite" aria-atomic="true">
             {status}
           </p>
@@ -642,6 +644,7 @@ export function PhrasePlay({
                 {solveNowLabel(session.score)}
               </button>
             )}
+          </div>
           </div>
           <PhraseKeyboard
             called={shownCalled}
@@ -665,6 +668,7 @@ export function PhrasePlay({
           hasPlus={hasPlus}
           personalBest={personalBest}
           milestoneNote={milestoneNote}
+          reduceMotion={reduceMotion}
           onArchive={onArchive}
           onPlayAnother={another && onPlayTarget ? () => onPlayTarget(another.date, another.mode) : undefined}
           onHome={onHome}
