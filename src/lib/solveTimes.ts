@@ -2,13 +2,13 @@ export const SOLVE_TIME_LABELS = ['<1m', '1-3m', '3-5m', '5m+'] as const;
 
 export function wordSearchSolveTimes(stats: {
   dailyResults?: Partial<Record<string, { timeMs?: number } | undefined>>;
-  recentGames?: { timeMs: number; usedHint?: boolean; isDaily?: boolean }[];
+  recentGames?: { timeMs: number; usedHint?: boolean; revealed?: boolean; isDaily?: boolean }[];
 }): number[] {
   const daily = Object.values(stats.dailyResults ?? {})
     .filter((row): row is { timeMs: number } => typeof row?.timeMs === 'number')
     .map((row) => row.timeMs);
   const other = (stats.recentGames ?? [])
-    .filter((game) => !game.usedHint && !game.isDaily)
+    .filter((game) => !game.revealed && !game.isDaily)
     .map((game) => game.timeMs);
   return [...daily, ...other];
 }

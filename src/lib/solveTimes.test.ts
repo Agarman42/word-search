@@ -8,15 +8,16 @@ describe('solve time buckets', () => {
     ]);
   });
 
-  it('skips hinted, revealed, and failed finishes', () => {
+  it('counts a light hint and skips a full reveal', () => {
     expect(wordSearchSolveTimes({
       dailyResults: { '2027-01-01': { timeMs: 50_000 } },
       recentGames: [
         { timeMs: 20_000, isDaily: true },
         { timeMs: 90_000, usedHint: true },
+        { timeMs: 70_000, revealed: true },
         { timeMs: 120_000 },
       ],
-    })).toEqual([50_000, 120_000]);
+    })).toEqual([50_000, 90_000, 120_000]);
     expect(crosswordSolveTimes({
       a: { timeMs: 80_000, outcome: 'solved' },
       b: { timeMs: 10_000, outcome: 'revealed' },

@@ -120,7 +120,7 @@ export function GameComplete({
   };
 
   return (
-    <div className="game-complete-overlay" data-ws-outcome={revealed ? 'revealed' : 'solved'}>
+    <div className="game-complete-overlay ws-finish" data-ws-outcome={revealed ? 'revealed' : 'solved'}>
       {!reduceMotion && !revealed && (
         <div className="confetti" aria-hidden="true">
           {Array.from({ length: 28 }).map((_, i) => {

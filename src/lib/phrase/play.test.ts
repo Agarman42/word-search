@@ -78,6 +78,7 @@ describe('phrase board play', () => {
     expect(result.session.vowelsBought).toBe(1);
     expect(result.session.strikes).toBe(1);
     expect(lettersUsed(result.session)).toBe(0);
+    expect(lettersCalled(result.session)).toBe(1);
     expect(result.session.score).toBe(SCORE_BASE - SCORE_VOWEL - SCORE_STRIKE);
   });
 
@@ -93,14 +94,15 @@ describe('phrase board play', () => {
     expect(last.session.score).toBe(0);
   });
 
-  it('counts typed solve letters without changing the score', () => {
+  it('counts only letters the player called', () => {
     const early = solveNow('LEANING TOWER OF PISA');
     expect(lettersUsed(early.session)).toBe(0);
-    expect(lettersCalled('LEANING TOWER OF PISA', early.session)).toBe(answerCount('LEANING TOWER OF PISA'));
+    expect(lettersCalled(early.session)).toBe(0);
     expect(early.session.score).toBe(FRESH);
     const called = callLetter(blankSession('x', ['E']), 'LEANING TOWER OF PISA', 'L').session;
     const solved = solveNow('LEANING TOWER OF PISA', called);
-    expect(lettersCalled('LEANING TOWER OF PISA', solved.session)).toBe(1 + answerCount('LEANING TOWER OF PISA') - 2 - 1);
+    expect(lettersCalled(solved.session)).toBe(1);
+    expect(lettersUsed(solved.session)).toBe(1);
     expect(revealPercent('LEANING TOWER OF PISA', called)).toBe(Math.round((3 / answerCount('LEANING TOWER OF PISA')) * 100));
   });
 

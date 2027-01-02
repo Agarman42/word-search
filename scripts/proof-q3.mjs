@@ -450,6 +450,63 @@ async function assertAchievementVisible(page, label) {
   if (clip.visible < clip.height - 2) throw new Error(`${label} achievement is clipped (${clip.visible} of ${clip.height})`);
 }
 
+async function assertWordSearchComplete(page, label) {
+  const fit = await page.evaluate(() => {
+    const root = document.querySelector('.ws-finish');
+    const scroll = root?.querySelector('.complete-scroll');
+    const actions = root?.querySelector('.complete-actions');
+    const stats = root?.querySelector('.complete-stat-row');
+    const banner = root?.querySelector('.complete-achievement-banner');
+    const score = root?.querySelector('.complete-hero-stat');
+    const card = root?.querySelector('.game-complete-card');
+    const buttons = [...(actions?.querySelectorAll('button') ?? [])];
+    if (!scroll || !actions || !stats || !banner || !score || !card || buttons.length === 0) {
+      return { missing: true, hasScroll: Boolean(scroll), hasActions: Boolean(actions), hasStats: Boolean(stats), hasBanner: Boolean(banner), hasScore: Boolean(score), hasCard: Boolean(card), buttons: buttons.length };
+    }
+    const rect = (node) => {
+      const box = node.getBoundingClientRect();
+      return { top: box.top, bottom: box.bottom, height: box.height };
+    };
+    const view = rect(scroll);
+    const actionBox = rect(actions);
+    const cardBox = rect(card);
+    const limit = Math.min(view.bottom, actionBox.top);
+    const fully = (node) => {
+      const box = rect(node);
+      return box.height > 8 && box.top >= view.top - 1 && box.bottom <= limit + 1;
+    };
+    const pills = [...stats.querySelectorAll('.complete-stat-pill')].map(fully);
+    const last = rect(buttons[buttons.length - 1]);
+    return {
+      achievement: fully(banner),
+      score: fully(score),
+      stats: fully(stats),
+      pills,
+      actions: actionBox.top >= cardBox.top - 1 && actionBox.bottom <= cardBox.bottom + 1 && last.bottom <= cardBox.bottom + 1,
+      gap: Math.round(actionBox.top - rect(stats).bottom),
+    };
+  });
+  console.log(label, 'ws complete fit', JSON.stringify(fit));
+  if (fit.missing) throw new Error(`${label} word search completion card is incomplete ${JSON.stringify(fit)}`);
+  if (!fit.achievement) throw new Error(`${label} achievement is clipped on the word search card`);
+  if (!fit.score) throw new Error(`${label} score is clipped on the word search card`);
+  if (!fit.stats || fit.pills.some((pill) => !pill)) throw new Error(`${label} stats row is clipped above the buttons`);
+  if (!fit.actions) throw new Error(`${label} word search buttons are outside the card`);
+  const reached = await page.evaluate(() => {
+    const scroll = document.querySelector('.ws-finish .complete-scroll');
+    if (!scroll) return false;
+    scroll.scrollTop = scroll.scrollHeight;
+    const last = scroll.lastElementChild;
+    if (!last) return false;
+    const view = scroll.getBoundingClientRect();
+    const item = last.getBoundingClientRect();
+    const ok = item.bottom <= view.bottom + 2 && item.top < view.bottom;
+    scroll.scrollTop = 0;
+    return ok;
+  });
+  if (!reached) throw new Error(`${label} word search completion card cannot scroll to the end`);
+}
+
 async function flow(browser, { name, viewport, dark }) {
   const context = await browser.newContext({
     viewport,
@@ -650,13 +707,14 @@ async function flow(browser, { name, viewport, dark }) {
   await page.locator('[data-pf-complete]').waitFor({ timeout: 8000 });
   const phraseHeadline = (await page.locator('[data-pf-complete] h2').innerText()).trim();
   if (phraseHeadline !== 'Puzzle complete') throw new Error(`${name} phrase headline is ${phraseHeadline}`);
-  const letterCount = await page.evaluate(() => {
-    const pill = [...document.querySelectorAll('[data-pf-complete] .complete-stat-pill')].find((node) => node.textContent?.includes('Letters'));
-    const value = pill?.querySelector('.complete-stat-pill-val')?.textContent ?? '';
-    return Number(value);
+  const letterStat = await page.evaluate(() => {
+    const pill = [...document.querySelectorAll('[data-pf-complete] .complete-stat-pill')].find((node) =>
+      node.querySelector('.complete-stat-pill-lbl')?.textContent?.trim() === 'Letters called');
+    if (!pill) return null;
+    return pill.querySelector('.complete-stat-pill-val')?.textContent?.trim() ?? '';
   });
-  console.log(name, 'phrase letters', letterCount);
-  if (!(letterCount > 0)) throw new Error(`${name} phrase win shows ${letterCount} letters`);
+  console.log(name, 'phrase letters called', letterStat);
+  if (letterStat !== '0') throw new Error(`${name} instant solve shows ${letterStat} letters called`);
   await assertGradientContrast(page, '[data-pf-complete] .btn-complete-primary', `${name} phrase completion`);
   await shot(page, `${name}-phrase-finish.png`);
 
@@ -711,6 +769,7 @@ async function flow(browser, { name, viewport, dark }) {
   console.log(name, 'daily words', daily.words.length, 'grid', daily.gridSize);
   await solveWordSearch(page, daily);
   await assertAchievementVisible(page, name);
+  if (name.startsWith('phone')) await assertWordSearchComplete(page, name);
   const outcome = await page.locator('[data-ws-outcome]').getAttribute('data-ws-outcome');
   if (outcome !== 'solved') throw new Error(`${name} word search outcome is ${outcome}`);
   await assertGradientContrast(page, '.game-complete-overlay .btn-complete-primary', `${name} word search completion`);

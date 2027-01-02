@@ -44,7 +44,7 @@ function resultsFromRecentGames(
 ): Partial<Record<string, DailyResult>> {
   const next: Partial<Record<string, DailyResult>> = { ...(existing ?? {}) };
   for (const game of recentGames ?? []) {
-    if (!game.isDaily) continue;
+    if (!game.isDaily || game.revealed) continue;
     const dateStr = dailyDateFromRecord(game.dailyDate, game.completedAt);
     if (next[dateStr]) continue;
     next[dateStr] = {
@@ -206,7 +206,7 @@ function applyPackProgress(stats: Stats, record: GameRecord): Stats {
     record.packLevel,
     scoreLevelStars({
       wrongAttempts: record.wrongAttempts,
-      usedHint: record.usedHint,
+      usedHint: record.usedHint || record.revealed,
     }),
   );
 }
@@ -222,7 +222,8 @@ export function recordGameCompletion(stats: Stats, record: GameRecord): Stats {
     }
   }
 
-  if (record.usedHint) {
+  // A full reveal is not a solve. A first-letter hint still records stats below.
+  if (record.revealed) {
     return applyPackProgress(
       { ...s, recentGames: [record, ...s.recentGames].slice(0, 30) },
       record,

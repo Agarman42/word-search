@@ -92,7 +92,7 @@ export function checkAchievements(
   if (masteryTiers.some((t) => t === 'gold' || t === 'diamond')) unlock('mastery_gold');
 
   if (lastGame?.usedHint) unlock('hint_used');
-  if (lastGame && !lastGame.usedHint) {
+  if (lastGame && !lastGame.revealed) {
     if (lastGame.wrongAttempts === 0 && lastGame.mode !== 'blitz') unlock('perfect');
     if (lastGame.gridSize >= 15) unlock('grid_15');
     if (lastGame.mode === 'zen') unlock('zen_complete');

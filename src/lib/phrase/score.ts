@@ -25,13 +25,9 @@ function knownLetters(session: Pick<PhraseSession, 'called' | 'free'>): Set<stri
   return known;
 }
 
-/** Calls the player made, plus letters they typed to finish a solve. Free letters stay free. */
-export function lettersCalled(answer: string, session: Pick<PhraseSession, 'called' | 'free' | 'status'>): number {
-  const calls = Object.keys(session.called).length;
-  if (session.status !== 'solved') return calls;
-  const known = knownLetters(session);
-  const typed = answerLetters(answer).filter((letter) => !known.has(letter)).length;
-  return calls + typed;
+/** Letters the player called. Free openings and letters typed during Solve do not count. */
+export function lettersCalled(session: Pick<PhraseSession, 'called'>): number {
+  return Object.keys(session.called).length;
 }
 
 /** Share of answer letters already open, from 0 to 100. */

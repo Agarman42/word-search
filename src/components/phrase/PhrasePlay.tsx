@@ -293,7 +293,7 @@ export function PhrasePlay({
     const state = loadPhraseProgress();
     const before = phraseMilestones(state);
     const solved = next.status === 'solved';
-    const shownLetters = lettersCalled(puzzleRef.current?.answer ?? '', next);
+    const shownLetters = lettersCalled(next);
     const clear = {
       score: solved ? next.score : 0,
       lettersUsed: lettersUsed(next),
@@ -328,7 +328,7 @@ export function PhrasePlay({
     }
     const nextTally: Tally = {
       score: tallyRef.current.score + next.score,
-      letters: tallyRef.current.letters + lettersCalled(puzzleRef.current?.answer ?? '', next),
+      letters: tallyRef.current.letters + lettersCalled(next),
       strikes: tallyRef.current.strikes + next.strikes,
       solved: tallyRef.current.solved + 1,
       vowels: tallyRef.current.vowels + next.vowelsBought,

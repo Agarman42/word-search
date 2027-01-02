@@ -79,7 +79,7 @@ export function PhraseComplete({
           <div className="complete-stat-row">
             <div className="complete-stat-pill">
               <span className="complete-stat-pill-val">{letters}</span>
-              <span className="complete-stat-pill-lbl">Letters</span>
+              <span className="complete-stat-pill-lbl">Letters called</span>
             </div>
             <div className="complete-stat-pill">
               <span className="complete-stat-pill-val">{strikes}</span>

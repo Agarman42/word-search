@@ -57,13 +57,13 @@ export function useAppState() {
         s.achievements.filter((a) => a.unlockedAt).map((a) => a.id),
       );
       let stats = recordGameCompletion(s.stats, record);
-      if (record.isDaily && isTodayDaily(record.dailyDate) && !record.usedHint) {
+      if (record.isDaily && isTodayDaily(record.dailyDate) && !record.revealed) {
         stats = updateDailyStreak(stats);
       }
       const achievements = checkAchievements(
         s.achievements,
         stats,
-        record.usedHint ? undefined : record,
+        record.revealed ? undefined : record,
         undefined,
         record.usedHint ? { hintUsed: true } : undefined,
       );

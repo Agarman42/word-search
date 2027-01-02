@@ -533,6 +533,11 @@ html.theme-dark .pf-status.is-nudge {
   font-size: 1.15rem;
 }
 
+.pf-finish .complete-stat-pill-lbl {
+  font-size: 0.68rem;
+  line-height: 1.2;
+}
+
 .pf-finish .complete-actions {
   padding: 10px 16px 14px;
 }

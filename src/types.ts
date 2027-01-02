@@ -127,7 +127,10 @@ export interface GameRecord {
   wordsPlayed?: string[];
   packId?: string;
   packLevel?: number;
+  /** First-letter hint. Still a solve: keeps streak, personal best, and stats, and drops a star. */
   usedHint?: boolean;
+  /** A whole word or the puzzle was revealed. Not a solve. */
+  revealed?: boolean;
   /** Calendar date of the daily puzzle, including archive catch-up. */
   dailyDate?: string;
   /** Letter counts for a spoiler-free share grid. */

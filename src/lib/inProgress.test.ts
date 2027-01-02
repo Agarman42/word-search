@@ -74,6 +74,24 @@ describe('in-progress puzzles', () => {
     expect(foundCountLabel(loaded)).toBe('1/12 found');
   });
 
+  it('keeps a first-letter hint when an older save has no reveal flag', () => {
+    const now = Date.now();
+    const entry = sample({ hintUsed: true, hintWord: 'MARTIAN', savedAt: now });
+    saveInProgress(entry, now);
+    const loaded = getDailyInProgress('2026-12-28');
+    expect(loaded?.hintUsed).toBe(true);
+    expect(loaded?.revealed).toBeUndefined();
+    expect(loaded?.found).toHaveLength(1);
+  });
+
+  it('round-trips a full reveal separately from a light hint', () => {
+    const now = Date.now();
+    saveInProgress(sample({ hintUsed: true, revealed: true, savedAt: now }), now);
+    const loaded = getDailyInProgress('2026-12-28');
+    expect(loaded?.hintUsed).toBe(true);
+    expect(loaded?.revealed).toBe(true);
+  });
+
   it('clears a finished board and ignores stale entries', () => {
     const now = Date.now();
     saveInProgress(sample({ savedAt: now }), now);
