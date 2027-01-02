@@ -1,10 +1,12 @@
 # Phrase Flip puzzle review
 
-225 hand-made puzzles. Read each one as a player. The category is the only hint, every letter starts hidden, and a fair answer is one a family would already know.
+225 hand-made daily puzzles and 72 Trio puzzles. Read each one as a player. The category is the only hint, every letter starts hidden, and a fair answer is one a family would already know.
 
-Before and After answers share a middle word. The note after each one is the two phrases a solver is meant to see. It is not shown in the game.
+Mash-Up answers share a middle word. The note after each one is the two phrases a solver is meant to see. It is not shown in the game.
 
 Song lyrics are not used. Movie titles are names of well-known films.
+
+## Daily pool
 
 ## Phrase
 
@@ -118,33 +120,33 @@ Song lyrics are not used. Movie titles are names of well-known films.
 - WALT DISNEY
 - KATHERINE JOHNSON
 
-## Before and After
+## Mash-Up
 
 - SCHOOL BUS STOP (school bus / bus stop)
-- PEANUT BUTTER FLY (peanut butter / butterfly)
+- BABY SHOWER CURTAIN (baby shower / shower curtain)
 - CARAMEL CORN DOG (caramel corn / corn dog)
 - PINE TREE HOUSE (pine tree / tree house)
-- SUN FLOWER POT (sunflower / flower pot)
-- STAR FISH BOWL (starfish / fish bowl)
+- WEDDING RING TOSS (wedding ring / ring toss)
+- SWEET TOOTH FAIRY (sweet tooth / tooth fairy)
 - HOT DOG HOUSE (hot dog / dog house)
-- BUBBLE GUM DROP (bubble gum / gumdrop)
+- FRUIT PUNCH BOWL (fruit punch / punch bowl)
 - ICE CREAM PUFF (ice cream / cream puff)
-- FLASH LIGHT HOUSE (flashlight / lighthouse)
-- KEY BOARD GAME (keyboard / board game)
-- NOTE BOOK WORM (notebook / bookworm)
-- TEA CUP CAKE (teacup / cupcake)
-- RAIN BOW TIE (rainbow / bow tie)
-- SNOW BALL GAME (snowball / ball game)
-- RUBBER BAND WAGON (rubber band / bandwagon)
+- NIGHT LIGHT SWITCH (night light / light switch)
+- FLOWER POT LUCK (flower pot / pot luck)
+- HOUSE PLANT FOOD (house plant / plant food)
+- BALL PARK BENCH (ball park / park bench)
+- MARCHING BAND CAMP (marching band / band camp)
+- BOOK CLUB SANDWICH (book club / club sandwich)
+- GAME NIGHT OWL (game night / night owl)
 - TRUCK STOP SIGN (truck stop / stop sign)
 - SOAP OPERA HOUSE (soap opera / opera house)
 - SPRING CHICKEN SOUP (spring chicken / chicken soup)
 - CARAMEL APPLE PIE (caramel apple / apple pie)
-- GREEN HOUSE PLANT (greenhouse / house plant)
-- CARD BOARD WALK (cardboard / boardwalk)
+- BULLETIN BOARD GAME (bulletin board / board game)
+- RAIN BOOT CAMP (rain boot / boot camp)
 - HIGH SCHOOL BUS (high school / school bus)
 - SCREEN DOOR PRIZE (screen door / door prize)
-- CAMP FIRE PLACE (campfire / fireplace)
+- PICNIC TABLE TENNIS (picnic table / table tennis)
 
 ## Food and Drink
 
@@ -174,7 +176,7 @@ Song lyrics are not used. Movie titles are names of well-known films.
 - MILK AND COOKIES
 - BAGEL AND CREAM CHEESE
 
-## Rhyme Time
+## Rhymes
 
 - HOCUS POCUS
 - SUPER DUPER
@@ -197,12 +199,12 @@ Song lyrics are not used. Movie titles are names of well-known films.
 - WALKIE TALKIE
 - FAIR AND SQUARE
 - LOUD AND PROUD
-- TRICK OR TREAT
+- HODGE PODGE
 - TOPSY TURVY
 - SEE YOU LATER ALLIGATOR
 - AFTER A WHILE CROCODILE
 
-## Same Letter
+## Alliteration
 
 - BIG BROWN BEAR
 - TIC TAC TOE
@@ -220,7 +222,7 @@ Song lyrics are not used. Movie titles are names of well-known films.
 - CHRISTMAS COOKIES
 - MAGIC MIRROR
 - CANDY CANE
-- WIZARD WAND
+- WINDY WINTER WEATHER
 - FLYING FISH
 - HAPPY HIPPO
 - MICKEY MOUSE
@@ -257,3 +259,104 @@ Song lyrics are not used. Movie titles are names of well-known films.
 - ALICE IN WONDERLAND
 - LADY AND THE TRAMP
 - THE PRINCESS BRIDE
+
+## Trio pool
+
+## Phrase
+
+- BITE THE BULLET
+- HIT THE HAY
+- UNDER THE WEATHER
+- CUT TO THE CHASE
+- A DIME A DOZEN
+- FULL STEAM AHEAD
+- SIT TIGHT
+- IN THE NICK OF TIME
+
+## Thing
+
+- GARDEN HOSE
+- ROLLER SKATES
+- HULA HOOP
+- HOCKEY STICK
+- TENNIS RACKET
+- KITCHEN TIMER
+- SHOPPING BAG
+- RED YO-YO
+
+## Place
+
+- SPACE NEEDLE
+- CENTRAL PARK
+- LONDON BRIDGE
+- BIG BEN
+- ROCKY MOUNTAINS
+- HOLLYWOOD SIGN
+- BROOKLYN BRIDGE
+- LAKE SUPERIOR
+
+## Person
+
+- QUEEN CLEOPATRA
+- HARRY HOUDINI
+- JACQUES COUSTEAU
+- FLORENCE NIGHTINGALE
+- GALILEO GALILEI
+- WRIGHT BROTHERS
+- ANNIE OAKLEY
+- LOUIS ARMSTRONG
+
+## Mash-Up
+
+- FIRE TRUCK STOP (fire truck / truck stop)
+- TABLE TENNIS BALL (table tennis / tennis ball)
+- FOUNTAIN PEN PAL (fountain pen / pen pal)
+- PARK BENCH PRESS (park bench / bench press)
+- PAPER TRAIL MIX (paper trail / trail mix)
+- TRAIN STATION WAGON (train station / station wagon)
+- APPLE PIE CHART (apple pie / pie chart)
+- CHOCOLATE BAR STOOL (chocolate bar / bar stool)
+
+## Food and Drink
+
+- GRAPE JUICE
+- MAPLE SYRUP
+- CHEESE PIZZA
+- VEGGIE BURGER
+- FRUIT SALAD
+- FRESH LEMONADE
+- MASHED POTATOES
+- BLUEBERRY MUFFIN
+
+## Rhymes
+
+- WISHY WASHY
+- HOITY TOITY
+- ROLY POLY
+- HURLY BURLY
+- WILLY NILLY
+- TEENY WEENY
+- MUMBO JUMBO
+- JIBBER JABBER
+
+## Alliteration
+
+- SILLY SNAKE
+- RAPID RABBIT
+- LUCKY LIZARD
+- GOLDEN GOOSE
+- CLEVER CAT
+- DIZZY DUCKLING
+- FRIENDLY FOX
+- QUIET QUAIL
+
+## Movie Title
+
+- THE GOONIES
+- NIGHT AT THE MUSEUM
+- MRS DOUBTFIRE
+- THE SANDLOT
+- PETER PAN
+- INSIDE OUT
+- THE IRON GIANT
+- SPY KIDS

@@ -8,6 +8,8 @@ export const SCORE_BASE = 1000;
 export const SCORE_CONSONANT = 30;
 export const SCORE_VOWEL = 80;
 export const SCORE_STRIKE = 100;
+export const SCORE_CLEAN_BONUS = 200;
+export const SCORE_VOWEL_BONUS = 150;
 
 export const VOWELS = new Set(['A', 'E', 'I', 'O', 'U']);
 
@@ -16,10 +18,10 @@ export const PHRASE_CATEGORIES = [
   'thing',
   'place',
   'person',
-  'before-and-after',
+  'mash-up',
   'food-and-drink',
-  'rhyme-time',
-  'same-letter',
+  'rhymes',
+  'alliteration',
   'movie-title',
 ] as const;
 
@@ -30,10 +32,10 @@ export const CATEGORY_LABEL: Record<PhraseCategory, string> = {
   thing: 'Thing',
   place: 'Place',
   person: 'Person',
-  'before-and-after': 'Before and After',
+  'mash-up': 'Mash-Up',
   'food-and-drink': 'Food and Drink',
-  'rhyme-time': 'Rhyme Time',
-  'same-letter': 'Same Letter',
+  'rhymes': 'Rhymes',
+  'alliteration': 'Alliteration',
   'movie-title': 'Movie Title',
 };
 
@@ -50,6 +52,8 @@ export type PhraseStatus = 'playing' | 'solved' | 'failed';
 export interface PhraseSession {
   puzzleId: string;
   called: Record<string, LetterMark>;
+  /** Letters opened at the start. They are not calls, so they cost nothing. */
+  free: string[];
   vowelsBought: number;
   strikes: number;
   solving: boolean;

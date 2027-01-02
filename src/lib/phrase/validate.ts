@@ -27,23 +27,28 @@ export function validatePuzzle(puzzle: PhrasePuzzle): string[] {
   if (BANNED_PHRASES.has(answer)) errors.push(`${id}: banned phrase`);
   const words = answer.split(' ');
   if (words.length < 2 || words.length > 5) errors.push(`${id}: word count ${words.length}`);
-  if (category === 'before-and-after' && words.length < 3) errors.push(`${id}: before and after needs three words`);
+  if (category === 'mash-up' && words.length < 3) errors.push(`${id}: mash-up needs three words`);
   for (const word of words) {
     const token = bare(word);
     if (BANNED_WORDS.has(token)) errors.push(`${id}: banned word ${token}`);
   }
-  if (category === 'same-letter') {
+  if (category === 'alliteration') {
     const first = words[0]?.[0];
-    if (!first || words.some((word) => word[0] !== first)) errors.push(`${id}: same letter`);
+    if (!first || words.some((word) => word[0] !== first)) errors.push(`${id}: alliteration`);
   }
   if (!layoutPhrase(answer)) errors.push(`${id}: board fit`);
   if (!CATEGORY_LABEL[category as PhraseCategory]) errors.push(`${id}: category label`);
   return errors;
 }
 
-export function validatePuzzleBank(puzzles: PhrasePuzzle[]): string[] {
+export function validatePuzzleBank(
+  puzzles: PhrasePuzzle[],
+  options: { minTotal?: number; minEach?: number } = {},
+): string[] {
+  const minTotal = options.minTotal ?? 200;
+  const minEach = options.minEach ?? 20;
   const errors: string[] = [];
-  if (puzzles.length < 200) errors.push(`expected at least 200 puzzles, saw ${puzzles.length}`);
+  if (puzzles.length < minTotal) errors.push(`expected at least ${minTotal} puzzles, saw ${puzzles.length}`);
   const answers = new Set<string>();
   const ids = new Set<string>();
   const counts = new Map<PhraseCategory, number>();
@@ -57,7 +62,7 @@ export function validatePuzzleBank(puzzles: PhrasePuzzle[]): string[] {
   }
   for (const category of PHRASE_CATEGORIES) {
     const count = counts.get(category) ?? 0;
-    if (count < 20) errors.push(`${category}: only ${count}`);
+    if (count < minEach) errors.push(`${category}: only ${count}`);
   }
   return errors;
 }

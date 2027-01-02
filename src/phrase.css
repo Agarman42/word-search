@@ -25,7 +25,8 @@
 }
 
 .pf-hub .wheel-hub-card {
-  min-height: 0;
+  height: 100%;
+  min-height: 196px;
 }
 
 .pf-hub .pf-today {
@@ -117,7 +118,7 @@
 
 .pf-score {
   margin: 0;
-  min-width: 3.2rem;
+  min-width: 4.2rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
   font-weight: 750;
@@ -140,6 +141,15 @@
   gap: 6px;
 }
 
+.pf-meter-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
 .pf-strikes span,
 .pf-vowels span {
   width: 14px;
@@ -147,6 +157,7 @@
   border-radius: 999px;
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 28%, transparent);
   background: transparent;
+  flex: 0 0 auto;
 }
 
 .pf-strikes span.is-out {
@@ -174,8 +185,9 @@
 }
 
 .pf-row {
-  display: grid;
-  grid-template-columns: repeat(14, minmax(0, 1fr));
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
   gap: 3px;
   min-height: 0;
 }
@@ -183,6 +195,8 @@
 .pf-gap,
 .pf-mark,
 .pf-tile {
+  width: calc((100% - 39px) / 14);
+  flex: 0 0 auto;
   min-width: 0;
   min-height: 0;
 }
@@ -199,10 +213,15 @@
 .pf-tile {
   position: relative;
   border-radius: 5px;
-  background: var(--grid-paper, var(--card-bg));
-  box-shadow: inset 0 0 0 1px var(--grid-line, var(--border));
+  background: #fffdf8;
+  box-shadow: inset 0 0 0 1.5px rgba(48, 38, 22, 0.55);
   color: var(--text);
   overflow: hidden;
+}
+
+html.theme-dark .pf-tile {
+  background: #322c24;
+  box-shadow: inset 0 0 0 1.5px rgba(244, 232, 210, 0.52);
 }
 
 .pf-tile-letter {
@@ -216,8 +235,13 @@
 }
 
 .pf-tile.is-open {
-  background: color-mix(in srgb, var(--accent) 18%, var(--card-bg));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 62%, var(--border));
+  background: color-mix(in srgb, var(--accent) 18%, #fffdf8);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, #3a3228);
+}
+
+html.theme-dark .pf-tile.is-open {
+  background: color-mix(in srgb, var(--accent) 28%, #241f1a);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, #f4e8d2);
 }
 
 .pf-tile.is-guess .pf-tile-letter {
@@ -366,8 +390,42 @@ html.theme-dark .pf-status.is-bad {
   letter-spacing: 0.04em;
 }
 
+.pf-best {
+  margin: 0 16px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--accent);
+}
+
 .pf-finish {
   z-index: 420;
+}
+
+.pf-finish .complete-hero {
+  position: relative;
+}
+
+.pf-finish .wheel-burst {
+  top: 28px;
+  z-index: 1;
+}
+
+.pf-finish .wheel-burst-bit {
+  animation-name: pfBurst;
+}
+
+.pf-finish .complete-check-ring,
+.pf-finish .complete-eyebrow,
+.pf-finish .complete-headline,
+.pf-finish .complete-hero-stat {
+  position: relative;
+  z-index: 2;
+}
+
+@keyframes pfBurst {
+  0% { transform: rotate(calc(var(--i) * 22.5deg)) translateY(4px) scale(0.4); opacity: 0; }
+  18% { opacity: 1; }
+  100% { transform: rotate(calc(var(--i) * 22.5deg)) translateY(32px) scale(1); opacity: 0; }
 }
 
 .pf-finish .game-complete-card {
@@ -423,8 +481,45 @@ html.theme-dark .pf-status.is-bad {
 }
 
 @media (min-width: 800px) {
+  .app[data-screen='phraseplay'] {
+    max-width: 1080px !important;
+  }
+
+  .app[data-screen='phraseplay'] .app-main {
+    justify-content: center;
+  }
+
+  .pf-play {
+    flex: 0 1 auto;
+    width: 100%;
+    max-height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+    grid-template-rows: auto auto auto auto auto;
+    grid-template-areas:
+      "board top"
+      "board meters"
+      "board status"
+      "board actions"
+      "board keys";
+    column-gap: 28px;
+    row-gap: 10px;
+    align-items: stretch;
+  }
+
+  .pf-board {
+    grid-area: board;
+    align-self: center;
+  }
+
+  .pf-top { grid-area: top; }
+  .pf-meters { grid-area: meters; }
+  .pf-status { grid-area: status; align-self: start; }
+  .pf-actions { grid-area: actions; align-self: end; }
   .pf-keys {
-    display: none;
+    grid-area: keys;
+    align-self: end;
+    margin-top: 0;
   }
 }
 

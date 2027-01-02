@@ -1,7 +1,6 @@
 import { answerLetters } from './layout';
 import {
   MAX_STRIKES,
-  SCORE_BASE,
   VOWEL_BUDGET,
   isVowel,
   type PhraseSession,
@@ -24,17 +23,19 @@ export interface SolveResult {
   kind: 'incomplete' | 'wrong' | 'solved' | 'failed';
 }
 
-export function blankSession(puzzleId: string): PhraseSession {
-  return {
+export function blankSession(puzzleId: string, free: string[] = []): PhraseSession {
+  const session: PhraseSession = {
     puzzleId,
     called: {},
+    free,
     vowelsBought: 0,
     strikes: 0,
     solving: false,
     guess: '',
     status: 'playing',
-    score: SCORE_BASE,
+    score: 0,
   };
+  return { ...session, score: potentialScore(session) };
 }
 
 function withScore(session: PhraseSession, status: PhraseStatus = session.status): PhraseSession {
@@ -43,7 +44,11 @@ function withScore(session: PhraseSession, status: PhraseStatus = session.status
 }
 
 export function revealedLetters(session: PhraseSession): Set<string> {
-  return new Set(Object.entries(session.called).filter(([, mark]) => mark === 'hit').map(([letter]) => letter));
+  const open = new Set(session.free);
+  for (const [letter, mark] of Object.entries(session.called)) {
+    if (mark === 'hit') open.add(letter);
+  }
+  return open;
 }
 
 export function letterCount(answer: string, letter: string): number {
@@ -62,7 +67,13 @@ function allRevealed(answer: string, session: PhraseSession): boolean {
 export function callLetter(session: PhraseSession, answer: string, raw: string): CallResult {
   const letter = raw.toUpperCase();
   const vowel = isVowel(letter);
-  if (session.status !== 'playing' || session.solving || !/^[A-Z]$/.test(letter) || session.called[letter]) {
+  if (
+    session.status !== 'playing' ||
+    session.solving ||
+    !/^[A-Z]$/.test(letter) ||
+    session.called[letter] ||
+    session.free.includes(letter)
+  ) {
     return { session, kind: 'ignore', letter, count: 0, vowel };
   }
   if (vowel && session.vowelsBought >= VOWEL_BUDGET) {
@@ -101,7 +112,7 @@ export function cancelSolve(session: PhraseSession): PhraseSession {
 export function typeSolveLetter(session: PhraseSession, answer: string, raw: string): PhraseSession {
   const letter = raw.toUpperCase();
   if (!session.solving || session.status !== 'playing' || !/^[A-Z]$/.test(letter)) return session;
-  if (session.called[letter] === 'hit') return session;
+  if (session.called[letter] === 'hit' || session.free.includes(letter)) return session;
   const room = remainingLetters(answer, session).length;
   if (session.guess.length >= room) return session;
   return { ...session, guess: session.guess + letter };

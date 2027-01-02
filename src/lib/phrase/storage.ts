@@ -7,18 +7,22 @@ export const PHRASE_STORAGE_KEY = 'wordseek-phrase-v1';
 /** Letter Wheel saves. Removed without touching any other key. */
 export const RETIRED_WHEEL_KEYS = ['wordseek-wheel-v1', 'wordseek-wheel-v1:probe'];
 
+export type PhraseOutcome = 'solved' | 'failed';
+export type PhraseKind = 'daily' | 'archive' | 'trio';
+
 export interface PhraseClear {
   score: number;
   lettersUsed: number;
   strikes: number;
   vowelsBought: number;
   completedAt: number;
+  outcome: PhraseOutcome;
 }
 
 export interface PhraseRun {
   key: string;
   puzzleId: string;
-  mode: 'daily' | 'trio';
+  mode: PhraseKind;
   called: Record<string, 'hit' | 'miss'>;
   vowelsBought: number;
   strikes: number;
@@ -36,12 +40,14 @@ export interface PhraseRun {
 export interface PhraseStats {
   solved: number;
   bestDailyScore: number | null;
+  bestStrikes: number | null;
+  bestVowels: number | null;
   trios: number;
 }
 
 export interface PhraseState {
   clears: Record<string, PhraseClear>;
-  active: PhraseRun | null;
+  actives: Record<string, PhraseRun>;
   stats: PhraseStats;
 }
 
@@ -51,18 +57,28 @@ export interface KeyValueStore {
   removeItem?(key: string): void;
 }
 
+export type PersonalBestKind = 'score' | 'strikes' | 'vowels';
+
 export function dailyKey(date: string): string {
   return `daily:${date}`;
+}
+
+export function archiveKey(date: string): string {
+  return `archive:${date}`;
 }
 
 export function trioKey(date: string): string {
   return `trio:${date}`;
 }
 
+function solvedDaily(clear: PhraseClear | undefined): boolean {
+  return Boolean(clear && clear.outcome !== 'failed');
+}
+
 export function phraseDailyStreak(state: PhraseState, today: string): number {
-  let cursor = state.clears[dailyKey(today)] ? today : addDaysToDateString(today, -1);
+  let cursor = solvedDaily(state.clears[dailyKey(today)]) ? today : addDaysToDateString(today, -1);
   let count = 0;
-  while (count < 5000 && state.clears[dailyKey(cursor)]) {
+  while (count < 5000 && solvedDaily(state.clears[dailyKey(cursor)])) {
     count += 1;
     cursor = addDaysToDateString(cursor, -1);
   }
@@ -70,7 +86,36 @@ export function phraseDailyStreak(state: PhraseState, today: string): number {
 }
 
 export function emptyPhraseState(): PhraseState {
-  return { clears: {}, active: null, stats: { solved: 0, bestDailyScore: null, trios: 0 } };
+  return {
+    clears: {},
+    actives: {},
+    stats: { solved: 0, bestDailyScore: null, bestStrikes: null, bestVowels: null, trios: 0 },
+  };
+}
+
+export function newPersonalBests(before: PhraseStats, after: PhraseStats): PersonalBestKind[] {
+  const found: PersonalBestKind[] = [];
+  if (after.bestDailyScore != null && (before.bestDailyScore == null || after.bestDailyScore > before.bestDailyScore)) {
+    found.push('score');
+  }
+  if (after.bestStrikes != null && (before.bestStrikes == null || after.bestStrikes < before.bestStrikes)) {
+    found.push('strikes');
+  }
+  if (after.bestVowels != null && (before.bestVowels == null || after.bestVowels < before.bestVowels)) {
+    found.push('vowels');
+  }
+  return found;
+}
+
+export function withActive(state: PhraseState, run: PhraseRun): PhraseState {
+  return { ...state, actives: { ...state.actives, [run.key]: run } };
+}
+
+export function withoutActive(state: PhraseState, key: string): PhraseState {
+  if (!state.actives[key]) return state;
+  const actives = { ...state.actives };
+  delete actives[key];
+  return { ...state, actives };
 }
 
 export function clearRetiredWheelStorage(store?: KeyValueStore | null): void {
@@ -98,7 +143,7 @@ function parseRun(value: unknown): PhraseRun | null {
   if (!value || typeof value !== 'object') return null;
   const raw = value as Partial<PhraseRun>;
   if (typeof raw.key !== 'string' || typeof raw.puzzleId !== 'string') return null;
-  if (raw.mode !== 'daily' && raw.mode !== 'trio') return null;
+  if (raw.mode !== 'daily' && raw.mode !== 'archive' && raw.mode !== 'trio') return null;
   const called = parseCalled(raw.called);
   if (!called) return null;
   return {
@@ -130,13 +175,45 @@ function parseClear(value: unknown): PhraseClear | null {
     strikes: typeof raw.strikes === 'number' ? Math.max(0, Math.floor(raw.strikes)) : 0,
     vowelsBought: typeof raw.vowelsBought === 'number' ? Math.max(0, Math.floor(raw.vowelsBought)) : 0,
     completedAt: typeof raw.completedAt === 'number' ? raw.completedAt : 0,
+    outcome: raw.outcome === 'failed' ? 'failed' : 'solved',
   };
+}
+
+function bestsFromClears(clears: Record<string, PhraseClear>): Pick<PhraseStats, 'bestStrikes' | 'bestVowels'> {
+  let bestStrikes: number | null = null;
+  let bestVowels: number | null = null;
+  for (const [key, clear] of Object.entries(clears)) {
+    if (!key.startsWith('daily:') || clear.outcome === 'failed') continue;
+    bestStrikes = bestStrikes == null ? clear.strikes : Math.min(bestStrikes, clear.strikes);
+    bestVowels = bestVowels == null ? clear.vowelsBought : Math.min(bestVowels, clear.vowelsBought);
+  }
+  return { bestStrikes, bestVowels };
+}
+
+function readCount(value: unknown, fallback: number | null): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return Math.max(0, Math.floor(value));
+  if (value === null) return null;
+  return fallback;
+}
+
+function parseActives(parsed: { actives?: unknown; active?: unknown }): Record<string, PhraseRun> {
+  const actives: Record<string, PhraseRun> = {};
+  if (parsed.actives && typeof parsed.actives === 'object' && !Array.isArray(parsed.actives)) {
+    for (const value of Object.values(parsed.actives as Record<string, unknown>)) {
+      const run = parseRun(value);
+      if (run) actives[run.key] = run;
+    }
+    return actives;
+  }
+  const legacy = parseRun(parsed.active);
+  if (legacy) actives[legacy.key] = legacy;
+  return actives;
 }
 
 export function parsePhraseState(raw: string | null): PhraseState {
   if (!raw) return emptyPhraseState();
   try {
-    const parsed = JSON.parse(raw) as Partial<PhraseState>;
+    const parsed = JSON.parse(raw) as Partial<PhraseState> & { active?: unknown };
     const clears: Record<string, PhraseClear> = {};
     if (parsed.clears && typeof parsed.clears === 'object') {
       for (const [key, value] of Object.entries(parsed.clears)) {
@@ -145,12 +222,15 @@ export function parsePhraseState(raw: string | null): PhraseState {
       }
     }
     const stats: Partial<PhraseStats> = parsed.stats ?? {};
+    const backfill = bestsFromClears(clears);
     return {
       clears,
-      active: parseRun(parsed.active),
+      actives: parseActives(parsed),
       stats: {
         solved: typeof stats.solved === 'number' ? Math.max(0, Math.floor(stats.solved)) : 0,
         bestDailyScore: typeof stats.bestDailyScore === 'number' ? Math.max(0, Math.floor(stats.bestDailyScore)) : null,
+        bestStrikes: readCount(stats.bestStrikes, backfill.bestStrikes),
+        bestVowels: readCount(stats.bestVowels, backfill.bestVowels),
         trios: typeof stats.trios === 'number' ? Math.max(0, Math.floor(stats.trios)) : 0,
       },
     };
@@ -204,6 +284,7 @@ export function sessionFromRun(run: PhraseRun): PhraseSession {
   const session: PhraseSession = {
     puzzleId: run.puzzleId,
     called: run.called,
+    free: [],
     vowelsBought: run.vowelsBought,
     strikes: run.strikes,
     solving: run.solving,
@@ -216,7 +297,7 @@ export function sessionFromRun(run: PhraseRun): PhraseSession {
 
 export function runFromSession(
   key: string,
-  mode: 'daily' | 'trio',
+  mode: PhraseKind,
   session: PhraseSession,
   extra: Pick<PhraseRun, 'elapsedMs' | 'trioIndex' | 'trioScore' | 'trioLetters' | 'trioStrikes' | 'trioSolved' | 'trioVowels'>,
 ): PhraseRun {
@@ -233,35 +314,63 @@ export function runFromSession(
   };
 }
 
+function dropActive(actives: Record<string, PhraseRun>, key: string): Record<string, PhraseRun> {
+  if (!actives[key]) return actives;
+  const next = { ...actives };
+  delete next[key];
+  return next;
+}
+
+function considerDailyBests(stats: PhraseStats, clear: PhraseClear): PhraseStats {
+  return {
+    ...stats,
+    bestDailyScore: stats.bestDailyScore == null ? clear.score : Math.max(stats.bestDailyScore, clear.score),
+    bestStrikes: stats.bestStrikes == null ? clear.strikes : Math.min(stats.bestStrikes, clear.strikes),
+    bestVowels: stats.bestVowels == null ? clear.vowelsBought : Math.min(stats.bestVowels, clear.vowelsBought),
+  };
+}
+
 export function finishPhraseSession(
   state: PhraseState,
   key: string,
   clear: PhraseClear,
-  kind: 'daily' | 'trio',
+  kind: PhraseKind,
 ): PhraseState {
   const already = state.clears[key];
-  let clears = state.clears;
-  let stats = { ...state.stats };
-  if (!already) {
-    clears = { ...clears, [key]: clear };
-    stats = {
-      solved: stats.solved + (kind === 'daily' ? 1 : 0),
-      bestDailyScore:
-        kind === 'daily'
-          ? stats.bestDailyScore == null
-            ? clear.score
-            : Math.max(stats.bestDailyScore, clear.score)
-          : stats.bestDailyScore,
-      trios: stats.trios + (kind === 'trio' ? 1 : 0),
-    };
-  } else if (clear.score > already.score) {
-    clears = { ...clears, [key]: { ...already, score: clear.score, lettersUsed: clear.lettersUsed, strikes: clear.strikes, vowelsBought: clear.vowelsBought } };
-    if (kind === 'daily') {
-      stats = {
-        ...stats,
-        bestDailyScore: stats.bestDailyScore == null ? clear.score : Math.max(stats.bestDailyScore, clear.score),
-      };
-    }
+  const actives = dropActive(state.actives, key);
+  const outcome: PhraseOutcome = clear.outcome === 'failed' ? 'failed' : 'solved';
+  if (already?.outcome === 'failed' || (already && outcome === 'failed')) {
+    return { ...state, actives };
   }
-  return { ...state, clears, stats, active: null };
+  if (outcome === 'failed') {
+    return {
+      ...state,
+      clears: { ...state.clears, [key]: { ...clear, outcome: 'failed', score: 0 } },
+      actives,
+    };
+  }
+  const stored: PhraseClear = { ...clear, outcome: 'solved' };
+  if (!already) {
+    let stats = state.stats;
+    if (kind === 'daily') stats = { ...considerDailyBests(stats, stored), solved: stats.solved + 1 };
+    else if (kind === 'trio') stats = { ...stats, trios: stats.trios + 1 };
+    return { ...state, clears: { ...state.clears, [key]: stored }, stats, actives };
+  }
+  let clears = state.clears;
+  let stats = state.stats;
+  if (stored.score > already.score) {
+    clears = {
+      ...clears,
+      [key]: {
+        ...already,
+        score: stored.score,
+        lettersUsed: stored.lettersUsed,
+        strikes: stored.strikes,
+        vowelsBought: stored.vowelsBought,
+        outcome: 'solved',
+      },
+    };
+  }
+  if (kind === 'daily') stats = considerDailyBests(stats, stored);
+  return { ...state, clears, stats, actives };
 }

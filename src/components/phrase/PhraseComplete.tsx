@@ -12,6 +12,7 @@ interface PhraseCompleteProps {
   strikes: number;
   phrase: string;
   hasPlus: boolean;
+  personalBest?: boolean;
   onArchive: () => void;
   onHome: () => void;
 }
@@ -25,15 +26,13 @@ export function PhraseComplete({
   strikes,
   phrase,
   hasPlus,
+  personalBest = false,
   onArchive,
   onHome,
 }: PhraseCompleteProps) {
   const progress = useMemo(() => loadPhraseProgress(), []);
   const streak = phraseDailyStreak(progress, date);
   const headline = outcome === 'failed' ? 'So close' : outcome === 'time' ? 'Time is up' : 'Puzzle complete';
-  const summary = outcome === 'failed'
-    ? `So close. The phrase was ${phrase}. Score 0. Streak ${streak}.`
-    : `Score ${score}. Letters ${letters}. Strikes ${strikes}. Streak ${streak}.`;
 
   const dialog = (
     <div className="game-complete-overlay pf-finish" data-pf-complete role="dialog" aria-modal="true" aria-label={headline}>
@@ -72,7 +71,7 @@ export function PhraseComplete({
             </div>
           </div>
           <p className="pf-answer" data-pf-answer>{phrase}</p>
-          <p className="xw-summary" data-pf-summary>{summary}</p>
+          {personalBest && <p className="pf-best" data-pf-best>New personal best</p>}
           <div className="complete-actions">
             <button type="button" className="btn btn-primary btn-complete-primary" autoFocus onClick={onArchive}>
               {hasPlus ? 'Play the archive' : 'Get Plus for the archive'}

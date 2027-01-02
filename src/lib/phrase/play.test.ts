@@ -1,19 +1,40 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { addDaysToDateString } from '../rng';
+import {
+  DIFFICULTY_IDS,
+  FREE_REVEAL_COUNT,
+  difficultyBands,
+  difficultyForDate,
+  freeRevealLetters,
+  phraseWeight,
+} from './difficulty';
 import { layoutPhrase } from './layout';
+import {
+  SCORE_BASE,
+  SCORE_CLEAN_BONUS,
+  SCORE_CONSONANT,
+  SCORE_STRIKE,
+  SCORE_VOWEL,
+  SCORE_VOWEL_BONUS,
+} from './model';
 import {
   beginSolve,
   blankSession,
   callLetter,
   remainingLetters,
+  revealedLetters,
   submitSolve,
   typeSolveLetter,
 } from './play';
-import { PHRASE_NOTES, PUZZLES } from './puzzles';
+import { PHRASE_NOTES, PUZZLES, TRIO_PUZZLES } from './puzzles';
 import { phraseReviewMarkdown } from './reviewDoc';
+import { canPlayPhraseDate } from './rules';
 import { puzzleForDate, trioForDate } from './select';
 import { lettersUsed, potentialScore } from './score';
 import { validatePuzzleBank } from './validate';
+
+const FRESH = SCORE_BASE + SCORE_CLEAN_BONUS + SCORE_VOWEL_BONUS;
 
 function solveNow(answer: string, session = blankSession('x')) {
   let next = beginSolve(session);
@@ -29,7 +50,7 @@ describe('phrase board play', () => {
     expect(first.kind).toBe('hit');
     expect(first.count).toBe(2);
     expect(first.session.called.L).toBe('hit');
-    expect(first.session.score).toBe(970);
+    expect(first.session.score).toBe(FRESH - SCORE_CONSONANT);
     expect(callLetter(first.session, 'SPILL THE BEANS', 'L').kind).toBe('ignore');
   });
 
@@ -42,7 +63,7 @@ describe('phrase board play', () => {
       session = result.session;
     }
     expect(session.vowelsBought).toBe(3);
-    expect(session.score).toBe(1000 - 240);
+    expect(session.score).toBe(SCORE_BASE - 3 * SCORE_VOWEL + SCORE_CLEAN_BONUS);
     expect(callLetter(session, 'ONCE UPON A TIME', 'O').kind).toBe('broke');
   });
 
@@ -52,7 +73,7 @@ describe('phrase board play', () => {
     expect(result.session.vowelsBought).toBe(1);
     expect(result.session.strikes).toBe(1);
     expect(lettersUsed(result.session)).toBe(0);
-    expect(result.session.score).toBe(1000 - 80 - 100);
+    expect(result.session.score).toBe(SCORE_BASE - SCORE_VOWEL - SCORE_STRIKE);
   });
 
   it('fails on the fifth miss and scores zero', () => {
@@ -70,7 +91,7 @@ describe('phrase board play', () => {
   it('scores a clean solve above a solve that spent letters', () => {
     const early = solveNow('PIECE OF CAKE');
     expect(early.kind).toBe('solved');
-    expect(early.session.score).toBe(1000);
+    expect(early.session.score).toBe(FRESH);
     let spent = blankSession('x');
     for (const letter of ['P', 'C', 'F', 'K', 'A', 'E', 'I']) {
       spent = callLetter(spent, 'PIECE OF CAKE', letter).session;
@@ -103,16 +124,54 @@ describe('phrase board play', () => {
     const cake = layoutPhrase('PIECE OF CAKE');
     expect(cake!.rows[0].every((cell) => cell.type === 'blank')).toBe(true);
     expect(cake!.rows[3].every((cell) => cell.type === 'blank')).toBe(true);
+    expect(cake!.rows[1][0]).toEqual({ type: 'letter', letter: 'P' });
+    expect(cake!.rows[1].length).toBeLessThan(14);
     expect(layoutPhrase('SUPERCALIFRAGILISTICEXPIALIDOCIOUS THING')).toBeNull();
   });
 
-  it('picks the same daily for a date and a trio that is not that daily', () => {
+  it('ignores a free letter and keeps the opening score', () => {
+    const session = blankSession('x', ['T']);
+    expect(session.score).toBe(FRESH);
+    expect(revealedLetters(session).has('T')).toBe(true);
+    expect(callLetter(session, 'TOY STORY', 'T').kind).toBe('ignore');
+  });
+
+  it('picks the same daily for a date and a trio from a separate pool', () => {
     expect(puzzleForDate('2027-01-01').id).toBe(puzzleForDate('2027-01-01').id);
-    const daily = puzzleForDate('2027-01-01');
+    const dailyIds = new Set(PUZZLES.map((puzzle) => puzzle.id));
+    const dailyAnswers = new Set(PUZZLES.map((puzzle) => puzzle.answer));
+    expect(TRIO_PUZZLES.every((puzzle) => !dailyIds.has(puzzle.id) && !dailyAnswers.has(puzzle.answer))).toBe(true);
     const trio = trioForDate('2027-01-01');
     expect(trio).toHaveLength(3);
-    expect(trio.map((puzzle) => puzzle.id)).not.toContain(daily.id);
     expect(new Set(trio.map((puzzle) => puzzle.id)).size).toBe(3);
+    expect(trio.every((puzzle) => !dailyIds.has(puzzle.id))).toBe(true);
+    for (let step = 0; step < 14; step += 1) {
+      const date = addDaysToDateString('2027-01-01', step);
+      expect(dailyIds.has(puzzleForDate(date).id)).toBe(true);
+      expect(trioForDate(date).every((puzzle) => !dailyIds.has(puzzle.id))).toBe(true);
+    }
+  });
+
+  it('ramps difficulty from Monday to Sunday and keeps free letters from solving', () => {
+    const week = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'];
+    expect(week.map((date) => difficultyForDate(date))).toEqual([...DIFFICULTY_IDS]);
+    const bands = difficultyBands(PUZZLES);
+    expect(bands[0].some((puzzle) => puzzle.id === puzzleForDate('2026-12-28').id)).toBe(true);
+    expect(bands[6].some((puzzle) => puzzle.id === puzzleForDate('2027-01-03').id)).toBe(true);
+    for (let index = 0; index < 6; index += 1) {
+      const prev = phraseWeight(bands[index][bands[index].length - 1].answer);
+      const next = phraseWeight(bands[index + 1][0].answer);
+      expect(prev).toBeLessThanOrEqual(next);
+    }
+    for (const date of week) {
+      const puzzle = puzzleForDate(date);
+      const free = freeRevealLetters(puzzle.answer, FREE_REVEAL_COUNT[difficultyForDate(date)]);
+      const unique = new Set(puzzle.answer.replace(/[^A-Z]/g, ''));
+      expect(unique.size - free.length).toBeGreaterThanOrEqual(2);
+      expect(free.every((letter) => !'AEIOU'.includes(letter))).toBe(true);
+    }
+    expect(freeRevealLetters(puzzleForDate('2027-01-03').answer, FREE_REVEAL_COUNT.expert)).toEqual([]);
+    expect(canPlayPhraseDate(addDaysToDateString('2027-01-01', 1), '2027-01-01', true, true, PUZZLES.length)).toBe(false);
   });
 });
 
@@ -120,10 +179,13 @@ describe('phrase board puzzles', () => {
   it('accepts the hand-made bank', () => {
     expect(validatePuzzleBank(PUZZLES)).toEqual([]);
     expect(PUZZLES.length).toBe(225);
+    expect(validatePuzzleBank(TRIO_PUZZLES, { minTotal: 60, minEach: 8 })).toEqual([]);
+    expect(TRIO_PUZZLES.length).toBeGreaterThanOrEqual(72);
+    expect(PUZZLES.length + TRIO_PUZZLES.length).toBeGreaterThanOrEqual(225);
   });
 
   it('lists every puzzle in the review doc', () => {
     const doc = readFileSync(new URL('../../../docs/phrase-board-review.md', import.meta.url), 'utf8');
-    expect(doc).toBe(phraseReviewMarkdown(PUZZLES, PHRASE_NOTES));
+    expect(doc).toBe(phraseReviewMarkdown(PUZZLES, TRIO_PUZZLES, PHRASE_NOTES));
   });
 });

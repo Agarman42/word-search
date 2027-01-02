@@ -66,19 +66,10 @@ export function layoutPhrase(answer: string): PhraseLayout | null {
   if (line.length) lines.push(line);
   if (lines.length === 0 || lines.length > BOARD_ROWS) return null;
 
-  const padded = lines.map((row) => {
-    const pad = BOARD_COLS - row.length;
-    const left = Math.floor(pad / 2);
-    const cells: BoardCell[] = Array.from({ length: left }, () => ({ type: 'blank' as const }));
-    cells.push(...row);
-    while (cells.length < BOARD_COLS) cells.push({ type: 'blank' });
-    return cells;
-  });
-
-  const top = Math.floor((BOARD_ROWS - padded.length) / 2);
+  const top = Math.floor((BOARD_ROWS - lines.length) / 2);
   const rows: BoardCell[][] = [];
   for (let i = 0; i < top; i += 1) rows.push(blankRow());
-  rows.push(...padded);
+  rows.push(...lines);
   while (rows.length < BOARD_ROWS) rows.push(blankRow());
 
   let letterCount = 0;

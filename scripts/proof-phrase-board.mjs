@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { chromium } from 'playwright';
+import { FREE_REVEAL_COUNT, difficultyForDate, freeRevealLetters } from '../src/lib/phrase/difficulty.ts';
 import { isVowel } from '../src/lib/phrase/model.ts';
 import { puzzleForDate } from '../src/lib/phrase/select.ts';
 
@@ -53,19 +54,19 @@ function serveDist() {
   });
 }
 
-function planFor(answer) {
+function planFor(answer, date) {
+  const free = new Set(freeRevealLetters(answer, FREE_REVEAL_COUNT[difficultyForDate(date)]));
   const letters = answer.replace(/[^A-Z]/g, '').split('');
   const unique = [...new Set(letters)];
-  const vowels = unique.filter((letter) => isVowel(letter));
-  const consonants = unique.filter((letter) => !isVowel(letter));
+  const vowels = unique.filter((letter) => isVowel(letter) && !free.has(letter));
+  const consonants = unique.filter((letter) => !isVowel(letter) && !free.has(letter));
   const miss = 'ZXQJVKWYBFM'.split('').find((letter) => !unique.includes(letter));
   if (!vowels.length || !consonants.length || !miss) throw new Error(`Unusable daily: ${answer}`);
   const vowel = vowels[0];
-  const candidate = consonants[0];
-  const called = new Set([vowel, candidate]);
-  const completes = letters.every((letter) => called.has(letter));
-  const hit = completes ? null : candidate;
-  const used = new Set([vowel, ...(hit ? [hit] : [])]);
+  const completes = (extra) => letters.every((letter) => free.has(letter) || letter === vowel || letter === extra);
+  let hit = consonants.find((letter) => !completes(letter)) ?? null;
+  if (hit && completes(hit)) hit = null;
+  const used = new Set([...free, vowel, ...(hit ? [hit] : [])]);
   const rest = letters.filter((letter) => !used.has(letter));
   if (!rest.length) throw new Error(`Call plan solved ${answer} before Solve`);
   return { vowel, hit, miss, rest, answer };
@@ -121,8 +122,8 @@ async function assertFits(page, label, { keys = false, finish = false, desktop =
       throw new Error(`${label} keys are shorter than ${minKey}px ${JSON.stringify(gap)}`);
     }
   }
-  if (desktop && !gap.keysHidden) {
-    throw new Error(`${label} on-screen keyboard should be hidden ${JSON.stringify(gap)}`);
+  if (desktop && gap.keysHidden) {
+    throw new Error(`${label} desktop keyboard is hidden ${JSON.stringify(gap)}`);
   }
   if (finish && (gap.overlay > 2 || (gap.cardBottom != null && gap.cardBottom > gap.innerHeight + 1))) {
     throw new Error(`${label} finish overflows ${JSON.stringify(gap)}`);
@@ -148,6 +149,8 @@ async function openDaily(page) {
   await page.locator('[data-pf-play-daily]').click();
   await page.locator('[data-pf-play]').waitFor();
   await page.waitForFunction(() => document.fonts.ready.then(() => true));
+  const difficulty = await page.locator('[data-pf-difficulty]').getAttribute('data-pf-difficulty');
+  if (!difficulty) throw new Error('Play screen is missing a difficulty label');
 }
 
 async function callOnScreen(page, letter) {
@@ -175,16 +178,26 @@ async function solveOnScreen(page, plan) {
   await page.locator('[data-pf-check]').click();
   await page.locator('[data-pf-done="1"]').waitFor({ timeout: 4000 });
   await page.locator('[data-pf-complete]').waitFor();
-  const summary = await page.locator('[data-pf-summary]').innerText();
-  if (!summary.includes('Score') || !summary.includes('Streak')) throw new Error(`Summary missing stats: ${summary}`);
+  await expectFinish(page);
+}
+
+async function expectFinish(page) {
+  const dialog = await page.locator('[data-pf-complete]').innerText();
+  if (!dialog.includes('Puzzle complete') || !dialog.includes('Streak')) {
+    throw new Error(`Finish card missing result copy: ${dialog}`);
+  }
+  const score = await page.locator('[data-pf-final-score]').innerText();
+  if (!score) throw new Error('Finish card missing score');
+  if (await page.locator('[data-pf-summary]').count()) throw new Error('Repeated stats line is still on the finish card');
   const burst = await page.locator('.wheel-burst-bit').count();
   if (burst !== 16) throw new Error(`Expected a 16-piece burst, saw ${burst}`);
 }
 
 async function main() {
   mkdirSync(outDir, { recursive: true });
-  const daily = puzzleForDate(todayString());
-  const plan = planFor(daily.answer);
+  const today = todayString();
+  const daily = puzzleForDate(today);
+  const plan = planFor(daily.answer, today);
   console.log('daily', daily.category, daily.answer, JSON.stringify(plan));
   const server = await serveDist();
   const browser = await chromium.launch();
@@ -206,11 +219,7 @@ async function main() {
     for (const letter of plan.rest) await typeGuess(mobile, letter);
     await mobile.locator('[data-pf-check]').click();
     await mobile.locator('[data-pf-done="1"]').waitFor({ timeout: 4000 });
-    const lightSummary = await mobile.locator('[data-pf-summary]').innerText();
-    if (!lightSummary.includes('Score') || !lightSummary.includes('Streak')) {
-      throw new Error(`Light summary missing stats: ${lightSummary}`);
-    }
-    if ((await mobile.locator('.wheel-burst-bit').count()) !== 16) throw new Error('Light finish missing burst');
+    await expectFinish(mobile);
     await assertFits(mobile, '390x844 finish', { finish: true });
     await shot(mobile, 'mobile-light-finish.png');
     await mobile.locator('[data-pf-complete]').getByRole('button', { name: 'Home' }).click();
@@ -238,11 +247,12 @@ async function main() {
 
     const desktop = await reviewPage(browser, { width: 1280, height: 800 });
     await openDaily(desktop);
-    await assertFits(desktop, '1280x800 play', { desktop: true });
+    await assertFits(desktop, '1280x800 play', { keys: true, desktop: true });
     await desktop.locator('[data-pf-play]').focus();
     for (const letter of [plan.miss, plan.vowel, ...(plan.hit ? [plan.hit] : [])]) {
+      const before = await desktop.locator('[data-pf-status]').innerText();
       await desktop.keyboard.press(letter);
-      await desktop.waitForFunction((mark) => (document.querySelector('[data-pf-status]')?.textContent ?? '').includes(mark), letter);
+      await desktop.waitForFunction((prev) => (document.querySelector('[data-pf-status]')?.textContent ?? '') !== prev, before);
     }
     await shot(desktop, 'desktop-play.png');
     await desktop.locator('[data-pf-solve]').click();
@@ -254,7 +264,7 @@ async function main() {
     }
     await desktop.keyboard.press('Enter');
     await desktop.locator('[data-pf-done="1"]').waitFor({ timeout: 4000 });
-    await assertFits(desktop, '1280x800 finish', { finish: true, desktop: true });
+    await assertFits(desktop, '1280x800 finish', { finish: true });
     await desktop.close();
 
     const visitor = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });

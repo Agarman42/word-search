@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { DIFFICULTY_LABEL, difficultyForDate } from '../../lib/phrase/difficulty';
 import { canPlayPhraseDate } from '../../lib/phrase/rules';
 import { ARCHIVE_DAYS, archiveDates } from '../../lib/phrase/select';
-import { dailyKey, loadPhraseProgress } from '../../lib/phrase/storage';
+import { archiveKey, dailyKey, loadPhraseProgress, type PhraseClear, type PhraseRun } from '../../lib/phrase/storage';
 import { IconBack } from '../Icons';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -9,6 +10,16 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 function shortDate(iso: string): string {
   const parts = iso.split('-').map(Number);
   return `${MONTHS[(parts[1] ?? 1) - 1] ?? ''} ${parts[2] ?? ''}`.trim();
+}
+
+function clearFor(clears: Record<string, PhraseClear>, date: string, today: string): PhraseClear | undefined {
+  if (date === today) return clears[dailyKey(date)];
+  return clears[archiveKey(date)] ?? clears[dailyKey(date)];
+}
+
+function activeFor(actives: Record<string, PhraseRun>, date: string, today: string): PhraseRun | undefined {
+  if (date === today) return actives[dailyKey(date)];
+  return actives[archiveKey(date)] ?? actives[dailyKey(date)];
 }
 
 interface PhraseArchiveProps {
@@ -38,7 +49,14 @@ export function PhraseArchive({ today, hasPlus, commerceEnabled, onBack, onPlay,
       <ul className="pf-archive-list">
         {dates.map((date) => {
           const allowed = canPlayPhraseDate(date, today, commerceEnabled, hasPlus, ARCHIVE_DAYS);
-          const clear = progress.clears[dailyKey(date)];
+          const clear = clearFor(progress.clears, date, today);
+          const active = activeFor(progress.actives, date, today);
+          const started = Boolean(active && (Object.keys(active.called).length > 0 || active.strikes > 0 || active.solving));
+          const label = `${date === today ? 'Today' : shortDate(date)} · ${DIFFICULTY_LABEL[difficultyForDate(date)]}`;
+          let result = allowed ? 'Play' : 'Plus';
+          if (clear?.outcome === 'failed') result = 'Lost';
+          else if (clear) result = String(clear.score);
+          else if (started) result = 'Resume';
           return (
             <li key={date}>
               <button
@@ -47,8 +65,8 @@ export function PhraseArchive({ today, hasPlus, commerceEnabled, onBack, onPlay,
                 data-pf-date={date}
                 onClick={() => (allowed ? onPlay(date) : onOpenPlus())}
               >
-                <span>{date === today ? 'Today' : shortDate(date)}</span>
-                <span>{clear ? clear.score : allowed ? 'Play' : 'Plus'}</span>
+                <span>{label}</span>
+                <span>{result}</span>
               </button>
             </li>
           );
