@@ -153,6 +153,11 @@ async function openDaily(page) {
   await page.locator('[data-xw-hub]').waitFor();
   await page.locator('[data-xw-play-daily]').click();
   await page.locator('[data-xw-play]').waitFor();
+  const card = page.locator('[data-howto="crossword"]');
+  if (await card.isVisible().catch(() => false)) {
+    await card.getByRole('button', { name: 'Got it' }).click();
+    await card.waitFor({ state: 'detached' });
+  }
   await page.locator('.xw-cell.is-selected').waitFor();
   await page.waitForFunction(() => document.fonts.ready.then(() => true));
 }
@@ -228,7 +233,14 @@ async function main() {
     if (!/Mini crossword in /.test(summary) || !summary.includes('Streak') || !summary.includes('Reveals')) {
       throw new Error(`Finish summary missing time, streak, or reveals: ${summary}`);
     }
-    await mobile.locator('[data-xw-complete]').getByRole('button', { name: 'Get Plus for the archive' }).waitFor();
+    const archive = mobile.locator('[data-xw-complete] [data-try-archive]');
+    await archive.waitFor();
+    if ((await archive.innerText()) !== 'Try the archive') {
+      throw new Error(`Archive button changed: ${await archive.innerText()}`);
+    }
+    if ((await archive.getAttribute('data-plus')) !== '0') {
+      throw new Error('Daily finish treated a review visitor as Plus');
+    }
     await mobile.locator('[data-xw-complete]').getByRole('button', { name: 'Home' }).waitFor();
     await assertFits(mobile, '390x844 finish', { finish: true });
     await mobile.waitForTimeout(700);
@@ -266,7 +278,13 @@ async function main() {
     await assertFits(desktop, '1280x800 play');
     await desktop.locator('.xw-cell.is-selected').focus();
     for (const letter of letters.slice(0, 4)) {
+      const before = await filledCount(desktop);
+      await desktop.locator('.xw-cell.is-selected').focus();
       await desktop.keyboard.press(`Key${letter}`);
+      await desktop.waitForFunction((count) => {
+        const filled = [...document.querySelectorAll('.xw-letter')].filter((node) => node.textContent.trim()).length;
+        return filled > count || document.querySelector('[data-xw-done="1"]');
+      }, before);
     }
     await waitForRunningTimer(desktop);
     await shot(desktop, 'desktop-play.png');

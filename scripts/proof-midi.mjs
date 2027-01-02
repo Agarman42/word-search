@@ -215,6 +215,20 @@ async function measure(page) {
   });
 }
 
+async function reviewBarGap(page, label) {
+  const gap = await page.evaluate(() => {
+    const bar = document.querySelector('.plus-review-bar')?.getBoundingClientRect();
+    const header = document.querySelector('.xw-top')?.getBoundingClientRect();
+    if (!bar || !header) return null;
+    return Math.round(header.top - bar.bottom);
+  });
+  if (gap == null || gap < 6) {
+    throw new Error(`${label} review bar is ${gap}px from the header`);
+  }
+  console.log(`${label} review gap`, gap);
+  return gap;
+}
+
 async function assertFits(page, label, { keys = false, finish = false } = {}) {
   const gap = await measure(page);
   console.log(`${label} overflow`, JSON.stringify(gap));
@@ -586,16 +600,17 @@ async function main() {
     }
     await advanceTimer(desktop);
     await assertFits(desktop, '1280x800 midi');
-    const headerOverlap = await desktop.evaluate(() => {
-      const bar = document.querySelector('.plus-review-bar')?.getBoundingClientRect();
-      const header = document.querySelector('.xw-top')?.getBoundingClientRect();
-      if (!bar || !header) return null;
-      return Math.round(bar.bottom - header.top);
-    });
-    if (headerOverlap == null || headerOverlap > 1) {
-      throw new Error(`Review bar overlaps the desktop header by ${headerOverlap}px`);
-    }
+    await reviewBarGap(desktop, 'desktop light');
     await shot(desktop, 'desktop-play.png');
+    const desktopDark = await openReview(browser, { width: 1280, height: 800 }, { time: SATURDAY });
+    await desktopDark.getByRole('button', { name: 'Switch to dark background' }).click();
+    await desktopDark.waitForFunction(() => document.documentElement.classList.contains('theme-dark'));
+    await openHub(desktopDark);
+    await desktopDark.locator('[data-xw-play-midi]').click();
+    await waitForPlay(desktopDark);
+    await reviewBarGap(desktopDark, 'desktop dark');
+    await shot(desktopDark, 'desktop-dark-play.png');
+    await desktopDark.close();
     for (const letter of saturdayLetters.slice(8)) {
       const before = await filledCount(desktop);
       await desktop.keyboard.press(`Key${letter}`);

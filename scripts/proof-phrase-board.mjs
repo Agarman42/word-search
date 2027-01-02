@@ -190,6 +190,12 @@ async function openDaily(page) {
   await page.locator('[data-pf-hub]').waitFor();
   await page.locator('[data-pf-play-daily]').click();
   await page.locator('[data-pf-play]').waitFor();
+  const card = page.locator('[data-howto="phrase"]');
+  if (await card.isVisible().catch(() => false)) {
+    await card.getByRole('button', { name: 'Got it' }).click();
+    await card.waitFor({ state: 'detached' });
+    await page.waitForFunction(() => document.activeElement?.matches('[data-howto-open]') === true);
+  }
   await page.waitForFunction(() => document.fonts.ready.then(() => true));
   const difficulty = await page.locator('[data-pf-difficulty]').getAttribute('data-pf-difficulty');
   if (!difficulty) throw new Error('Play screen is missing a difficulty label');
@@ -290,18 +296,18 @@ async function main() {
     const desktop = await reviewPage(browser, { width: 1280, height: 800 });
     await openDaily(desktop);
     await assertFits(desktop, '1280x800 play', { keys: true, desktop: true });
-    await desktop.locator('[data-pf-play]').focus();
     for (const letter of [plan.miss, plan.vowel, ...(plan.hit ? [plan.hit] : [])]) {
       const before = await desktop.locator('[data-pf-status]').innerText();
+      await desktop.locator('[data-pf-play]').focus();
       await desktop.keyboard.press(letter);
       await desktop.waitForFunction((prev) => (document.querySelector('[data-pf-status]')?.textContent ?? '') !== prev, before);
     }
     await assertDesktopLayout(desktop, '1280x800');
     await shot(desktop, 'desktop-play.png');
     await desktop.locator('[data-pf-solve]').click();
-    await desktop.locator('[data-pf-play]').focus();
     for (const letter of plan.rest) {
       const before = await desktop.locator('[data-pf-tile="guess"]').count();
+      await desktop.locator('[data-pf-play]').focus();
       await desktop.keyboard.press(letter);
       await desktop.waitForFunction((count) => document.querySelectorAll('[data-pf-tile="guess"]').length > count, before);
     }
@@ -313,9 +319,9 @@ async function main() {
     const wide = await reviewPage(browser, { width: 1440, height: 900 });
     await openDaily(wide);
     await assertFits(wide, '1440x900 play', { keys: true, desktop: true });
-    await wide.locator('[data-pf-play]').focus();
     for (const letter of [plan.miss, plan.vowel, ...(plan.hit ? [plan.hit] : [])]) {
       const before = await wide.locator('[data-pf-status]').innerText();
+      await wide.locator('[data-pf-play]').focus();
       await wide.keyboard.press(letter);
       await wide.waitForFunction((prev) => (document.querySelector('[data-pf-status]')?.textContent ?? '') !== prev, before);
     }
