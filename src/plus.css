@@ -27,6 +27,82 @@
   margin-bottom: 14px;
 }
 
+.plus-plan-grid,
+.manage-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.manage-grid {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 721px) {
+  .manage-grid:has(article + article) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.plus-plan,
+.manage-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  height: 100%;
+  min-height: 132px;
+  margin: 0;
+  padding: 12px;
+  box-sizing: border-box;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--card-border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+}
+
+.plus-plan.is-selected {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.plus-plan-name,
+.manage-card h3 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.plus-plan-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.plus-plan-price {
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.plus-plan-detail,
+.manage-card p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+@media (max-width: 720px) {
+  .plus-plan-grid,
+  .manage-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .plus-kicker {
   font-size: 0.72rem;
   letter-spacing: 0.08em;

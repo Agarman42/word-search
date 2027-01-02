@@ -1478,6 +1478,39 @@ html.theme-dark .complete-achievement-banner {
 
 .settings-sections { display: flex; flex-direction: column; gap: 28px; }
 
+.settings-games {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settings-game-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.settings-games .settings-section {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+}
+
+.settings-game-pair .settings-action-row {
+  margin-top: auto;
+}
+
+@media (max-width: 720px) {
+  .settings-game-pair { grid-template-columns: 1fr; }
+}
+
 .settings-section h3 {
   font-size: 0.72rem;
   text-transform: uppercase;
@@ -6349,7 +6382,10 @@ html.theme-dark .share-visual-card {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 16px;
+    align-items: stretch;
   }
+
+  .settings-games { grid-column: 1 / -1; }
 }
 
 html.theme-dark .grid-cell {

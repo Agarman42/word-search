@@ -5,10 +5,13 @@ import {
   grantPlusEntitlement,
   grantServerEntitlement,
   loadEntitlement,
+  parseGrants,
+  saveEntitlement,
   type PlusEntitlement,
 } from './entitlement';
 import { isPlusCommerceEnabled } from './flags';
 import { formatPlusPrice } from './offerConfig';
+import { planLabel, YEAR_MS, type GameGrant, type PlanId } from './plans';
 
 export type PaymentAdapterId = 'test' | 'stripe-checkout' | 'stripe-payment-link';
 
@@ -29,15 +32,39 @@ export interface RestoreResult {
   message: string;
 }
 
+export interface PortalResult {
+  ok: boolean;
+  url?: string;
+  message: string;
+}
+
 export interface PaymentAdapter {
   id: PaymentAdapterId;
   label: string;
   isTest: boolean;
   needsRestoreEmail: boolean;
-  purchasePlus: () => Promise<PurchaseResult>;
+  purchasePlus: (plan: PlanId) => Promise<PurchaseResult>;
   restorePurchases: (input?: RestoreInput) => Promise<RestoreResult>;
   completeCheckout?: (sessionId: string) => Promise<PurchaseResult>;
   syncEntitlement?: () => Promise<PlusEntitlement>;
+  openPortal?: () => Promise<PortalResult>;
+}
+
+function grantForPlan(plan: PlanId, purchasedAt: number): GameGrant {
+  const periodEnd = purchasedAt + YEAR_MS;
+  if (plan === 'all-access') {
+    return { game: 'all', periodEnd, cancelAtPeriodEnd: false, legacy: false };
+  }
+  return { game: plan, periodEnd, cancelAtPeriodEnd: false, legacy: false };
+}
+
+function mergeGrant(current: GameGrant[], next: GameGrant): GameGrant[] {
+  if (next.game === 'all' && !next.legacy) {
+    const legacy = current.filter((grant) => grant.legacy);
+    return [...legacy, next];
+  }
+  const rest = current.filter((grant) => grant.game !== next.game);
+  return [...rest, next];
 }
 
 function wait(ms: number): Promise<void> {
@@ -66,6 +93,7 @@ function applyServerGrant(body: Record<string, unknown>): PlusEntitlement | null
     verifiedAt,
     token: body.token,
     expiresAt: typeof body.expiresAt === 'number' ? body.expiresAt : null,
+    grants: parseGrants(body.grants, true),
   });
 }
 
@@ -75,14 +103,25 @@ export const testPaymentAdapter: PaymentAdapter = {
   label: 'Test checkout',
   isTest: true,
   needsRestoreEmail: false,
-  async purchasePlus() {
+  async purchasePlus(plan) {
     await wait(450);
-    const receiptId = `test_${Date.now().toString(36)}`;
-    const entitlement = grantPlusEntitlement('test', receiptId);
+    const purchasedAt = Date.now();
+    const current = loadEntitlement();
+    const receiptId = `test_${purchasedAt.toString(36)}`;
+    const entitlement = grantPlusEntitlement('test', receiptId, purchasedAt, {
+      grants: mergeGrant(current.grants, grantForPlan(plan, purchasedAt)),
+    });
+    const price = plan === 'all-access' ? '$9.99' : formatPlusPrice();
     return {
       ok: true,
       entitlement,
-      message: `Test checkout for ${formatPlusPrice()} complete. No charge was made.`,
+      message: `Test checkout for ${planLabel(plan)} at ${price} per year complete. No charge was made.`,
+    };
+  },
+  async openPortal() {
+    return {
+      ok: false,
+      message: 'This device is on the local test checkout. Open Manage or cancel to set the period end.',
     };
   },
   async restorePurchases() {
@@ -109,7 +148,7 @@ export function createStripeCheckoutAdapter(apiUrl: string): PaymentAdapter {
     label: 'Test checkout',
     isTest: true,
     needsRestoreEmail: true,
-    async purchasePlus() {
+    async purchasePlus(plan) {
       const current = loadEntitlement();
       try {
         const urls = checkoutReturnUrls();
@@ -119,6 +158,7 @@ export function createStripeCheckoutAdapter(apiUrl: string): PaymentAdapter {
           body: JSON.stringify({
             successUrl: urls.successUrl,
             cancelUrl: urls.cancelUrl,
+            plan,
           }),
         });
         const body = await readJson(response);
@@ -179,7 +219,7 @@ export function createStripeCheckoutAdapter(apiUrl: string): PaymentAdapter {
           return {
             ok: true,
             entitlement: granted,
-            message: `Test checkout for ${formatPlusPrice()} complete. No live charge was made.`,
+            message: 'Test checkout complete. No live charge was made.',
           };
         }
         if (body.status === 'refunded') {
@@ -264,7 +304,39 @@ export function createStripeCheckoutAdapter(apiUrl: string): PaymentAdapter {
         return current;
       }
     },
+    async openPortal() {
+      const current = loadEntitlement();
+      if (!current.token) {
+        return { ok: false, message: 'Restore Plus before opening the billing portal.' };
+      }
+      try {
+        const response = await fetch(`${apiUrl}/v1/billing/portal`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            token: current.token,
+            returnUrl: window.location.href,
+          }),
+        });
+        const body = await readJson(response);
+        if (!response.ok || typeof body.url !== 'string') {
+          return { ok: false, message: 'The billing portal could not open. Try again in a moment.' };
+        }
+        window.location.assign(body.url);
+        return { ok: true, url: body.url, message: 'Opening the billing portal.' };
+      } catch {
+        return { ok: false, message: 'The billing portal could not open. Try again in a moment.' };
+      }
+    },
   };
+}
+
+export function cancelTestPlanAtPeriodEnd(): PlusEntitlement {
+  const current = loadEntitlement();
+  const grants = current.grants.map((grant) => (grant.legacy ? grant : { ...grant, cancelAtPeriodEnd: true }));
+  const next = { ...current, grants };
+  saveEntitlement(next);
+  return next;
 }
 
 /**

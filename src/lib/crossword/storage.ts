@@ -278,6 +278,12 @@ export function loadCrosswordProgress(store: KeyValueStore = defaultStore()): Cr
   }
 }
 
+export function setCrosswordSkipFilled(skipFilled: boolean, store: KeyValueStore = defaultStore()): CrosswordState {
+  const next = { ...loadCrosswordProgress(store), skipFilled };
+  saveCrosswordProgress(next, store);
+  return next;
+}
+
 export function saveCrosswordProgress(state: CrosswordState, store: KeyValueStore = defaultStore()): void {
   try {
     store.setItem(CROSSWORD_STORAGE_KEY, JSON.stringify(state));

@@ -6,10 +6,12 @@ import {
   PLUS_REFUND_DAYS,
   SELLER_NAME,
   SUPPORT_EMAIL,
+  formatAllAccessPrice,
   formatPlusPrice,
   plusCheckoutLabel,
   plusPriceLine,
   plusRefundLine,
+  plusRenewalLine,
   shouldShowPlusPrice,
   supportMailtoHref,
 } from './offerConfig';
@@ -26,11 +28,14 @@ describe('plus offer config', () => {
     expect(SELLER_NAME).toBe('AWG Rentals');
     expect(SELLER_NAME).not.toMatch(/LLC|Inc|Corp/i);
     expect(formatPlusPrice()).toBe('$4.99');
-    expect(plusPriceLine()).toBe('$4.99 USD one-time. No subscription.');
+    expect(formatAllAccessPrice()).toBe('$9.99');
+    expect(plusPriceLine()).toBe('One game $4.99 per year, or All Access $9.99 per year.');
+    expect(plusPriceLine()).not.toMatch(/No subscription|one-time unlock/i);
+    expect(plusRenewalLine()).toMatch(/Canceling keeps access until the paid period ends/);
     expect(plusRefundLine()).toBe(
       'Full refund within 14 days of purchase, on request to support.',
     );
-    expect(plusCheckoutLabel(true)).toBe('Unlock Plus for $4.99 (test, no charge)');
+    expect(plusCheckoutLabel(true)).toBe('Unlock Plus for $4.99 per year (test, no charge)');
     expect(supportMailtoHref()).toBe('mailto:agarman.938@mail.grokbot.com');
   });
 

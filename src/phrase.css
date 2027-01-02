@@ -436,6 +436,19 @@ html.theme-dark .pf-status.is-nudge {
   max-width: 72px;
 }
 
+.pf-large-keys .pf-key-row {
+  height: 56px;
+}
+
+.pf-large-keys .pf-key {
+  max-width: 64px;
+  font-size: 1.15rem;
+}
+
+.pf-large-keys .pf-key-wide {
+  max-width: 92px;
+}
+
 .pf-coin {
   position: absolute;
   top: 3px;

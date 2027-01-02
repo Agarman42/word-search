@@ -32,11 +32,15 @@ describe('test payment adapter', () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal('fetch', fetchSpy);
 
-    const bought = await testPaymentAdapter.purchasePlus();
+    const bought = await testPaymentAdapter.purchasePlus('word-search');
     expect(bought.ok).toBe(true);
     expect(bought.entitlement.plus).toBe(true);
+    expect(bought.entitlement.grants.map((grant) => grant.game)).toEqual(['word-search']);
     expect(bought.entitlement.source).toBe('test');
     expect(loadEntitlement().plus).toBe(true);
+
+    const allAccess = await testPaymentAdapter.purchasePlus('all-access');
+    expect(allAccess.entitlement.grants.some((grant) => grant.game === 'all' && !grant.legacy)).toBe(true);
 
     const restored = await testPaymentAdapter.restorePurchases();
     expect(restored.ok).toBe(true);

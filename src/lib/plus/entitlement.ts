@@ -1,4 +1,5 @@
 import { PLUS_OFFLINE_GRACE_MS } from './offerConfig';
+import { hasActiveGrant, legacyGrant, type GameGrant, type GameId } from './plans';
 
 export const ENTITLEMENT_STORAGE_KEY = 'wordseek-plus-entitlement-v1';
 
@@ -6,6 +7,8 @@ export type EntitlementSource = 'none' | 'test' | 'stripe' | 'server';
 
 export interface PlusEntitlement {
   plus: boolean;
+  /** Empty when locked. A missing list on an older Plus save is read as legacy access to every game. */
+  grants: GameGrant[];
   source: EntitlementSource;
   purchasedAt: number | null;
   receiptId: string | null;
@@ -19,6 +22,7 @@ export interface PlusEntitlement {
 
 export const EMPTY_ENTITLEMENT: PlusEntitlement = {
   plus: false,
+  grants: [],
   source: 'none',
   purchasedAt: null,
   receiptId: null,
@@ -26,6 +30,28 @@ export const EMPTY_ENTITLEMENT: PlusEntitlement = {
   token: null,
   expiresAt: null,
 };
+
+function isGrantGame(value: unknown): value is GameId | 'all' {
+  return value === 'all' || value === 'word-search' || value === 'crossword' || value === 'phrase-flip';
+}
+
+export function parseGrants(value: unknown, plus: boolean): GameGrant[] {
+  if (!Array.isArray(value)) return plus ? [legacyGrant()] : [];
+  const grants: GameGrant[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue;
+    const raw = item as Partial<GameGrant>;
+    if (!isGrantGame(raw.game)) continue;
+    grants.push({
+      game: raw.game,
+      periodEnd: typeof raw.periodEnd === 'number' ? raw.periodEnd : null,
+      cancelAtPeriodEnd: raw.cancelAtPeriodEnd === true,
+      legacy: raw.legacy === true,
+    });
+  }
+  if (grants.length === 0 && plus) return [legacyGrant()];
+  return grants;
+}
 
 function isSource(value: unknown): value is EntitlementSource {
   return value === 'none' || value === 'test' || value === 'stripe' || value === 'server';
@@ -36,17 +62,20 @@ export function parseEntitlement(raw: string | null): PlusEntitlement {
   try {
     const parsed = JSON.parse(raw) as Partial<PlusEntitlement>;
     if (!parsed || typeof parsed !== 'object') return { ...EMPTY_ENTITLEMENT };
-    const plus = parsed.plus === true;
+    const storedPlus = parsed.plus === true;
     const token = typeof parsed.token === 'string' ? parsed.token : null;
     const source = isSource(parsed.source)
       ? parsed.source
-      : plus
+      : storedPlus
         ? 'test'
         : token
           ? 'server'
           : 'none';
+    const grants = parseGrants(parsed.grants, storedPlus);
+    const plus = storedPlus && hasActiveGrant(grants, Date.now());
     return {
       plus,
+      grants,
       source,
       purchasedAt: typeof parsed.purchasedAt === 'number' ? parsed.purchasedAt : null,
       receiptId: typeof parsed.receiptId === 'string' ? parsed.receiptId : null,
@@ -93,10 +122,17 @@ export function grantPlusEntitlement(
   source: EntitlementSource,
   receiptId: string,
   purchasedAt = Date.now(),
-  extras: { verifiedAt?: number | null; token?: string | null; expiresAt?: number | null } = {},
+  extras: {
+    verifiedAt?: number | null;
+    token?: string | null;
+    expiresAt?: number | null;
+    grants?: GameGrant[];
+  } = {},
 ): PlusEntitlement {
+  const grants = extras.grants ?? [legacyGrant()];
   const next: PlusEntitlement = {
-    plus: true,
+    plus: hasActiveGrant(grants, purchasedAt),
+    grants,
     source,
     purchasedAt,
     receiptId,
@@ -114,11 +150,13 @@ export function grantServerEntitlement(input: {
   verifiedAt: number;
   token: string;
   expiresAt?: number | null;
+  grants?: GameGrant[];
 }): PlusEntitlement {
   return grantPlusEntitlement('server', input.receiptId, input.purchasedAt, {
     verifiedAt: input.verifiedAt,
     token: input.token,
     expiresAt: input.expiresAt ?? null,
+    grants: input.grants,
   });
 }
 

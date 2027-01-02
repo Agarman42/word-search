@@ -15,10 +15,12 @@ const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as {
   };
 };
 import {
+  ALL_ACCESS_PRICE_CENTS,
   PLUS_PRICE_CENTS,
   PLUS_PRODUCT_METADATA,
   PLUS_TOKEN_TTL_MS,
 } from '../../../src/lib/plus/offerConfig.ts';
+import { coversGame, planAmountCents, YEAR_MS, type PlanId } from '../../../src/lib/plus/plans.ts';
 import { hashEmail, sha256Hex, signStripePayload } from './crypto.ts';
 import { failClosedEmailSender } from './email.ts';
 import { handlePlusRequest, RESTORE_GENERIC_MESSAGE, type PlusRuntime } from './handler.ts';
@@ -138,8 +140,10 @@ describe('plus checkout worker', () => {
       {
         successUrl: 'http://127.0.0.1:4173/word-search/?plus=1&checkout=success',
         cancelUrl: 'http://127.0.0.1:4173/word-search/?plus=1&checkout=cancel',
+        plan: 'word-search',
         amount: 1,
         amountCents: 1,
+        games: ['word-search', 'crossword', 'phrase-flip'],
       },
       env,
     );
@@ -166,6 +170,7 @@ describe('plus checkout worker', () => {
       {
         successUrl: 'http://127.0.0.1:4173/word-search/?plus=1&checkout=success',
         cancelUrl: 'http://127.0.0.1:4173/word-search/?plus=1&checkout=cancel',
+        plan: 'word-search',
       },
       env,
     );
@@ -189,10 +194,15 @@ describe('plus checkout worker', () => {
     const session = await client.createCheckoutSession({
       successUrl: 'https://agarman42.github.io/word-search/?plus=1&checkout=success&session_id={CHECKOUT_SESSION_ID}',
       cancelUrl: 'https://agarman42.github.io/word-search/?plus=1&checkout=cancel',
+      plan: 'word-search',
     });
     expect(session.id).toBe('cs_test_stripe');
+    expect(calls[0]).toContain('mode=subscription');
+    expect(calls[0]).toContain('recurring%5D%5Binterval%5D=year');
     expect(calls[0]).toContain('line_items%5B0%5D%5Bprice_data%5D%5Bunit_amount%5D=499');
     expect(calls[0]).toContain('metadata%5Bproduct%5D=wordseek_plus');
+    expect(calls[0]).toContain('metadata%5Bplan%5D=word-search');
+    expect(calls[0]).not.toContain('unit_amount%5D=1');
   });
 
   it('rejects a forged webhook', async () => {
@@ -652,6 +662,332 @@ describe('plus checkout worker', () => {
     });
     const refreshed = await postJson('/v1/entitlement', { token: first.token }, env);
     expect(await refreshed.json()).toEqual({ plus: false });
+  });
+});
+
+const CHECKOUT_URLS = {
+  successUrl: 'http://127.0.0.1:4173/word-search/?plus=1&checkout=success',
+  cancelUrl: 'http://127.0.0.1:4173/word-search/?plus=1&checkout=cancel',
+};
+
+async function grantPlan(env: PlusRuntime, plan: PlanId, sessionId: string, email = 'Buyer@Example.com') {
+  const amount = planAmountCents(plan);
+  await env.store.saveCheckoutSession({
+    sessionId,
+    ...CHECKOUT_URLS,
+    amountCents: amount,
+    currency: 'usd',
+    status: 'open',
+    confirmNonceHash: await sha256Hex(CONFIRM_NONCE),
+    createdAt: env.now ? env.now() : 1_700_000_000_000,
+    plan,
+  });
+  return signedWebhook(env, {
+    id: `evt_${sessionId}`,
+    type: 'checkout.session.completed',
+    livemode: false,
+    data: {
+      object: {
+        id: sessionId,
+        amount_total: amount,
+        currency: 'usd',
+        payment_status: 'paid',
+        livemode: false,
+        payment_intent: `pi_${sessionId}`,
+        customer: `cus_${sessionId}`,
+        subscription: `sub_${sessionId}`,
+        customer_details: { email },
+        metadata: { product: PLUS_PRODUCT_METADATA, plan },
+      },
+    },
+  });
+}
+
+function refundEvent(id: string, paymentIntent: string) {
+  return {
+    id,
+    type: 'charge.refunded',
+    livemode: false,
+    data: {
+      object: {
+        amount: 499,
+        amount_refunded: 499,
+        refunded: true,
+        payment_intent: paymentIntent,
+      },
+    },
+  };
+}
+
+describe('yearly plans', () => {
+  it('rejects a missing plan and prices All Access on the server', async () => {
+    const env = runtime();
+    const missing = await postJson('/v1/checkout', CHECKOUT_URLS, env);
+    expect(missing.status).toBe(400);
+    expect(await missing.json()).toEqual({ error: 'invalid_plan' });
+
+    const all = await postJson(
+      '/v1/checkout',
+      { ...CHECKOUT_URLS, plan: 'all-access', amount: 1, games: ['word-search'] },
+      env,
+    );
+    const body = (await all.json()) as { amountCents: number; plan: string; sessionId: string };
+    expect(all.status).toBe(200);
+    expect(body.amountCents).toBe(ALL_ACCESS_PRICE_CENTS);
+    expect(body.plan).toBe('all-access');
+    expect((await env.store.getCheckoutSession(body.sessionId))?.amountCents).toBe(999);
+  });
+
+  it('grants one game, keeps the others locked, and leaves daily free', async () => {
+    const env = runtime();
+    expect(await (await grantPlan(env, 'crossword', 'cs_cross')).json()).toMatchObject({
+      applied: true,
+      reason: 'granted',
+    });
+    const confirm = await postJson(
+      '/v1/checkout/confirm',
+      { sessionId: 'cs_cross', nonce: CONFIRM_NONCE },
+      env,
+    );
+    const body = (await confirm.json()) as { plus: boolean; dailyFree: boolean; grants: { game: string }[] };
+    expect(body.plus).toBe(true);
+    expect(body.dailyFree).toBe(true);
+    expect(body.grants.map((grant) => grant.game)).toEqual(['crossword']);
+    const now = env.now?.() ?? 0;
+    expect(coversGame(body.grants as never, 'crossword', now)).toBe(true);
+    expect(coversGame(body.grants as never, 'word-search', now)).toBe(false);
+    expect(coversGame(body.grants as never, 'phrase-flip', now)).toBe(false);
+  });
+
+  it('grants All Access for every game, including games added later', async () => {
+    const env = runtime();
+    await grantPlan(env, 'all-access', 'cs_all');
+    const confirm = await postJson('/v1/checkout/confirm', { sessionId: 'cs_all', nonce: CONFIRM_NONCE }, env);
+    const body = (await confirm.json()) as { grants: { game: string; legacy: boolean }[]; plan: string };
+    expect(body.plan).toBe('all-access');
+    expect(body.grants).toEqual([
+      expect.objectContaining({ game: 'all', legacy: false }),
+    ]);
+    expect(coversGame(body.grants as never, 'future-game', env.now?.() ?? 0)).toBe(true);
+  });
+
+  it('renews, keeps a canceled plan until period end, then expires it', async () => {
+    let now = 1_700_000_000_000;
+    const env = runtime({ now: () => now });
+    await grantPlan(env, 'word-search', 'cs_year');
+    const periodEndSec = Math.floor((now + YEAR_MS * 2) / 1000);
+    const renewed = await signedWebhook(env, {
+      id: 'evt_renew',
+      type: 'invoice.paid',
+      livemode: false,
+      data: {
+        object: {
+          subscription: 'sub_cs_year',
+          amount_paid: PLUS_PRICE_CENTS,
+          payment_intent: 'pi_renew',
+          lines: { data: [{ period: { end: periodEndSec } }] },
+        },
+      },
+    });
+    expect(await renewed.json()).toMatchObject({ applied: true, reason: 'renewed' });
+    expect((await env.store.getPurchaseBySubscription('sub_cs_year'))?.currentPeriodEnd).toBe(periodEndSec * 1000);
+
+    const cancel = await signedWebhook(env, {
+      id: 'evt_cancel',
+      type: 'customer.subscription.updated',
+      livemode: false,
+      data: {
+        object: {
+          id: 'sub_cs_year',
+          status: 'active',
+          cancel_at_period_end: true,
+          current_period_end: periodEndSec,
+          customer: 'cus_cs_year',
+        },
+      },
+    });
+    expect(await cancel.json()).toMatchObject({ applied: true, reason: 'cancel_scheduled' });
+    const still = await postJson('/v1/checkout/confirm', { sessionId: 'cs_year', nonce: CONFIRM_NONCE }, env);
+    expect(await still.json()).toMatchObject({ plus: true, cancelAtPeriodEnd: true });
+
+    now = periodEndSec * 1000;
+    const lapsed = await postJson('/v1/checkout/confirm', { sessionId: 'cs_year', nonce: CONFIRM_NONCE }, env);
+    expect(await lapsed.json()).toMatchObject({ plus: false, status: 'expired' });
+
+    now = 1_700_000_000_000;
+    const deleted = await signedWebhook(env, {
+      id: 'evt_deleted',
+      type: 'customer.subscription.deleted',
+      livemode: false,
+      data: { object: { id: 'sub_cs_year' } },
+    });
+    expect(await deleted.json()).toMatchObject({ applied: true, reason: 'expired' });
+    const locked = await postJson('/v1/checkout/confirm', { sessionId: 'cs_year', nonce: CONFIRM_NONCE }, env);
+    expect(await locked.json()).toMatchObject({ plus: false, status: 'expired' });
+  });
+
+  it('locks access after a failed renewal payment', async () => {
+    const env = runtime();
+    await grantPlan(env, 'phrase-flip', 'cs_fail');
+    const failed = await signedWebhook(env, {
+      id: 'evt_fail',
+      type: 'invoice.payment_failed',
+      livemode: false,
+      data: { object: { subscription: 'sub_cs_fail' } },
+    });
+    expect(await failed.json()).toMatchObject({ applied: true, reason: 'payment_failed' });
+    const confirm = await postJson('/v1/checkout/confirm', { sessionId: 'cs_fail', nonce: CONFIRM_NONCE }, env);
+    expect(await confirm.json()).toMatchObject({ plus: false, status: 'past_due' });
+  });
+
+  it('refunds on the 14 day boundary and leaves a second purchase in place', async () => {
+    let now = 1_700_000_000_000;
+    const env = runtime({ now: () => now });
+    await grantPlan(env, 'word-search', 'cs_refund_edge', 'edge@example.com');
+    await grantPlan(env, 'crossword', 'cs_keep', 'edge@example.com');
+    const until = now + 14 * 24 * 60 * 60 * 1000;
+    now = until;
+    const edge = await signedWebhook(env, refundEvent('evt_edge', 'pi_cs_refund_edge'), Math.floor(now / 1000));
+    expect(await edge.json()).toMatchObject({ applied: true, reason: 'revoked' });
+    expect((await env.store.getPurchaseBySession('cs_refund_edge'))?.status).toBe('refunded');
+
+    const kept = await postJson('/v1/checkout/confirm', { sessionId: 'cs_keep', nonce: CONFIRM_NONCE }, env);
+    const keptBody = (await kept.json()) as { plus: boolean; grants: { game: string }[] };
+    expect(keptBody.plus).toBe(true);
+    expect(keptBody.grants.map((grant) => grant.game)).toEqual(['crossword']);
+
+    now = until + 1;
+    const late = await signedWebhook(env, refundEvent('evt_late', 'pi_cs_keep'), Math.floor(now / 1000));
+    expect(await late.json()).toMatchObject({ applied: false, reason: 'refund_window_closed' });
+    expect((await env.store.getPurchaseBySession('cs_keep'))?.status).toBe('paid');
+    expect(await env.store.getPendingRefund('pi_cs_keep')).toBeNull();
+    const still = await postJson('/v1/checkout/confirm', { sessionId: 'cs_keep', nonce: CONFIRM_NONCE }, env);
+    expect(await still.json()).toMatchObject({ plus: true });
+  });
+
+  it('ignores a duplicate webhook and rejects an invalid payload', async () => {
+    const env = runtime();
+    await grantPlan(env, 'word-search', 'cs_dup');
+    const event = {
+      id: 'evt_dup_fail',
+      type: 'invoice.payment_failed',
+      livemode: false,
+      data: { object: { subscription: 'sub_cs_dup' } },
+    };
+    expect(await (await signedWebhook(env, event)).json()).toMatchObject({ applied: true });
+    expect(await (await signedWebhook(env, event)).json()).toMatchObject({ duplicate: true });
+
+    const payload = '{';
+    const signature = await signStripePayload(env.stripeWebhookSecret, payload, 1_700_000_000);
+    const invalid = await handlePlusRequest(
+      new Request('http://127.0.0.1:8787/v1/webhooks/stripe', {
+        method: 'POST',
+        headers: { 'Stripe-Signature': signature, 'Content-Type': 'application/json' },
+        body: payload,
+      }),
+      env,
+    );
+    expect(invalid.status).toBe(400);
+    expect(await invalid.json()).toEqual({ error: 'invalid_event' });
+  });
+
+  it('rejects a live key before the portal opens', async () => {
+    const env = runtime({ stripeSecretKey: ['sk', 'live', 'rejected_fixture'].join('_') });
+    const response = await postJson('/v1/billing/portal', { token: 'nope', customerId: 'cus_attacker' }, env);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'live_mode_rejected' });
+  });
+
+  it('opens the billing portal only for the owning customer', async () => {
+    const env = runtime();
+    await grantPlan(env, 'word-search', 'cs_portal');
+    const forbidden = await postJson('/v1/billing/portal', { token: 'nope', customerId: 'cus_attacker' }, env);
+    expect(forbidden.status).toBe(403);
+
+    const confirm = await postJson('/v1/checkout/confirm', { sessionId: 'cs_portal', nonce: CONFIRM_NONCE }, env);
+    const token = ((await confirm.json()) as { token: string }).token;
+    const calls: string[] = [];
+    env.stripeSecretKey = 'sk_test_fixture';
+    env.fetchImpl = async (_url, init) => {
+      calls.push(String(init?.body ?? ''));
+      return new Response(
+        JSON.stringify({ url: 'https://billing.stripe.com/p/session/test', livemode: false }),
+        { status: 200 },
+      );
+    };
+    const opened = await postJson(
+      '/v1/billing/portal',
+      { token, customerId: 'cus_attacker', returnUrl: 'https://evil.example/steal' },
+      env,
+    );
+    expect(opened.status).toBe(200);
+    expect(calls[0]).toContain('customer=cus_cs_portal');
+    expect(calls[0]).not.toContain('cus_attacker');
+    expect(calls[0]).toContain(encodeURIComponent(env.publicAppUrl));
+
+    const legacy = runtime();
+    await grantPaid(legacy);
+    const legacyConfirm = await postJson(
+      '/v1/checkout/confirm',
+      { sessionId: 'cs_test_paid_1', nonce: CONFIRM_NONCE },
+      legacy,
+    );
+    const legacyToken = ((await legacyConfirm.json()) as { token: string }).token;
+    const unavailable = await postJson(
+      '/v1/billing/portal',
+      { token: legacyToken, customerId: 'cus_client' },
+      legacy,
+    );
+    expect(unavailable.status).toBe(409);
+    expect(await unavailable.json()).toEqual({ error: 'portal_unavailable' });
+  });
+
+  it('keeps a legacy purchase and restores a single-game plan', async () => {
+    const env = runtime();
+    await grantPaid(env);
+    const legacy = await postJson(
+      '/v1/checkout/confirm',
+      { sessionId: 'cs_test_paid_1', nonce: CONFIRM_NONCE },
+      env,
+    );
+    const legacyBody = (await legacy.json()) as { plus: boolean; grants: { game: string; legacy: boolean }[] };
+    expect(legacyBody.plus).toBe(true);
+    expect(legacyBody.grants[0]?.legacy).toBe(true);
+    expect(coversGame(legacyBody.grants as never, 'phrase-flip', env.now?.() ?? 0)).toBe(true);
+
+    await grantPlan(env, 'phrase-flip', 'cs_phrase', 'phrase@example.com');
+    await postJson('/v1/restore/start', { email: 'phrase@example.com' }, env);
+    await flushRestore(env);
+    const token = new URL((await env.store.listMailbox()).at(-1)?.restoreUrl ?? 'http://localhost').searchParams.get('restore') ?? '';
+    const restored = await postJson('/v1/restore/finish', { token }, env);
+    const restoredBody = (await restored.json()) as { plus: boolean; grants: { game: string }[] };
+    expect(restored.status).toBe(200);
+    expect(restoredBody.plus).toBe(true);
+    expect(restoredBody.grants.map((grant) => grant.game)).toEqual(['phrase-flip']);
+  });
+
+  it('cancels the local test plan at period end without removing access', async () => {
+    const env = runtime();
+    await grantPlan(env, 'word-search', 'cs_local_cancel');
+    const page = await handlePlusRequest(
+      new Request('http://127.0.0.1:8787/local/manage?session_id=cs_local_cancel'),
+      env,
+    );
+    expect(page.status).toBe(200);
+    expect(await page.text()).toContain('Cancel at period end');
+    const form = new FormData();
+    form.set('session_id', 'cs_local_cancel');
+    const canceled = await handlePlusRequest(
+      new Request('http://127.0.0.1:8787/local/manage/cancel', { method: 'POST', body: form }),
+      env,
+    );
+    expect(canceled.status).toBe(303);
+    const confirm = await postJson(
+      '/v1/checkout/confirm',
+      { sessionId: 'cs_local_cancel', nonce: CONFIRM_NONCE },
+      env,
+    );
+    expect(await confirm.json()).toMatchObject({ plus: true, cancelAtPeriodEnd: true });
   });
 });
 

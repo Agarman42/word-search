@@ -1,4 +1,7 @@
-export type PurchaseStatus = 'paid' | 'refunded';
+import { isStoredPlan, type StoredPlan } from '../../../src/lib/plus/plans.ts';
+
+export type PurchaseStatus = 'paid' | 'refunded' | 'expired' | 'past_due';
+export type PurchaseKind = 'legacy' | 'subscription';
 
 export interface PurchaseRecord {
   sessionId: string;
@@ -9,6 +12,13 @@ export interface PurchaseRecord {
   status: PurchaseStatus;
   purchasedAt: number;
   refundedAt: number | null;
+  plan: StoredPlan;
+  kind: PurchaseKind;
+  subscriptionId: string | null;
+  customerId: string | null;
+  currentPeriodEnd: number | null;
+  cancelAtPeriodEnd: boolean;
+  refundableUntil: number | null;
 }
 
 export interface CheckoutSessionRecord {
@@ -20,6 +30,14 @@ export interface CheckoutSessionRecord {
   status: 'open' | 'paid' | 'canceled';
   confirmNonceHash: string;
   createdAt: number;
+  plan?: StoredPlan;
+}
+
+export function purchaseIsActive(record: PurchaseRecord, now: number): boolean {
+  if (record.status !== 'paid') return false;
+  if (record.kind === 'legacy' || record.plan === 'legacy') return true;
+  if (record.currentPeriodEnd == null) return false;
+  return now < record.currentPeriodEnd;
 }
 
 export interface MailboxEntry {
@@ -36,7 +54,10 @@ export interface PlusStore {
   getPurchaseBySession(sessionId: string): Promise<PurchaseRecord | null>;
   getPurchaseByPaymentIntent(paymentIntentId: string): Promise<PurchaseRecord | null>;
   getPaidPurchaseByEmailHash(emailHash: string): Promise<PurchaseRecord | null>;
+  listPurchasesByEmailHash(emailHash: string): Promise<PurchaseRecord[]>;
+  getPurchaseBySubscription(subscriptionId: string): Promise<PurchaseRecord | null>;
   grantPurchase(record: PurchaseRecord): Promise<PurchaseRecord>;
+  updatePurchase(record: PurchaseRecord): Promise<void>;
   markRefunded(sessionId: string, refundedAt: number): Promise<void>;
   savePendingRefund(paymentIntentId: string, refundedAt: number): Promise<void>;
   getPendingRefund(paymentIntentId: string): Promise<number | null>;
@@ -53,6 +74,25 @@ export interface PlusStore {
   allowRateLimit(key: string, limit: number, windowMs: number, now: number): Promise<boolean>;
   saveMailboxEntry(entry: MailboxEntry): Promise<void>;
   listMailbox(): Promise<MailboxEntry[]>;
+}
+
+function withPurchaseDefaults(record: PurchaseRecord): PurchaseRecord {
+  const plan = isStoredPlan(record.plan) ? record.plan : 'legacy';
+  const kind = record.kind === 'subscription' || record.kind === 'legacy'
+    ? record.kind
+    : plan === 'legacy'
+      ? 'legacy'
+      : 'subscription';
+  return {
+    ...record,
+    plan,
+    kind,
+    subscriptionId: record.subscriptionId ?? null,
+    customerId: record.customerId ?? null,
+    currentPeriodEnd: record.currentPeriodEnd ?? null,
+    cancelAtPeriodEnd: record.cancelAtPeriodEnd === true,
+    refundableUntil: record.refundableUntil ?? null,
+  };
 }
 
 function refundedCopy(record: PurchaseRecord, refundedAt: number): PurchaseRecord {
@@ -86,12 +126,29 @@ export class MemoryPlusStore implements PlusStore {
     return null;
   }
 
+  async listPurchasesByEmailHash(emailHash: string): Promise<PurchaseRecord[]> {
+    return [...this.purchases.values()].filter((record) => record.emailHash === emailHash);
+  }
+
+  async getPurchaseBySubscription(subscriptionId: string): Promise<PurchaseRecord | null> {
+    for (const record of this.purchases.values()) {
+      if (record.subscriptionId === subscriptionId) return record;
+    }
+    return null;
+  }
+
+  async updatePurchase(record: PurchaseRecord): Promise<void> {
+    if (!this.purchases.has(record.sessionId)) return;
+    this.purchases.set(record.sessionId, { ...record });
+  }
+
   async grantPurchase(record: PurchaseRecord): Promise<PurchaseRecord> {
-    const existing = this.purchases.get(record.sessionId);
+    const filled = withPurchaseDefaults(record);
+    const existing = this.purchases.get(filled.sessionId);
     if (existing?.status === 'refunded') return existing;
-    const pendingAt = record.paymentIntentId ? this.pendingRefunds.get(record.paymentIntentId) : undefined;
+    const pendingAt = filled.paymentIntentId ? this.pendingRefunds.get(filled.paymentIntentId) : undefined;
     const next =
-      pendingAt != null ? refundedCopy(record, pendingAt) : { ...record, status: 'paid' as const, refundedAt: null };
+      pendingAt != null ? refundedCopy(filled, pendingAt) : { ...filled, status: 'paid' as const, refundedAt: null };
     this.purchases.set(record.sessionId, next);
     return next;
   }
@@ -121,7 +178,7 @@ export class MemoryPlusStore implements PlusStore {
   }
 
   async saveCheckoutSession(session: CheckoutSessionRecord): Promise<void> {
-    this.sessions.set(session.sessionId, { ...session });
+    this.sessions.set(session.sessionId, { ...session, plan: session.plan ?? 'legacy' });
   }
 
   async getCheckoutSession(sessionId: string): Promise<CheckoutSessionRecord | null> {
@@ -195,17 +252,30 @@ export interface SqlDatabase {
   exec?(sql: string): Promise<unknown>;
 }
 
+function purchaseStatus(value: unknown): PurchaseRecord['status'] {
+  if (value === 'refunded' || value === 'expired' || value === 'past_due') return value;
+  return 'paid';
+}
+
 function asPurchase(row: Record<string, unknown> | null): PurchaseRecord | null {
   if (!row) return null;
+  const plan = isStoredPlan(row.plan) ? row.plan : 'legacy';
   return {
     sessionId: String(row.session_id),
     paymentIntentId: row.payment_intent_id == null ? null : String(row.payment_intent_id),
     emailHash: String(row.email_hash),
     amountCents: Number(row.amount_cents),
     currency: String(row.currency),
-    status: row.status === 'refunded' ? 'refunded' : 'paid',
+    status: purchaseStatus(row.status),
     purchasedAt: Number(row.purchased_at),
     refundedAt: row.refunded_at == null ? null : Number(row.refunded_at),
+    plan,
+    kind: row.kind === 'subscription' ? 'subscription' : 'legacy',
+    subscriptionId: row.subscription_id == null || row.subscription_id === '' ? null : String(row.subscription_id),
+    customerId: row.customer_id == null || row.customer_id === '' ? null : String(row.customer_id),
+    currentPeriodEnd: row.current_period_end == null ? null : Number(row.current_period_end),
+    cancelAtPeriodEnd: Number(row.cancel_at_period_end) === 1,
+    refundableUntil: row.refundable_until == null ? null : Number(row.refundable_until),
   };
 }
 
@@ -241,17 +311,68 @@ export class SqlPlusStore implements PlusStore {
     return asPurchase(row);
   }
 
+  async listPurchasesByEmailHash(emailHash: string): Promise<PurchaseRecord[]> {
+    const result = await this.db
+      .prepare('SELECT * FROM purchases WHERE email_hash = ? ORDER BY purchased_at ASC')
+      .bind(emailHash)
+      .all<Record<string, unknown>>();
+    return result.results.map((row) => asPurchase(row)).filter((row): row is PurchaseRecord => row != null);
+  }
+
+  async getPurchaseBySubscription(subscriptionId: string): Promise<PurchaseRecord | null> {
+    const row = await this.db
+      .prepare('SELECT * FROM purchases WHERE subscription_id = ?')
+      .bind(subscriptionId)
+      .first<Record<string, unknown>>();
+    return asPurchase(row);
+  }
+
+  async updatePurchase(record: PurchaseRecord): Promise<void> {
+    await this.db
+      .prepare(
+        `UPDATE purchases SET
+          payment_intent_id = ?,
+          status = ?,
+          refunded_at = ?,
+          plan = ?,
+          kind = ?,
+          subscription_id = ?,
+          customer_id = ?,
+          current_period_end = ?,
+          cancel_at_period_end = ?,
+          refundable_until = ?
+        WHERE session_id = ?`,
+      )
+      .bind(
+        record.paymentIntentId,
+        record.status,
+        record.refundedAt,
+        record.plan,
+        record.kind,
+        record.subscriptionId,
+        record.customerId,
+        record.currentPeriodEnd,
+        record.cancelAtPeriodEnd ? 1 : 0,
+        record.refundableUntil,
+        record.sessionId,
+      )
+      .run();
+  }
+
   async grantPurchase(record: PurchaseRecord): Promise<PurchaseRecord> {
-    const paymentIntentId = record.paymentIntentId ?? '';
+    const filled = withPurchaseDefaults(record);
+    const paymentIntentId = filled.paymentIntentId ?? '';
     await this.db
       .prepare(
         `INSERT INTO purchases (
-          session_id, payment_intent_id, email_hash, amount_cents, currency, status, purchased_at, refunded_at
+          session_id, payment_intent_id, email_hash, amount_cents, currency, status, purchased_at, refunded_at,
+          plan, kind, subscription_id, customer_id, current_period_end, cancel_at_period_end, refundable_until
         ) VALUES (
           ?, ?, ?, ?, ?,
           CASE WHEN EXISTS (SELECT 1 FROM pending_refunds WHERE payment_intent_id = ?) THEN 'refunded' ELSE 'paid' END,
           ?,
-          (SELECT refunded_at FROM pending_refunds WHERE payment_intent_id = ?)
+          (SELECT refunded_at FROM pending_refunds WHERE payment_intent_id = ?),
+          ?, ?, ?, ?, ?, ?, ?
         )
         ON CONFLICT(session_id) DO UPDATE SET
           payment_intent_id = excluded.payment_intent_id,
@@ -269,20 +390,34 @@ export class SqlPlusStore implements PlusStore {
             WHEN EXISTS (SELECT 1 FROM pending_refunds WHERE payment_intent_id = excluded.payment_intent_id)
               THEN (SELECT refunded_at FROM pending_refunds WHERE payment_intent_id = excluded.payment_intent_id)
             ELSE NULL
-          END`,
+          END,
+          plan = CASE WHEN purchases.status = 'refunded' THEN purchases.plan ELSE excluded.plan END,
+          kind = CASE WHEN purchases.status = 'refunded' THEN purchases.kind ELSE excluded.kind END,
+          subscription_id = COALESCE(excluded.subscription_id, purchases.subscription_id),
+          customer_id = COALESCE(excluded.customer_id, purchases.customer_id),
+          current_period_end = CASE WHEN purchases.status = 'refunded' THEN purchases.current_period_end ELSE excluded.current_period_end END,
+          cancel_at_period_end = CASE WHEN purchases.status = 'refunded' THEN purchases.cancel_at_period_end ELSE excluded.cancel_at_period_end END,
+          refundable_until = CASE WHEN purchases.status = 'refunded' THEN purchases.refundable_until ELSE excluded.refundable_until END`,
       )
       .bind(
-        record.sessionId,
-        record.paymentIntentId,
-        record.emailHash,
-        record.amountCents,
-        record.currency,
+        filled.sessionId,
+        filled.paymentIntentId,
+        filled.emailHash,
+        filled.amountCents,
+        filled.currency,
         paymentIntentId,
-        record.purchasedAt,
+        filled.purchasedAt,
         paymentIntentId,
+        filled.plan,
+        filled.kind,
+        filled.subscriptionId,
+        filled.customerId,
+        filled.currentPeriodEnd,
+        filled.cancelAtPeriodEnd ? 1 : 0,
+        filled.refundableUntil,
       )
       .run();
-    return (await this.getPurchaseBySession(record.sessionId)) ?? record;
+    return (await this.getPurchaseBySession(filled.sessionId)) ?? filled;
   }
 
   async markRefunded(sessionId: string, refundedAt: number): Promise<void> {
@@ -323,8 +458,8 @@ export class SqlPlusStore implements PlusStore {
     await this.db
       .prepare(
         `INSERT INTO checkout_sessions (
-          session_id, success_url, cancel_url, amount_cents, currency, status, confirm_nonce_hash, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          session_id, success_url, cancel_url, amount_cents, currency, status, confirm_nonce_hash, created_at, plan
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         session.sessionId,
@@ -335,6 +470,7 @@ export class SqlPlusStore implements PlusStore {
         session.status,
         session.confirmNonceHash,
         session.createdAt,
+        session.plan ?? 'legacy',
       )
       .run();
   }
@@ -354,6 +490,7 @@ export class SqlPlusStore implements PlusStore {
       status: row.status === 'paid' || row.status === 'canceled' ? row.status : 'open',
       confirmNonceHash: String(row.confirm_nonce_hash ?? ''),
       createdAt: Number(row.created_at),
+      plan: isStoredPlan(row.plan) ? row.plan : 'legacy',
     };
   }
 

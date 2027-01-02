@@ -52,6 +52,7 @@ export type Screen =
   | 'packs'
   | 'archive'
   | 'plus'
+  | 'manage'
   | 'privacy'
   | 'terms';
 
