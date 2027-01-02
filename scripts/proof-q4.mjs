@@ -162,6 +162,7 @@ async function seed(page, { crossword = true } = {}) {
               wrongAttempts: 0,
               completedAt: now,
               isDaily: true,
+              dailyDate: '2026-06-01',
             },
             {
               id: 'q4-yesterday',
@@ -173,6 +174,7 @@ async function seed(page, { crossword = true } = {}) {
               wrongAttempts: 0,
               completedAt: now - day,
               isDaily: true,
+              dailyDate: yesterday,
             },
           ],
         },
@@ -588,7 +590,7 @@ async function assertMilestone(page, label) {
 
 function assertNoFlawlessCopy(text, label) {
   const flat = text.replace(/\s+/g, ' ').trim();
-  if (/flawless|perfect/i.test(flat) || /every letter\. no misses|clean and quick/i.test(flat)) {
+  if (/flawless|perfect/i.test(flat) || /every letter\. no misses|clean and quick/i.test(flat) || flat.includes('💎')) {
     throw new Error(`${label} still praises a hinted run: ${flat.slice(0, 280)}`);
   }
 }
@@ -802,6 +804,17 @@ async function flow(browser, spec) {
   await shot(page, `${spec.name}-ws-complete.png`);
   await assertShare(page, spec.name);
   await shot(page, `${spec.name}-share.png`);
+  await page.locator('.share-close').click();
+  await page.locator('.share-card-overlay').waitFor({ state: 'detached' });
+  await page.locator('.ws-finish').getByRole('button', { name: 'Done for today' }).click();
+  await page.locator('.home-copy-result').waitFor();
+  await dismissPopup(page);
+  await page.locator('.home-copy-result').click();
+  await page.locator('.home-copy-result', { hasText: 'Copied result' }).waitFor();
+  const homeCopy = await page.evaluate(() => navigator.clipboard.readText());
+  console.log(spec.name, 'home copy', homeCopy.replace(/\s+/g, ' ').slice(0, 180));
+  assertNoFlawlessCopy(homeCopy, `${spec.name} home copy`);
+  if (!homeCopy.includes('0 misses')) throw new Error(`${spec.name} home copy is ${homeCopy}`);
   await context.close();
 
   const fresh = await browser.newContext({ viewport: spec.viewport, deviceScaleFactor: 1 });

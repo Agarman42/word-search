@@ -143,6 +143,10 @@ export interface DailyResult {
   completedAt: number;
   wordLengths: number[];
   dailyNumber: number;
+  /** Missing on older saves. False means the recorded solve did not use a hint. */
+  usedHint?: boolean;
+  /** Missing on older saves. A full reveal is not stored as a solve. */
+  revealed?: boolean;
 }
 
 export interface Stats {

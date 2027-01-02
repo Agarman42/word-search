@@ -28,7 +28,7 @@ import { APP_NAME, APP_TAGLINE } from '../lib/brand';
 import { getDailyPuzzleConfig } from '../lib/dailyPuzzle';
 import { getCategory } from '../lib/wordLists';
 import { formatTime } from '../lib/gameLogic';
-import { copyToClipboard, generateDailyShareText } from '../lib/share';
+import { copyToClipboard, shareTextForHomeDaily } from '../lib/share';
 import { trackEvent } from '../lib/plus/analytics';
 import { shouldShowPlusOffer } from '../lib/plus/placement';
 import { HomeBackground } from './HomeBackground';
@@ -134,8 +134,8 @@ export function Home({
   }, []);
 
   const copyTodayResult = async () => {
-    if (!todayResult) return;
-    const text = generateDailyShareText(today, todayResult, visibleStreak);
+    const text = shareTextForHomeDaily(today, stats, visibleStreak);
+    if (!text) return;
     const ok = await copyToClipboard(text);
     if (ok) {
       trackEvent('share', { method: 'home_copy' });

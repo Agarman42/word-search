@@ -1,8 +1,8 @@
 import type { AppState, DailyResult, GameRecord, Settings, Stats } from '../types';
 import { DEFAULT_SETTINGS } from '../types';
 import { createDefaultAchievements } from './achievements';
-import { getDailyNumber, getWeekStart } from './daily';
-import { dailyDateFromRecord } from './dailyCompletion';
+import { getWeekStart } from './daily';
+import { backfillDailyResultFlags, dailyDateFromRecord, recordedDailyResult } from './dailyCompletion';
 import { updateCategoryMastery } from './mastery';
 import { hapticsDefaultOn } from './feedback';
 import { recordPackStars, scoreLevelStars } from './packStars';
@@ -44,16 +44,15 @@ function resultsFromRecentGames(
 ): Partial<Record<string, DailyResult>> {
   const next: Partial<Record<string, DailyResult>> = { ...(existing ?? {}) };
   for (const game of recentGames ?? []) {
-    if (!game.isDaily || game.revealed) continue;
+    if (!game.isDaily) continue;
     const dateStr = dailyDateFromRecord(game.dailyDate, game.completedAt);
-    if (next[dateStr]) continue;
-    next[dateStr] = {
-      timeMs: game.timeMs,
-      wrongAttempts: game.wrongAttempts,
-      completedAt: game.completedAt,
-      wordLengths: game.wordLengths ?? [],
-      dailyNumber: getDailyNumber(dateStr),
-    };
+    const current = next[dateStr];
+    if (!current) {
+      if (game.revealed) continue;
+      next[dateStr] = recordedDailyResult(game, dateStr);
+      continue;
+    }
+    next[dateStr] = backfillDailyResultFlags(dateStr, current, [game]);
   }
   return next;
 }
@@ -287,13 +286,7 @@ export function recordGameCompletion(stats: Stats, record: GameRecord): Stats {
         ...s,
         dailyResults: {
           ...(s.dailyResults ?? {}),
-          [dateStr]: {
-            timeMs: record.timeMs,
-            wrongAttempts: record.wrongAttempts,
-            completedAt: record.completedAt,
-            wordLengths: record.wordLengths ?? [],
-            dailyNumber: getDailyNumber(dateStr),
-          },
+          [dateStr]: recordedDailyResult(record, dateStr),
         },
       };
     }

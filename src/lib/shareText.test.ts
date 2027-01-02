@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crosswordShareText, generateShareText, phraseShareText, phraseWordLengths } from './share';
+import { crosswordShareText, generateDailyShareText, generateShareText, phraseShareText, phraseWordLengths, shareTextForHomeDaily } from './share';
 import type { GameRecord } from '../types';
 
 const daily: GameRecord = {
@@ -30,12 +30,43 @@ describe('share text', () => {
   it('uses neutral miss copy after a hint or reveal', () => {
     const hinted = generateShareText({ ...daily, usedHint: true }, 363, { streak: 4 });
     const revealed = generateShareText({ ...daily, revealed: true }, 363);
-    for (const text of [hinted, revealed]) {
+    const hintedDaily = generateDailyShareText('2026-12-29', {
+      timeMs: 125000,
+      wrongAttempts: 0,
+      wordLengths: [7],
+      dailyNumber: 363,
+      usedHint: true,
+    }, 4);
+    const revealedDaily = generateDailyShareText('2026-12-29', {
+      timeMs: 125000,
+      wrongAttempts: 0,
+      revealed: true,
+    });
+    for (const text of [hinted, revealed, hintedDaily, revealedDaily]) {
       expect(text.toLowerCase()).not.toContain('flawless');
       expect(text.toLowerCase()).not.toContain('perfect');
       expect(text).not.toContain('💎');
       expect(text).toContain('0 misses');
     }
+  });
+
+  it('lets Home copy a stored clean daily as flawless', () => {
+    const text = shareTextForHomeDaily('2026-12-29', {
+      dailyResults: {
+        '2026-12-29': {
+          timeMs: 125000,
+          wrongAttempts: 0,
+          completedAt: 1,
+          wordLengths: [7],
+          dailyNumber: 363,
+          usedHint: false,
+          revealed: false,
+        },
+      },
+      recentGames: [{ ...daily, usedHint: true, completedAt: 1 }],
+    }, 4);
+    expect(text).toContain('flawless');
+    expect(text).toContain('💎');
   });
 
   it('keeps free-play results letter-free', () => {
