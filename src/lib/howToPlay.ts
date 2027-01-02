@@ -131,9 +131,14 @@ export const HOW_TO: Record<HowToGame, HowToContent> = {
         body: 'The clock starts when you type. It pauses while this card is open.',
       },
       {
+        id: 'sizes',
+        title: 'Mini and Midi',
+        body: 'The daily Mini is a free 5x5. Every Saturday, a bigger 7x7 Midi is free too.',
+      },
+      {
         id: 'archive',
         title: 'Archive',
-        body: 'Today is free. Plus opens earlier puzzles.',
+        body: 'Today is free. Plus opens earlier puzzles and every 7x7 Midi.',
       },
     ],
   },
