@@ -132,6 +132,22 @@ In Stripe test mode, add an endpoint at `https://<worker-host>/v1/webhooks/strip
 
 `invoice.paid` extends the paid period. `invoice.payment_failed` marks the plan past due and removes access until a later paid invoice. `customer.subscription.updated` with cancel at period end keeps access until that period ends. `customer.subscription.deleted` ends access. A full refund inside 14 days of that charge removes only that purchase. A refund after the window does not.
 
+### Stripe API version
+
+The sandbox account `acct_1Usk1NJZ4JL8oImu` could not be read from this repo. No Stripe secret is stored here, and the local Wrangler login expired on December 31, 2026, so the account default and the webhook endpoint version are unknown.
+
+Every Stripe request from the Worker sends `Stripe-Version: 2025-03-31.basil`. Set the test webhook endpoint to that same version so payload shapes stay fixed. The Worker also accepts the older field names from an endpoint created before Basil.
+
+Basil (`2025-03-31.basil`) moved these fields. The Worker reads both shapes:
+
+- `subscription.current_period_end` and `current_period_start` on the subscription, or on `subscription.items.data[]`
+- `invoice.subscription`, or `invoice.parent.subscription_details.subscription` when `invoice.parent.type` is `subscription_details`
+- `invoice.payment_intent`, or `invoice_payment.payment.payment_intent` from `GET /v1/invoice_payments` when the event omits it
+- Checkout Sessions in `mode=subscription` leave `payment_intent` null. The Worker stores the invoice payment's payment intent so a refund can match, including a refund that arrives before the purchase
+- `charge.invoice` on older charges, and `charge.payment_intent` plus the invoice payment list on newer charges. If the stored payment intent is missing, the Worker follows that link to the invoice and subscription
+
+Do not switch the Stripe account to live mode.
+
 The manage screen calls `POST /v1/billing/portal` with the device entitlement token. The worker ignores any customer id in the body and opens the Stripe customer portal for the customer stored on that player's own purchase. A bad token is rejected. A legacy purchase with no Stripe customer has no portal. Canceling in the portal keeps access until the paid period ends.
 
 No new secret is required. Prices are sent as inline `price_data` on the Checkout Session, so there is no price id variable. The existing secret names stay:

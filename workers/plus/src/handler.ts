@@ -33,9 +33,13 @@ import {
 import type { EmailSender } from './email.ts';
 import {
   createStripeClient,
+  invoicePaymentIntentId,
+  invoiceSubscriptionId,
   paymentIntentId,
   sessionEmail,
+  subscriptionPeriodEndMs,
   type StripeCheckoutSession,
+  type StripeClient,
 } from './stripe.ts';
 import { purchaseIsActive, type PlusStore, type PurchaseRecord } from './store.ts';
 
@@ -317,6 +321,7 @@ async function grantFromCheckout(
   const session = object as unknown as StripeCheckoutSession & {
     customer?: unknown;
     subscription?: unknown;
+    invoice?: unknown;
     metadata?: { product?: string | null; plan?: string | null } | null;
   };
   if (session.livemode === true) return { applied: false, reason: 'live_mode_rejected' };
@@ -348,9 +353,11 @@ async function grantFromCheckout(
 
   const now = nowMs(runtime);
   const legacy = plan === 'legacy';
+  const subscriptionId = legacy ? null : stringId(session.subscription);
+  const linked = await subscriptionCheckoutLink(session, runtime, legacy, subscriptionId);
   const granted = await runtime.store.grantPurchase({
     sessionId: session.id,
-    paymentIntentId: paymentIntentId(session.payment_intent),
+    paymentIntentId: linked.paymentIntentId,
     emailHash: await hashEmail(email, runtime.emailPepper),
     amountCents: amount,
     currency,
@@ -359,9 +366,9 @@ async function grantFromCheckout(
     refundedAt: null,
     plan,
     kind: legacy ? 'legacy' : 'subscription',
-    subscriptionId: legacy ? null : stringId(session.subscription),
+    subscriptionId,
     customerId: stringId(session.customer),
-    currentPeriodEnd: legacy ? null : now + YEAR_MS,
+    currentPeriodEnd: legacy ? null : linked.periodEnd ?? now + YEAR_MS,
     cancelAtPeriodEnd: false,
     refundableUntil: now + refundWindowMs(),
   });
@@ -396,10 +403,11 @@ async function renewFromInvoice(
   if (amount !== purchase.amountCents) return { applied: false, reason: 'wrong_amount' };
   const now = nowMs(runtime);
   const periodEnd = invoicePeriodEndMs(object) ?? now + YEAR_MS;
+  const paymentIntent = (await invoicePaymentIntent(object, runtime)) ?? purchase.paymentIntentId;
   await runtime.store.updatePurchase({
     ...purchase,
     status: 'paid',
-    paymentIntentId: stringId(object.payment_intent) ?? purchase.paymentIntentId,
+    paymentIntentId: paymentIntent,
     currentPeriodEnd: periodEnd,
     refundableUntil: now + refundWindowMs(),
   });
@@ -430,8 +438,7 @@ async function syncSubscription(
     return { applied: false, reason: purchase ? 'ignored' : 'unknown_subscription' };
   }
   const cancelAtPeriodEnd = object.cancel_at_period_end === true;
-  const periodEnd =
-    typeof object.current_period_end === 'number' ? object.current_period_end * 1000 : purchase.currentPeriodEnd;
+  const periodEnd = subscriptionPeriodEndMs(object) ?? purchase.currentPeriodEnd;
   const stripeStatus = typeof object.status === 'string' ? object.status : '';
   let status = purchase.status;
   if (stripeStatus === 'past_due' || stripeStatus === 'unpaid' || stripeStatus === 'incomplete_expired') {
@@ -468,9 +475,45 @@ async function purchaseForSubscription(
   object: Record<string, unknown>,
   runtime: PlusRuntime,
 ): Promise<PurchaseRecord | null> {
-  const subscriptionId = stringId(object.subscription);
+  const subscriptionId = invoiceSubscriptionId(object);
   if (!subscriptionId) return null;
   return runtime.store.getPurchaseBySubscription(subscriptionId);
+}
+
+async function subscriptionCheckoutLink(
+  session: { payment_intent?: unknown; invoice?: unknown; subscription?: unknown },
+  runtime: PlusRuntime,
+  legacy: boolean,
+  subscriptionId: string | null,
+): Promise<{ paymentIntentId: string | null; periodEnd: number | null }> {
+  let intent = paymentIntentId(session.payment_intent) ?? invoicePaymentIntentId(session.invoice);
+  let periodEnd = legacy
+    ? null
+    : subscriptionPeriodEndMs(session.subscription) ?? invoicePeriodEndMs(session.invoice);
+  if (legacy) return { paymentIntentId: intent, periodEnd };
+  const client = stripeClientFor(runtime);
+  if (!client) return { paymentIntentId: intent, periodEnd };
+  if (!intent) {
+    const invoiceId = stringId(session.invoice);
+    if (invoiceId) intent = await client.paymentIntentForInvoice(invoiceId);
+  }
+  if (periodEnd == null && subscriptionId) {
+    const subscription = await client.retrieveSubscription(subscriptionId);
+    if (subscription) periodEnd = subscriptionPeriodEndMs(subscription);
+  }
+  return { paymentIntentId: intent, periodEnd };
+}
+
+async function invoicePaymentIntent(
+  invoice: Record<string, unknown>,
+  runtime: PlusRuntime,
+): Promise<string | null> {
+  const direct = invoicePaymentIntentId(invoice);
+  if (direct) return direct;
+  const client = stripeClientFor(runtime);
+  const invoiceId = stringId(invoice.id);
+  if (!client || !invoiceId) return null;
+  return client.paymentIntentForInvoice(invoiceId);
 }
 
 async function revokeFromRefund(
@@ -482,20 +525,81 @@ async function revokeFromRefund(
   const fullyRefunded = object.refunded === true || (amount > 0 && refunded >= amount);
   if (!fullyRefunded) return { applied: false, reason: 'partial_refund' };
 
-  const paymentIntent = stringId(object.payment_intent) ?? '';
-  if (!paymentIntent) return { applied: false, reason: 'unknown_purchase' };
+  let paymentIntent = paymentIntentId(object.payment_intent) ?? invoicePaymentIntentId(object.invoice);
+  let subscriptionId = invoiceSubscriptionId(object.invoice);
+  let purchase = paymentIntent ? await runtime.store.getPurchaseByPaymentIntent(paymentIntent) : null;
+  if (!purchase && subscriptionId) {
+    purchase = await runtime.store.getPurchaseBySubscription(subscriptionId);
+  }
+  if (!purchase) {
+    try {
+      const linked = await resolveRefundLink(object, runtime, paymentIntent, subscriptionId);
+      paymentIntent = paymentIntent ?? linked.paymentIntent;
+      subscriptionId = subscriptionId ?? linked.subscriptionId;
+      if (paymentIntent) purchase = await runtime.store.getPurchaseByPaymentIntent(paymentIntent);
+      if (!purchase && subscriptionId) {
+        purchase = await runtime.store.getPurchaseBySubscription(subscriptionId);
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      if (message === 'live_mode_rejected' || message === 'live_key_rejected' || !paymentIntent) throw error;
+    }
+  }
 
   const now = nowMs(runtime);
-  const purchase = await runtime.store.getPurchaseByPaymentIntent(paymentIntent);
   if (purchase && !refundStillOpen(purchase, now)) {
     return { applied: false, reason: 'refund_window_closed' };
   }
 
-  await runtime.store.savePendingRefund(paymentIntent, now);
-  await runtime.store.markRefundedByPaymentIntent(paymentIntent, now);
-  const after = await runtime.store.getPurchaseByPaymentIntent(paymentIntent);
-  if (after) return { applied: true, reason: 'revoked' };
-  return { applied: true, reason: 'refund_stored' };
+  if (paymentIntent) {
+    if (purchase && purchase.paymentIntentId !== paymentIntent) {
+      await runtime.store.updatePurchase({ ...purchase, paymentIntentId: paymentIntent });
+    }
+    await runtime.store.savePendingRefund(paymentIntent, now);
+    await runtime.store.markRefundedByPaymentIntent(paymentIntent, now);
+    const after = await runtime.store.getPurchaseByPaymentIntent(paymentIntent);
+    if (after) return { applied: true, reason: 'revoked' };
+    return { applied: true, reason: 'refund_stored' };
+  }
+
+  if (purchase) {
+    await runtime.store.markRefunded(purchase.sessionId, now);
+    return { applied: true, reason: 'revoked' };
+  }
+  return { applied: false, reason: 'unknown_purchase' };
+}
+
+async function resolveRefundLink(
+  object: Record<string, unknown>,
+  runtime: PlusRuntime,
+  paymentIntent: string | null,
+  subscriptionId: string | null,
+): Promise<{ paymentIntent: string | null; subscriptionId: string | null }> {
+  const client = stripeClientFor(runtime);
+  if (!client) return { paymentIntent, subscriptionId };
+  let intent = paymentIntent;
+  let subscription = subscriptionId;
+  const invoiceId = stringId(object.invoice);
+  if (invoiceId && (!intent || !subscription)) {
+    const invoice = await client.retrieveInvoice(invoiceId);
+    if (invoice) {
+      intent = intent ?? invoicePaymentIntentId(invoice) ?? (await client.paymentIntentForInvoice(invoiceId));
+      subscription = subscription ?? invoiceSubscriptionId(invoice);
+    }
+  }
+  if (intent && !subscription) {
+    const linkedInvoice = await client.invoiceIdForPaymentIntent(intent);
+    if (linkedInvoice) {
+      const invoice = await client.retrieveInvoice(linkedInvoice);
+      if (invoice) subscription = invoiceSubscriptionId(invoice);
+    }
+  }
+  return { paymentIntent: intent, subscriptionId: subscription };
+}
+
+function stripeClientFor(runtime: PlusRuntime): StripeClient | null {
+  if (!runtime.stripeSecretKey) return null;
+  return createStripeClient(runtime.stripeSecretKey, runtime.fetchImpl ?? fetch);
 }
 
 async function startRestore(request: Request, runtime: PlusRuntime, cors: HeadersInit): Promise<Response> {
@@ -885,13 +989,21 @@ function stringId(value: unknown): string | null {
   return null;
 }
 
-function invoicePeriodEndMs(object: Record<string, unknown>): number | null {
-  const lines = object.lines;
+function invoicePeriodEndMs(object: unknown): number | null {
+  if (!object || typeof object !== 'object') return null;
+  const lines = (object as { lines?: unknown }).lines;
   if (!lines || typeof lines !== 'object') return null;
   const data = (lines as { data?: unknown }).data;
-  if (!Array.isArray(data) || !data[0] || typeof data[0] !== 'object') return null;
-  const period = (data[0] as { period?: { end?: unknown } }).period;
-  return typeof period?.end === 'number' ? period.end * 1000 : null;
+  if (!Array.isArray(data)) return null;
+  let latest: number | null = null;
+  for (const line of data) {
+    if (!line || typeof line !== 'object') continue;
+    const end = (line as { period?: { end?: unknown } }).period?.end;
+    if (typeof end !== 'number') continue;
+    const ms = end * 1000;
+    if (latest == null || ms > latest) latest = ms;
+  }
+  return latest;
 }
 
 function checkoutPlanLine(plan: StoredPlan, amountCents: number): string {

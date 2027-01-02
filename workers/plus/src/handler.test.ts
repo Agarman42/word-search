@@ -27,7 +27,7 @@ import { handlePlusRequest, RESTORE_GENERIC_MESSAGE, type PlusRuntime } from './
 import deployedWorker from './index.ts';
 import { createLocalMailboxSender, handleLocalPlusRequest } from './local.ts';
 import { MemoryPlusStore, SqlPlusStore, type SqlDatabase, type SqlStatement } from './store.ts';
-import { createStripeClient } from './stripe.ts';
+import { createStripeClient, STRIPE_API_VERSION } from './stripe.ts';
 
 const WEBHOOK_SECRET = 'whsec_test_local_fixture';
 const SIGNING_KEY = 'entitlement_test_fixture';
@@ -182,6 +182,7 @@ describe('plus checkout worker', () => {
     const calls: string[] = [];
     const client = createStripeClient('sk_test_fixture', async (_url, init) => {
       calls.push(String(init?.body ?? ''));
+      expect(new Headers(init?.headers).get('Stripe-Version')).toBe(STRIPE_API_VERSION);
       return new Response(
         JSON.stringify({
           id: 'cs_test_stripe',
@@ -910,6 +911,7 @@ describe('yearly plans', () => {
     env.stripeSecretKey = 'sk_test_fixture';
     env.fetchImpl = async (_url, init) => {
       calls.push(String(init?.body ?? ''));
+      expect(new Headers(init?.headers).get('Stripe-Version')).toBe(STRIPE_API_VERSION);
       return new Response(
         JSON.stringify({ url: 'https://billing.stripe.com/p/session/test', livemode: false }),
         { status: 200 },
@@ -988,6 +990,438 @@ describe('yearly plans', () => {
       env,
     );
     expect(await confirm.json()).toMatchObject({ plus: true, cancelAtPeriodEnd: true });
+  });
+});
+
+const BASIL_PERIOD_END = 1_732_000_000;
+
+function basilSubscription() {
+  return {
+    id: 'sub_basil',
+    object: 'subscription',
+    status: 'active',
+    customer: 'cus_basil',
+    livemode: false,
+    items: {
+      object: 'list',
+      data: [
+        {
+          id: 'si_basil',
+          object: 'subscription_item',
+          current_period_start: 1_700_000_000,
+          current_period_end: BASIL_PERIOD_END,
+        },
+      ],
+    },
+  };
+}
+
+function basilInvoice() {
+  return {
+    id: 'in_basil',
+    object: 'invoice',
+    livemode: false,
+    currency: 'usd',
+    amount_paid: PLUS_PRICE_CENTS,
+    parent: {
+      type: 'subscription_details',
+      subscription_details: { subscription: 'sub_basil' },
+    },
+    lines: {
+      object: 'list',
+      data: [{ id: 'il_basil', period: { start: 1_700_000_000, end: BASIL_PERIOD_END } }],
+    },
+  };
+}
+
+function basilPaymentList() {
+  return {
+    object: 'list',
+    data: [
+      {
+        id: 'inpay_basil',
+        object: 'invoice_payment',
+        invoice: 'in_basil',
+        livemode: false,
+        status: 'paid',
+        payment: { type: 'payment_intent', payment_intent: 'pi_basil' },
+      },
+    ],
+  };
+}
+
+function basilFetch(): typeof fetch {
+  return async (input, init) => {
+    expect(new Headers(init?.headers).get('Stripe-Version')).toBe(STRIPE_API_VERSION);
+    const url = new URL(String(input));
+    if (url.pathname === '/v1/subscriptions/sub_basil') {
+      return new Response(JSON.stringify(basilSubscription()), { status: 200 });
+    }
+    if (url.pathname === '/v1/invoices/in_basil') {
+      return new Response(JSON.stringify(basilInvoice()), { status: 200 });
+    }
+    if (url.pathname === '/v1/invoice_payments' && url.searchParams.get('invoice') === 'in_basil') {
+      return new Response(JSON.stringify(basilPaymentList()), { status: 200 });
+    }
+    if (
+      url.pathname === '/v1/invoice_payments' &&
+      url.searchParams.get('payment[payment_intent]') === 'pi_basil'
+    ) {
+      return new Response(JSON.stringify(basilPaymentList()), { status: 200 });
+    }
+    return new Response('{}', { status: 404 });
+  };
+}
+
+function basilCheckoutEvent(sessionId: string) {
+  return {
+    id: `evt_${sessionId}`,
+    type: 'checkout.session.completed',
+    livemode: false,
+    api_version: STRIPE_API_VERSION,
+    data: {
+      object: {
+        id: sessionId,
+        object: 'checkout.session',
+        mode: 'subscription',
+        amount_total: PLUS_PRICE_CENTS,
+        currency: 'usd',
+        payment_status: 'paid',
+        status: 'complete',
+        livemode: false,
+        payment_intent: null,
+        invoice: 'in_basil',
+        subscription: 'sub_basil',
+        customer: 'cus_basil',
+        customer_details: { email: 'basil@example.com' },
+        metadata: { product: PLUS_PRODUCT_METADATA, plan: 'word-search' },
+      },
+    },
+  };
+}
+
+async function grantBasil(env: PlusRuntime, sessionId = 'cs_basil') {
+  const now = env.now ? env.now() : 1_700_000_000_000;
+  await env.store.saveCheckoutSession({
+    sessionId,
+    ...CHECKOUT_URLS,
+    amountCents: PLUS_PRICE_CENTS,
+    currency: 'usd',
+    status: 'open',
+    confirmNonceHash: await sha256Hex(CONFIRM_NONCE),
+    createdAt: now,
+    plan: 'word-search',
+  });
+  return signedWebhook(env, basilCheckoutEvent(sessionId), Math.floor(now / 1000));
+}
+
+describe('stripe payload shapes', () => {
+  it('stores the invoice payment intent and Basil item period when checkout payment_intent is null', async () => {
+    const env = runtime({ stripeSecretKey: 'sk_test_fixture', fetchImpl: basilFetch() });
+    expect(await (await grantBasil(env)).json()).toMatchObject({ applied: true, reason: 'granted' });
+    const purchase = await env.store.getPurchaseBySession('cs_basil');
+    expect(purchase?.paymentIntentId).toBe('pi_basil');
+    expect(purchase?.subscriptionId).toBe('sub_basil');
+    expect(purchase?.currentPeriodEnd).toBe(BASIL_PERIOD_END * 1000);
+    expect(purchase?.currentPeriodEnd).not.toBe((env.now?.() ?? 0) + YEAR_MS);
+  });
+
+  it('renews and records a failed payment from a Basil invoice with no subscription field', async () => {
+    const env = runtime({ stripeSecretKey: 'sk_test_fixture', fetchImpl: basilFetch() });
+    await grantBasil(env, 'cs_basil_renew');
+    const renewed = await signedWebhook(env, {
+      id: 'evt_basil_renew',
+      type: 'invoice.paid',
+      livemode: false,
+      api_version: STRIPE_API_VERSION,
+      data: { object: { ...basilInvoice(), id: 'in_basil', payment_intent: null } },
+    });
+    expect(await renewed.json()).toMatchObject({ applied: true, reason: 'renewed' });
+    expect((await env.store.getPurchaseBySubscription('sub_basil'))?.paymentIntentId).toBe('pi_basil');
+    expect((await env.store.getPurchaseBySubscription('sub_basil'))?.currentPeriodEnd).toBe(BASIL_PERIOD_END * 1000);
+
+    const failed = await signedWebhook(env, {
+      id: 'evt_basil_fail',
+      type: 'invoice.payment_failed',
+      livemode: false,
+      api_version: STRIPE_API_VERSION,
+      data: {
+        object: {
+          id: 'in_basil_fail',
+          object: 'invoice',
+          parent: { type: 'subscription_details', subscription_details: { subscription: 'sub_basil' } },
+        },
+      },
+    });
+    expect(await failed.json()).toMatchObject({ applied: true, reason: 'payment_failed' });
+    const confirm = await postJson('/v1/checkout/confirm', { sessionId: 'cs_basil_renew', nonce: CONFIRM_NONCE }, env);
+    expect(await confirm.json()).toMatchObject({ plus: false, status: 'past_due' });
+  });
+
+  it('schedules cancellation from Basil subscription items, then expires on delete', async () => {
+    let now = 1_700_000_000_000;
+    const env = runtime({ now: () => now, stripeSecretKey: 'sk_test_fixture', fetchImpl: basilFetch() });
+    await grantBasil(env);
+    const cancel = await signedWebhook(env, {
+      id: 'evt_basil_cancel',
+      type: 'customer.subscription.updated',
+      livemode: false,
+      api_version: STRIPE_API_VERSION,
+      data: {
+        object: {
+          ...basilSubscription(),
+          cancel_at_period_end: true,
+          items: {
+            data: [{ current_period_start: 1_700_000_000, current_period_end: BASIL_PERIOD_END }],
+          },
+        },
+      },
+    });
+    expect(await cancel.json()).toMatchObject({ applied: true, reason: 'cancel_scheduled' });
+    expect((await env.store.getPurchaseBySubscription('sub_basil'))?.currentPeriodEnd).toBe(BASIL_PERIOD_END * 1000);
+    const open = await postJson('/v1/checkout/confirm', { sessionId: 'cs_basil', nonce: CONFIRM_NONCE }, env);
+    expect(await open.json()).toMatchObject({ plus: true, cancelAtPeriodEnd: true });
+
+    now = BASIL_PERIOD_END * 1000;
+    const lapsed = await postJson('/v1/checkout/confirm', { sessionId: 'cs_basil', nonce: CONFIRM_NONCE }, env);
+    expect(await lapsed.json()).toMatchObject({ plus: false, status: 'expired' });
+
+    now = 1_700_000_000_000;
+    const deleted = await signedWebhook(env, {
+      id: 'evt_basil_deleted',
+      type: 'customer.subscription.deleted',
+      livemode: false,
+      api_version: STRIPE_API_VERSION,
+      data: { object: { id: 'sub_basil', object: 'subscription', items: { data: [] } } },
+    });
+    expect(await deleted.json()).toMatchObject({ applied: true, reason: 'expired' });
+  });
+
+  it('refunds a Basil subscription inside 14 days and ignores the same refund one millisecond later', async () => {
+    let now = 1_700_000_000_000;
+    const env = runtime({ now: () => now, stripeSecretKey: 'sk_test_fixture', fetchImpl: basilFetch() });
+    await grantBasil(env, 'cs_basil_refund');
+    await grantPlan(env, 'crossword', 'cs_keep_basil', 'basil@example.com');
+    const until = now + 14 * 24 * 60 * 60 * 1000;
+    now = until;
+    const edge = await signedWebhook(
+      env,
+      {
+        id: 'evt_basil_edge',
+        type: 'charge.refunded',
+        livemode: false,
+        api_version: STRIPE_API_VERSION,
+        data: {
+          object: {
+            id: 'ch_basil',
+            object: 'charge',
+            amount: PLUS_PRICE_CENTS,
+            amount_refunded: PLUS_PRICE_CENTS,
+            refunded: true,
+            livemode: false,
+            payment_intent: 'pi_basil',
+          },
+        },
+      },
+      Math.floor(now / 1000),
+    );
+    expect(await edge.json()).toMatchObject({ applied: true, reason: 'revoked' });
+    expect((await env.store.getPurchaseBySession('cs_basil_refund'))?.status).toBe('refunded');
+    const kept = await postJson('/v1/checkout/confirm', { sessionId: 'cs_keep_basil', nonce: CONFIRM_NONCE }, env);
+    expect(await kept.json()).toMatchObject({ plus: true });
+
+    now = until + 1;
+    const late = await signedWebhook(
+      env,
+      {
+        id: 'evt_basil_late',
+        type: 'charge.refunded',
+        livemode: false,
+        api_version: STRIPE_API_VERSION,
+        data: {
+          object: {
+            id: 'ch_keep',
+            object: 'charge',
+            amount: PLUS_PRICE_CENTS,
+            amount_refunded: PLUS_PRICE_CENTS,
+            refunded: true,
+            livemode: false,
+            payment_intent: 'pi_cs_keep_basil',
+          },
+        },
+      },
+      Math.floor(now / 1000),
+    );
+    expect(await late.json()).toMatchObject({ applied: false, reason: 'refund_window_closed' });
+    expect((await env.store.getPurchaseBySession('cs_keep_basil'))?.status).toBe('paid');
+    expect(await env.store.getPendingRefund('pi_cs_keep_basil')).toBeNull();
+  });
+
+  it('applies a Basil refund that arrives before the subscription purchase is stored', async () => {
+    const env = runtime({ stripeSecretKey: 'sk_test_fixture', fetchImpl: basilFetch() });
+    const early = await signedWebhook(env, {
+      id: 'evt_basil_early_refund',
+      type: 'charge.refunded',
+      livemode: false,
+      api_version: STRIPE_API_VERSION,
+      data: {
+        object: {
+          id: 'ch_early',
+          object: 'charge',
+          amount: PLUS_PRICE_CENTS,
+          amount_refunded: PLUS_PRICE_CENTS,
+          refunded: true,
+          livemode: false,
+          payment_intent: 'pi_basil',
+        },
+      },
+    });
+    expect(await early.json()).toMatchObject({ applied: true, reason: 'refund_stored' });
+    expect(await (await grantBasil(env, 'cs_basil_early')).json()).toMatchObject({
+      applied: false,
+      reason: 'already_refunded',
+    });
+    expect((await env.store.getPurchaseBySession('cs_basil_early'))?.status).toBe('refunded');
+    expect((await env.store.getPurchaseBySession('cs_basil_early'))?.paymentIntentId).toBe('pi_basil');
+  });
+
+  it('revokes a purchase that never stored a payment intent by following the Basil invoice payment', async () => {
+    const env = runtime({ stripeSecretKey: 'sk_test_fixture', fetchImpl: basilFetch() });
+    await env.store.saveCheckoutSession({
+      sessionId: 'cs_missing_pi',
+      ...CHECKOUT_URLS,
+      amountCents: PLUS_PRICE_CENTS,
+      currency: 'usd',
+      status: 'paid',
+      confirmNonceHash: await sha256Hex(CONFIRM_NONCE),
+      createdAt: 1_700_000_000_000,
+      plan: 'word-search',
+    });
+    await env.store.grantPurchase({
+      sessionId: 'cs_missing_pi',
+      paymentIntentId: null,
+      emailHash: await hashEmail('missing@example.com', env.emailPepper),
+      amountCents: PLUS_PRICE_CENTS,
+      currency: 'usd',
+      status: 'paid',
+      purchasedAt: 1_700_000_000_000,
+      refundedAt: null,
+      plan: 'word-search',
+      kind: 'subscription',
+      subscriptionId: 'sub_basil',
+      customerId: 'cus_basil',
+      currentPeriodEnd: BASIL_PERIOD_END * 1000,
+      cancelAtPeriodEnd: false,
+      refundableUntil: 1_700_000_000_000 + 14 * 24 * 60 * 60 * 1000,
+    });
+    const refunded = await signedWebhook(env, {
+      id: 'evt_missing_pi',
+      type: 'charge.refunded',
+      livemode: false,
+      api_version: STRIPE_API_VERSION,
+      data: {
+        object: {
+          id: 'ch_missing',
+          object: 'charge',
+          amount: PLUS_PRICE_CENTS,
+          amount_refunded: PLUS_PRICE_CENTS,
+          refunded: true,
+          livemode: false,
+          payment_intent: 'pi_basil',
+        },
+      },
+    });
+    expect(await refunded.json()).toMatchObject({ applied: true, reason: 'revoked' });
+    const purchase = await env.store.getPurchaseBySession('cs_missing_pi');
+    expect(purchase?.status).toBe('refunded');
+    expect(purchase?.paymentIntentId).toBe('pi_basil');
+  });
+
+  it('reads the pre-Basil invoice, subscription period, and charge.invoice link', async () => {
+    const env = runtime();
+    await grantPlan(env, 'word-search', 'cs_acacia');
+    const periodEnd = 1_732_500_000;
+    const renewed = await signedWebhook(env, {
+      id: 'evt_acacia_renew',
+      type: 'invoice.paid',
+      livemode: false,
+      api_version: '2024-10-28.acacia',
+      data: {
+        object: {
+          id: 'in_acacia',
+          object: 'invoice',
+          subscription: 'sub_cs_acacia',
+          payment_intent: 'pi_acacia_renew',
+          charge: 'ch_acacia',
+          amount_paid: PLUS_PRICE_CENTS,
+          currency: 'usd',
+          livemode: false,
+          lines: { data: [{ period: { end: periodEnd } }] },
+        },
+      },
+    });
+    expect(await renewed.json()).toMatchObject({ applied: true, reason: 'renewed' });
+    expect((await env.store.getPurchaseBySubscription('sub_cs_acacia'))?.paymentIntentId).toBe('pi_acacia_renew');
+
+    const cancel = await signedWebhook(env, {
+      id: 'evt_acacia_cancel',
+      type: 'customer.subscription.updated',
+      livemode: false,
+      api_version: '2024-10-28.acacia',
+      data: {
+        object: {
+          id: 'sub_cs_acacia',
+          object: 'subscription',
+          status: 'active',
+          cancel_at_period_end: true,
+          current_period_start: 1_700_000_000,
+          current_period_end: periodEnd,
+          customer: 'cus_cs_acacia',
+          livemode: false,
+        },
+      },
+    });
+    expect(await cancel.json()).toMatchObject({ applied: true, reason: 'cancel_scheduled' });
+    expect((await env.store.getPurchaseBySubscription('sub_cs_acacia'))?.currentPeriodEnd).toBe(periodEnd * 1000);
+
+    env.stripeSecretKey = 'sk_test_fixture';
+    env.fetchImpl = async (input, init) => {
+      expect(new Headers(init?.headers).get('Stripe-Version')).toBe(STRIPE_API_VERSION);
+      const url = new URL(String(input));
+      if (url.pathname === '/v1/invoices/in_acacia') {
+        return new Response(
+          JSON.stringify({
+            id: 'in_acacia',
+            object: 'invoice',
+            livemode: false,
+            subscription: 'sub_cs_acacia',
+            payment_intent: 'pi_acacia_renew',
+            charge: 'ch_acacia',
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response('{}', { status: 404 });
+    };
+    const refunded = await signedWebhook(env, {
+      id: 'evt_acacia_refund',
+      type: 'charge.refunded',
+      livemode: false,
+      api_version: '2024-10-28.acacia',
+      data: {
+        object: {
+          id: 'ch_acacia',
+          object: 'charge',
+          amount: PLUS_PRICE_CENTS,
+          amount_refunded: PLUS_PRICE_CENTS,
+          refunded: true,
+          livemode: false,
+          invoice: 'in_acacia',
+        },
+      },
+    });
+    expect(await refunded.json()).toMatchObject({ applied: true, reason: 'revoked' });
+    expect((await env.store.getPurchaseBySession('cs_acacia'))?.status).toBe('refunded');
   });
 });
 
