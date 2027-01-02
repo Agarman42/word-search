@@ -3,7 +3,7 @@ import { addDaysToDateString } from '../rng';
 import { buildPuzzle } from './model';
 import { PUZZLES } from './puzzles';
 import { puzzleForDate, puzzleIndexForDate } from './select';
-import { validatePuzzle } from './validate';
+import { isConnected, isSymmetric, validatePuzzle } from './validate';
 
 describe('mini crossword puzzles', () => {
   it('ships at least 60 fully checked puzzles', () => {
@@ -25,6 +25,23 @@ describe('mini crossword puzzles', () => {
     const down = puzzle.entries.filter((entry) => entry.dir === 'down').sort((a, b) => a.number - b.number).map(label);
     expect(across).toEqual(['1 CAT', '4 DOGSE', '6 FISHY', '7 BIRDS', '8 EYE']);
     expect(down).toEqual(['1 COIIE', '2 AGSRY', '3 TSHDE', '4 DFB', '5 EYS']);
+  });
+
+  it('keeps every shipped grid symmetric and connected', () => {
+    for (const puzzle of PUZZLES) {
+      expect(isSymmetric(puzzle.grid)).toBe(true);
+      expect(isConnected(puzzle.grid)).toBe(true);
+    }
+  });
+
+  it('accepts the 7x7 midi block pattern', () => {
+    const grid = ['RAW#FAT', 'ICE#LIE', 'BEDTIME', '##DUG##', 'HEIGHTS', 'OWN#TOE', 'PEG#SPA'].map((row) => row.split(''));
+    expect(grid).toHaveLength(7);
+    expect(isSymmetric(grid)).toBe(true);
+    expect(isConnected(grid)).toBe(true);
+    const blacks = grid.flat().filter((cell) => cell === '#').length;
+    expect(blacks).toBeGreaterThanOrEqual(8);
+    expect(blacks).toBeLessThanOrEqual(12);
   });
 
   it('picks the same daily puzzle for everyone on a date', () => {

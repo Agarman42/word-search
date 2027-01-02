@@ -2,10 +2,48 @@ import { clueSignalsAbbreviation, isAbbreviationAnswer, isBannedWord } from './b
 import { clueContainsAnswer, isCuratedWord } from './lexicon';
 import { buildPuzzle, isBlack, type BuiltPuzzle } from './model';
 
+export function isSymmetric(grid: string[][]): boolean {
+  const size = grid.length;
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      const black = isBlack(grid[row][col]);
+      const opposite = isBlack(grid[size - 1 - row]?.[size - 1 - col] ?? '');
+      if (black !== opposite) return false;
+    }
+  }
+  return true;
+}
+
+export function isConnected(grid: string[][]): boolean {
+  const size = grid.length;
+  let start: [number, number] | null = null;
+  let whites = 0;
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      if (isBlack(grid[row][col])) continue;
+      whites += 1;
+      if (!start) start = [row, col];
+    }
+  }
+  if (!start) return false;
+  const seen = new Set<string>();
+  const stack: Array<[number, number]> = [start];
+  while (stack.length) {
+    const next = stack.pop();
+    if (!next) break;
+    const [row, col] = next;
+    const key = `${row},${col}`;
+    if (row < 0 || col < 0 || row >= size || col >= size || isBlack(grid[row][col]) || seen.has(key)) continue;
+    seen.add(key);
+    stack.push([row + 1, col], [row - 1, col], [row, col + 1], [row, col - 1]);
+  }
+  return seen.size === whites;
+}
+
 export function validatePuzzle(puzzle: BuiltPuzzle): string[] {
   const errors: string[] = [];
   const size = puzzle.size;
-  if (size !== 4 && size !== 5) errors.push(`${puzzle.id}: size ${size}`);
+  if (size !== 4 && size !== 5 && size !== 7) errors.push(`${puzzle.id}: size ${size}`);
   if (puzzle.grid.length !== size) errors.push(`${puzzle.id}: row count`);
 
   for (const row of puzzle.grid) {
@@ -58,6 +96,14 @@ export function validatePuzzle(puzzle: BuiltPuzzle): string[] {
       .sort()
       .join('|');
   if (signature(puzzle.entries) !== signature(rebuilt.entries)) errors.push(`${puzzle.id}: numbering`);
+
+  if (!isSymmetric(puzzle.grid)) errors.push(`${puzzle.id}: symmetry`);
+  if (!isConnected(puzzle.grid)) errors.push(`${puzzle.id}: disconnected`);
+  if (size === 7) {
+    let blacks = 0;
+    for (const row of puzzle.grid) for (const cell of row) if (isBlack(cell)) blacks += 1;
+    if (blacks < 8 || blacks > 12) errors.push(`${puzzle.id}: blacks ${blacks}`);
+  }
 
   return errors;
 }
