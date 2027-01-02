@@ -127,7 +127,7 @@ Grid: `#TAD# / THREE / ORGAN / WOULD / #WET#`
 
 | Dir | # | Answer | Clue |
 | --- | --- | --- | --- |
-| Across | 1 | TAD | Just a smidge |
+| Across | 1 | TAD | Just a ___ more sugar, please |
 | Across | 4 | THREE | One more than a pair |
 | Across | 6 | ORGAN | Heart, for one |
 | Across | 7 | WOULD | Polite word before "you mind" |
@@ -169,7 +169,7 @@ Grid: `#WHAT / CHILI / LINEN / ANGRY / MEET#`
 | Down | 1 | WHINE | The sound from the back seat |
 | Down | 2 | HINGE | What lets a door swing |
 | Down | 3 | ALERT | On your toes before the jump scare |
-| Down | 4 | TINY | Ant-sized |
+| Down | 4 | TINY | How an ant looks from up here |
 | Down | 5 | CLAM | Happy as a ___ |
 
 ## 011 (5x5)
@@ -200,7 +200,7 @@ Grid: `#MUST / DANCE / INDEX / AGENT / LORE#`
 | Across | 6 | INDEX | Finger that does the pointing |
 | Across | 7 | AGENT | Deal-maker for a movie star |
 | Across | 8 | LORE | Campfire stories passed down |
-| Down | 1 | MANGO | Juicy tropical fruit |
+| Down | 1 | MANGO | Sticky-sweet star of the summer salsa |
 | Down | 2 | UNDER | Where a submarine likes to hide |
 | Down | 3 | SCENE | The shot everyone quotes |
 | Down | 4 | TEXT | Bubble on the lock screen |
@@ -320,7 +320,7 @@ Grid: `#KIT# / ANGER / RELAY / CLOSE / #TOE#`
 | Across | 7 | CLOSE | Just around the corner |
 | Across | 8 | TOE | The piggy that went to market |
 | Down | 1 | KNELT | Got down for the proposal |
-| Down | 2 | IGLOO | House built from ice bricks |
+| Down | 2 | IGLOO | Domed house stacked from snow blocks |
 | Down | 3 | TEASE | Rib playfully |
 | Down | 4 | ARC | Curve a rainbow draws |
 | Down | 5 | RYE | What the pastrami sandwich sits on |
@@ -349,7 +349,7 @@ Grid: `#SAW# / HUMID / UPPER / BELLY / #RED#`
 | Dir | # | Answer | Clue |
 | --- | --- | --- | --- |
 | Across | 1 | SAW | Old saying, or a blade |
-| Across | 4 | HUMID | Damp and sticky |
+| Across | 4 | HUMID | July air that glues your shirt on |
 | Across | 6 | UPPER | The bunk that needs a ladder |
 | Across | 7 | BELLY | Where a navel sits |
 | Across | 8 | RED | Stop-sign color |
@@ -441,8 +441,8 @@ Grid: `#STAR / STAGE / TOKEN / EVENT / WENT#`
 | Down | 1 | STOVE | Where the pasta water boils |
 | Down | 2 | TAKEN | Seat with a coat already on it |
 | Down | 3 | AGENT | Deal-maker for a movie star |
-| Down | 4 | RENT | Monthly housing bill |
-| Down | 5 | STEW | Pot that bubbles all afternoon |
+| Down | 4 | RENT | Check the landlord wants on the first |
+| Down | 5 | STEW | What bubbles in the pot all afternoon |
 
 ## 027 (5x5)
 
@@ -535,7 +535,7 @@ Grid: `#TAD# / ORGAN / FORTE / FLEET / #LED#`
 
 | Dir | # | Answer | Clue |
 | --- | --- | --- | --- |
-| Across | 1 | TAD | Just a smidge |
+| Across | 1 | TAD | Just a ___ more sugar, please |
 | Across | 4 | ORGAN | Heart, for one |
 | Across | 6 | FORTE | The skill you show off |
 | Across | 7 | FLEET | A whole navy at once |
@@ -555,7 +555,7 @@ Grid: `#TAB# / LONER / ANGLE / YIELD / #CRY#`
 | Across | 1 | TAB | Slip the server leaves behind |
 | Across | 4 | LONER | Happy at a table for one |
 | Across | 6 | ANGLE | 90 degrees, for one |
-| Across | 7 | YIELD | Merge sign's order |
+| Across | 7 | YIELD | Sign that lets the other car go first |
 | Across | 8 | CRY | Reaction to the sad scene |
 | Down | 1 | TONIC | Bubbles beside the gin |
 | Down | 2 | ANGER | What a slow breath cools |
@@ -637,7 +637,7 @@ Grid: `#TAD# / RELAY / UNITE / TOKEN / #RED#`
 
 | Dir | # | Answer | Clue |
 | --- | --- | --- | --- |
-| Across | 1 | TAD | Just a smidge |
+| Across | 1 | TAD | Just a ___ more sugar, please |
 | Across | 4 | RELAY | Race that hands off a baton |
 | Across | 6 | UNITE | Pull the team into one huddle |
 | Across | 7 | TOKEN | Stand-in for a subway fare |
@@ -674,7 +674,7 @@ Grid: `#RUB# / PAPER / APPLE / YIELD / #DRY#`
 | Across | 1 | RUB | Give a massage |
 | Across | 4 | PAPER | Sheet folded into a crane |
 | Across | 6 | APPLE | Granny Smith, for one |
-| Across | 7 | YIELD | Merge sign's order |
+| Across | 7 | YIELD | Sign that lets the other car go first |
 | Across | 8 | DRY | How the desert feels at noon |
 | Down | 1 | RAPID | The pace of a closing subway door |
 | Down | 2 | UPPER | The bunk that needs a ladder |
@@ -765,7 +765,7 @@ Grid: `COLT / OVER / MANE / ELSE`
 
 | Dir | # | Answer | Clue |
 | --- | --- | --- | --- |
-| Across | 1 | COLT | Foal with a football team |
+| Across | 1 | COLT | Foal, or Indianapolis's NFL team |
 | Across | 5 | OVER | Game ___, once the buzzer sounds |
 | Across | 6 | MANE | Hair on a lion's neck |
 | Across | 7 | ELSE | "Or what ___" |
@@ -889,7 +889,7 @@ Grid: `CLIP / RIDE / OVER / WEAK`
 | Across | 5 | RIDE | Ferris wheel, for one |
 | Across | 6 | OVER | Game ___, once the buzzer sounds |
 | Across | 7 | WEAK | The excuse that fooled nobody |
-| Down | 1 | CROW | Barnyard alarm at sunrise |
+| Down | 1 | CROW | Black bird that caws from the wire |
 | Down | 2 | LIVE | Still out on the dance floor |
 | Down | 3 | IDEA | Light-bulb moment |
 | Down | 4 | PERK | Free snacks at the office |
@@ -918,10 +918,10 @@ Grid: `TEND / ODOR / PINE / STEW`
 | Across | 1 | TEND | Look after a garden |
 | Across | 5 | ODOR | What a nose notices |
 | Across | 6 | PINE | Tree that smells like the holidays |
-| Across | 7 | STEW | Pot that bubbles all afternoon |
+| Across | 7 | STEW | What bubbles in the pot all afternoon |
 | Down | 1 | TOPS | Beats every rival |
 | Down | 2 | EDIT | Tighten a draft |
-| Down | 3 | NONE | Zilch |
+| Down | 3 | NONE | ___ of the above, on a trick question |
 | Down | 4 | DREW | Put the idea down in pencil |
 
 ## 057 (4x4)
@@ -951,7 +951,7 @@ Grid: `LIFE / IDLE / MEAL / EATS`
 | Across | 7 | EATS | Sits down to dinner |
 | Down | 1 | LIME | Wedge riding on the taco |
 | Down | 2 | IDEA | Light-bulb moment |
-| Down | 3 | FLAT | Apartment, in London |
+| Down | 3 | FLAT | Rooms above a London bookshop |
 | Down | 4 | EELS | Sushi with a wiggle |
 
 ## 059 (4x4)
@@ -966,7 +966,7 @@ Grid: `MEMO / OPEN / LIST / ECHO`
 | Across | 7 | ECHO | Canyon comeback |
 | Down | 1 | MOLE | Who leaves dirt piles in the yard |
 | Down | 2 | EPIC | Story people still quote |
-| Down | 3 | MESH | Fabric that keeps bugs on the porch |
+| Down | 3 | MESH | Porch fabric a mosquito cannot cross |
 | Down | 4 | ONTO | Aware of the scheme |
 
 ## 060 (4x4)
@@ -1127,7 +1127,7 @@ Grid: `PEG#CAN / OAR#ARE / PRODUCT / ##WET## / TRINITY / IAN#OWE / EGG#NOT`
 | --- | --- | --- | --- |
 | Across | 1 | PEG | Stake that holds a tent |
 | Across | 4 | CAN | Tin of soup |
-| Across | 7 | OAR | What you pull to move a canoe |
+| Across | 7 | OAR | What a rower pulls through the water |
 | Across | 8 | ARE | "___ we there yet?" |
 | Across | 9 | PRODUCT | What the checkout beep is announcing |
 | Across | 11 | WET | Soaked after a bath |
@@ -1190,7 +1190,7 @@ Grid: `##MADE# / ##ACIDS / VINTAGE / ADD#PAT / LEADERS / EATER## / #LENS##`
 | Down | 3 | DIAPERS | Changing-table essentials |
 | Down | 4 | EDGAR | Poet ___ Allan Poe |
 | Down | 6 | SETS | Matching groups on the shelf |
-| Down | 7 | VALE | Valley, in a poem |
+| Down | 7 | VALE | The low road an old hymn wanders |
 | Down | 8 | IDEAL | The vacation that matched the brochure |
 | Down | 12 | DEN | Snug room with a couch |
 
@@ -1212,7 +1212,7 @@ Grid: `SAD#SPA / ALI#TIP / MESSAGE / ##TEN## / BEATLES / RAN#EVA / ART#YET`
 | Across | 18 | ART | What hangs in a museum |
 | Across | 19 | YET | Still waiting on the sequel |
 | Down | 1 | SAM | Green-eggs pal ___-I-am |
-| Down | 2 | ALE | Kind of beer poured in a pub |
+| Down | 2 | ALE | Foam-topped pint on a pub coaster |
 | Down | 3 | DISTANT | Way off on the horizon |
 | Down | 4 | STANLEY | ___ Cup in hockey |
 | Down | 5 | PIG | Regular at the mud spa |
@@ -1272,7 +1272,7 @@ Grid: `HAS#SPA / OIL#TIN / PRIVACY / ##DAN## / BLINDED / YEN#BRA / EGG#YAM`
 | Down | 10 | VAN | Band's rolling equipment closet |
 | Down | 12 | BYE | Farewell with a wave |
 | Down | 13 | LEG | Prop under the chair seat |
-| Down | 14 | ERA | Decade that got a nickname |
+| Down | 14 | ERA | The Roaring Twenties, for one |
 | Down | 15 | DAM | Hoover ___ |
 
 ## 074 (7x7)
@@ -1335,7 +1335,7 @@ Grid: `BAR#SEE / ICE#EVE / GENERAL / ##TAB## / SPATIAL / OIL#AGO / YES#NET`
 | Across | 11 | TAB | Bill you have not paid yet |
 | Across | 12 | SPATIAL | About where the couch sits |
 | Across | 16 | OIL | Drizzle a cook adds to the pan |
-| Across | 17 | AGO | Way back when |
+| Across | 17 | AGO | A bedtime story's "long ___" |
 | Across | 18 | YES | Thumbs-up answer |
 | Across | 19 | NET | Where a scored goal ends up |
 | Down | 1 | BIG | Blue-whale sized |
@@ -1363,12 +1363,12 @@ Grid: `#PARA## / TIMER## / SENDING / ACE#ZOO / RESTORE / ##TENTS / ##YEAH#`
 | Across | 10 | ZOO | Field trip with roaring roommates |
 | Across | 11 | RESTORE | Bring back to its old glory |
 | Across | 13 | TENTS | Canvas homes at a camp |
-| Across | 14 | YEAH | Casual yes |
+| Across | 14 | YEAH | Yes, in a text with no caps |
 | Down | 1 | PIECE | One bit of a jigsaw |
-| Down | 2 | AMNESTY | A pardon for a whole crowd |
+| Down | 2 | AMNESTY | Library week that forgives every late fine |
 | Down | 3 | RED | Shade of ketchup |
 | Down | 4 | ARIZONA | Grand Canyon state |
-| Down | 5 | TSAR | Crown from old St. Petersburg |
+| Down | 5 | TSAR | Who wore the crown in old St. Petersburg |
 | Down | 7 | NORTH | Direction at the top of a map |
 | Down | 8 | GOES | The 8:15, once it pulls away |
 | Down | 12 | TEE | Ball's wooden perch in golf |
@@ -1392,7 +1392,7 @@ Grid: `##PACT# / ##ADORE / HANDLED / ARC#LAG / REALITY / TAKEN## / #SEES##`
 | Down | 3 | COLLINS | Hunger Games author Suzanne ___ |
 | Down | 4 | TREAT | Candy handed out at Halloween |
 | Down | 6 | EDGY | Like a joke that makes the table gasp |
-| Down | 7 | HART | Storybook word for a stag |
+| Down | 7 | HART | White ___ of an old fairy tale |
 | Down | 8 | AREAS | Colored patches on a map |
 | Down | 12 | LEE | Director Spike ___ |
 
@@ -1434,23 +1434,23 @@ Grid: `OWN#MAY / LEO#ALE / DETAILS / ##ILL## / DECIMAL / ARE#AGO / MAD#NEW`
 | Across | 1 | OWN | Have your name on the deed |
 | Across | 4 | MAY | Month of Mother's Day |
 | Across | 7 | LEO | Actor ___ DiCaprio |
-| Across | 8 | ALE | Kind of beer poured in a pub |
+| Across | 8 | ALE | Foam-topped pint on a pub coaster |
 | Across | 9 | DETAILS | The fine print |
 | Across | 11 | ILL | Home with a fever |
 | Across | 12 | DECIMAL | Dot in 3.14 |
 | Across | 16 | ARE | "___ we there yet?" |
-| Across | 17 | AGO | Way back when |
+| Across | 17 | AGO | A bedtime story's "long ___" |
 | Across | 18 | MAD | Steaming angry |
 | Across | 19 | NEW | Fresh off the shelf |
 | Down | 1 | OLD | Like a dusty attic find |
-| Down | 2 | WEE | Teeny, in Scotland |
+| Down | 2 | WEE | The ___ hours, before sunrise |
 | Down | 3 | NOTICED | Spotted on a second look |
 | Down | 4 | MAILMAN | Carrier with a mail bag |
 | Down | 5 | ALL | Every last crumb |
 | Down | 6 | YES | Thumbs-up answer |
 | Down | 10 | ALI | Boxer Muhammad ___ |
 | Down | 12 | DAM | Hoover ___ |
-| Down | 13 | ERA | Decade that got a nickname |
+| Down | 13 | ERA | The Roaring Twenties, for one |
 | Down | 14 | AGE | Candles on a birthday cake |
 | Down | 15 | LOW | Where the socks decide to stop |
 
@@ -1517,14 +1517,14 @@ Grid: `BAD#ANY / ALI#TOE / RESULTS / ##ERA## / SHANNON / HAS#TWO / EYE#AND`
 | Across | 7 | ALI | Boxer Muhammad ___ |
 | Across | 8 | TOE | Little piggy of the nursery rhyme |
 | Across | 9 | RESULTS | What a search turns up |
-| Across | 11 | ERA | Decade that got a nickname |
+| Across | 11 | ERA | The Roaring Twenties, for one |
 | Across | 12 | SHANNON | Irish river, or a girl's name |
 | Across | 16 | HAS | "She ___ the remote and will not share" |
 | Across | 17 | TWO | Shoes in a pair |
 | Across | 18 | EYE | What a wink shuts |
 | Across | 19 | AND | Salt ___ pepper |
 | Down | 1 | BAR | Gymnast's high ___ |
-| Down | 2 | ALE | Kind of beer poured in a pub |
+| Down | 2 | ALE | Foam-topped pint on a pub coaster |
 | Down | 3 | DISEASE | What a vaccine is built to stop |
 | Down | 4 | ATLANTA | Peach city with a baseball team |
 | Down | 5 | NOT | "___ today" |
@@ -1572,7 +1572,7 @@ Grid: `JAR#WED / AGO#HAY / WEBSITE / ##BUS## / PAINTER / OWN#LEE / PEG#ELF`
 | --- | --- | --- | --- |
 | Across | 1 | JAR | Home of the dill spear |
 | Across | 4 | WED | Say "I do" |
-| Across | 7 | AGO | Way back when |
+| Across | 7 | AGO | A bedtime story's "long ___" |
 | Across | 8 | HAY | Bale in a barn |
 | Across | 9 | WEBSITE | Page you open in a browser |
 | Across | 11 | BUS | Yellow ride to school |
@@ -1633,7 +1633,7 @@ Grid: `RUT#SPY / ASH#HUE / PERCENT / ##OAR## / SPANISH / KIT#FEE / ITS#FAN`
 | Across | 7 | ASH | Gray dust a campfire leaves behind |
 | Across | 8 | HUE | Crimson, teal, or olive |
 | Across | 9 | PERCENT | What a sale sign's % means |
-| Across | 11 | OAR | What you pull to move a canoe |
+| Across | 11 | OAR | What a rower pulls through the water |
 | Across | 12 | SPANISH | Language of tapas and siestas |
 | Across | 16 | KIT | First-aid ___ |
 | Across | 17 | FEE | What the ticket window charges |
@@ -1641,7 +1641,7 @@ Grid: `RUT#SPY / ASH#HUE / PERCENT / ##OAR## / SPANISH / KIT#FEE / ITS#FAN`
 | Across | 19 | FAN | Someone waving a foam finger |
 | Down | 1 | RAP | Quick knock at a door |
 | Down | 2 | USE | Put the scissors to work |
-| Down | 3 | THROATS | What a sore lozenge soothes |
+| Down | 3 | THROATS | What the choir clears before the anthem |
 | Down | 4 | SHERIFF | County officer with a star |
 | Down | 5 | PUN | Joke built on a word |
 | Down | 6 | YET | Still waiting on the sequel |
