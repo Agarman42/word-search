@@ -1,4 +1,5 @@
 import raw from './clues.tsv?raw';
+import midiRaw from './midi-clues.tsv?raw';
 
 export function parseClueBank(text: string): Record<string, string> {
   const clues: Record<string, string> = {};
@@ -16,6 +17,7 @@ export function parseClueBank(text: string): Record<string, string> {
 }
 
 export const CLUES: Record<string, string> = parseClueBank(raw);
+export const MIDI_CLUES: Record<string, string> = parseClueBank(midiRaw);
 
 export function isCuratedWord(word: string): boolean {
   return Object.prototype.hasOwnProperty.call(CLUES, word);
@@ -23,6 +25,11 @@ export function isCuratedWord(word: string): boolean {
 
 export function clueFor(word: string): string {
   return CLUES[word.toUpperCase()] ?? '';
+}
+
+/** Clues for 7x7 puzzles. Mini and classic entries keep clueFor. */
+export function midiClueFor(word: string): string {
+  return MIDI_CLUES[word.toUpperCase()] ?? '';
 }
 
 /** Letters only, so "milestone" counts as containing STONE. */

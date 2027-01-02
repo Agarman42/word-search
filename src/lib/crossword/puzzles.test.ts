@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDaysToDateString } from '../rng';
+import { clueFor, midiClueFor } from './lexicon';
 import { buildPuzzle } from './model';
 import { CLASSIC_PUZZLES, MIDI_PUZZLES, MINI_PUZZLES, PUZZLES } from './puzzles';
 import { isSaturday, midiForDate, puzzleForDate, puzzleIndexForDate } from './select';
@@ -74,5 +75,42 @@ describe('mini crossword puzzles', () => {
       cursor = addDaysToDateString(cursor, 7);
     }
     expect(seen.size).toBe(MIDI_PUZZLES.length);
+  });
+
+  it('caps each 3-letter midi answer at three uses', () => {
+    expect(MIDI_PUZZLES.length).toBeGreaterThanOrEqual(24);
+    const counts = new Map<string, number>();
+    for (const puzzle of MIDI_PUZZLES) {
+      for (const entry of puzzle.entries) {
+        if (entry.answer.length !== 3) continue;
+        counts.set(entry.answer, (counts.get(entry.answer) ?? 0) + 1);
+      }
+    }
+    const highest = Math.max(...counts.values());
+    expect(highest).toBeLessThanOrEqual(3);
+  });
+
+  it('gives every 7x7 its own clue and more than one block pattern', () => {
+    const shared = new Set<string>();
+    for (const puzzle of [...MINI_PUZZLES, ...CLASSIC_PUZZLES]) {
+      for (const entry of puzzle.entries) shared.add(entry.answer);
+    }
+    const masks = new Map<string, number>();
+    const layouts = new Set<string>();
+    for (const puzzle of MIDI_PUZZLES) {
+      expect(puzzle.revision).toBe(2);
+      const mask = puzzle.grid.map((row) => row.map((cell) => (cell === '#' ? '#' : '.')).join('')).join('/');
+      masks.set(mask, (masks.get(mask) ?? 0) + 1);
+      const rows = puzzle.grid.map((row) => row.join('')).join('/');
+      const cols = puzzle.grid[0].map((_, col) => puzzle.grid.map((row) => row[col]).join('')).join('/');
+      layouts.add([rows, cols].sort().join('|'));
+      for (const entry of puzzle.entries) {
+        expect(entry.clue).toBe(midiClueFor(entry.answer));
+        if (shared.has(entry.answer)) expect(entry.clue).not.toBe(clueFor(entry.answer));
+      }
+    }
+    expect(layouts.size).toBe(MIDI_PUZZLES.length);
+    expect(masks.size).toBeGreaterThanOrEqual(2);
+    for (const count of masks.values()) expect(count).toBeGreaterThanOrEqual(4);
   });
 });
