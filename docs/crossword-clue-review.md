@@ -1,6 +1,6 @@
 # Mini crossword clue review
 
-72 puzzles. Answers and clues as a solver sees them. Across, then Down. Puzzles 065 and up are 7x7 midis.
+88 puzzles. Answers and clues as a solver sees them. Across, then Down. Puzzles 065 and up are 7x7 midis.
 
 ## 001 (5x5)
 
@@ -1275,3 +1275,467 @@ Grid: `COT#RIP / AIR#ACE / PLUMBER / ##MOB## / HAPPIER / ORE#TWO / GET#SEW`
 | Down | 13 | ARE | Exist, in the plural |
 | Down | 14 | EWE | Mother sheep |
 | Down | 15 | ROW | Line of chairs |
+
+## 073 (7x7)
+
+Grid: `APT#POD / RAW#RAY / CLIMATE / ##SAY## / LETTERS / AWE#RAP / WED#STY`
+
+| Dir | # | Answer | Clue |
+| --- | --- | --- | --- |
+| Across | 1 | APT | Fitting, as a comment |
+| Across | 4 | POD | Pea's outer case |
+| Across | 7 | RAW | Not cooked, like sushi |
+| Across | 8 | RAY | Beam of sunlight |
+| Across | 9 | CLIMATE | A place's usual weather |
+| Across | 11 | SAY | Utter aloud |
+| Across | 12 | LETTERS | Mail, or the ABCs |
+| Across | 16 | AWE | Open-mouthed wonder |
+| Across | 17 | RAP | Sharp knock |
+| Across | 18 | WED | Tie the knot |
+| Across | 19 | STY | Pigpen |
+| Down | 1 | ARC | Rainbow's shape |
+| Down | 2 | PAL | Close buddy |
+| Down | 3 | TWISTED | Turned in a spiral |
+| Down | 4 | PRAYERS | Hopeful quiet words |
+| Down | 5 | OAT | Grain in horse feed |
+| Down | 6 | DYE | Color-changing liquid |
+| Down | 10 | MAT | Shoes get wiped here |
+| Down | 12 | LAW | Rule a judge applies |
+| Down | 13 | EWE | Mother sheep |
+| Down | 14 | RAT | Long-tailed cellar pest |
+| Down | 15 | SPY | Secret agent |
+
+## 074 (7x7)
+
+Grid: `GAP#PAY / ILL#ICE / GLANCES / ##YET## / CAPTURE / ORE#RAW / DEN#EYE`
+
+| Dir | # | Answer | Clue |
+| --- | --- | --- | --- |
+| Across | 1 | GAP | Opening in a fence |
+| Across | 4 | PAY | Settle what is owed |
+| Across | 7 | ILL | Under the weather |
+| Across | 8 | ICE | Cubes in a cold drink |
+| Across | 9 | GLANCES | Quick sideways looks |
+| Across | 11 | YET | Up to now |
+| Across | 12 | CAPTURE | Catch, or snap a photo |
+| Across | 16 | ORE | Metal-bearing rock |
+| Across | 17 | RAW | Not cooked, like sushi |
+| Across | 18 | DEN | Study, or a lair |
+| Across | 19 | EYE | Organ of sight |
+| Down | 1 | GIG | One-night band job |
+| Down | 2 | ALL | Every single one |
+| Down | 3 | PLAYPEN | Baby's fenced play spot |
+| Down | 4 | PICTURE | Image inside a frame |
+| Down | 5 | ACE | Perfect tennis serve |
+| Down | 6 | YES | Meaning of a nod |
+| Down | 10 | NET | Butterfly catcher |
+| Down | 12 | COD | Fish in fish and chips |
+| Down | 13 | ARE | Exist, in the plural |
+| Down | 14 | RAY | Beam of sunlight |
+| Down | 15 | EWE | Mother sheep |
+
+## 075 (7x7)
+
+Grid: `ITS#OIL / NET#ACE / KNITTED / ##RIM## / STREETS / PIE#AWE / AND#LOT`
+
+| Dir | # | Answer | Clue |
+| --- | --- | --- | --- |
+| Across | 1 | ITS | Belonging to it |
+| Across | 4 | OIL | Liquid used for frying |
+| Across | 7 | NET | Butterfly catcher |
+| Across | 8 | ACE | Perfect tennis serve |
+| Across | 9 | KNITTED | Made with yarn loops |
+| Across | 11 | RIM | Hoop's outer edge |
+| Across | 12 | STREETS | Where city traffic rolls |
+| Across | 16 | PIE | Crust-topped dessert |
+| Across | 17 | AWE | Open-mouthed wonder |
+| Across | 18 | AND | Plus, in a short list |
+| Across | 19 | LOT | Place to park |
+| Down | 1 | INK | Pen's writing fluid |
+| Down | 2 | TEN | Fingers on two hands |
+| Down | 3 | STIRRED | Mixed with a spoon |
+| Down | 4 | OATMEAL | Warm breakfast cereal |
+| Down | 5 | ICE | Cubes in a cold drink |
+| Down | 6 | LED | Showed the way |
+| Down | 10 | TIE | Knotted neck cloth |
+| Down | 12 | SPA | Hot-spring resort |
+| Down | 13 | TIN | Metal in food cans |
+| Down | 14 | TWO | One plus one |
+| Down | 15 | SET | Matched group |
+
+## 076 (7x7)
+
+Grid: `LAP#SEE / ICE#PAL / PERFORM / ##FIT## / COUNTRY / ARM#EYE / BEE#DEN`
+
+| Dir | # | Answer | Clue |
+| --- | --- | --- | --- |
+| Across | 1 | LAP | Cat's favorite seat |
+| Across | 4 | SEE | Catch sight of |
+| Across | 7 | ICE | Cubes in a cold drink |
+| Across | 8 | PAL | Close buddy |
+| Across | 9 | PERFORM | Act for an audience |
+| Across | 11 | FIT | In athletic shape |
+| Across | 12 | COUNTRY | Nation with a flag |
+| Across | 16 | ARM | Limb a sleeve covers |
+| Across | 17 | EYE | Organ of sight |
+| Across | 18 | BEE | Honey-making insect |
+| Across | 19 | DEN | Study, or a lair |
+| Down | 1 | LIP | Edge of the mouth |
+| Down | 2 | ACE | Perfect tennis serve |
+| Down | 3 | PERFUME | Bottled sweet scent |
+| Down | 4 | SPOTTED | Dotted all over |
+| Down | 5 | EAR | Whisper's landing spot |
+| Down | 6 | ELM | Arching shade tree |
+| Down | 10 | FIN | Shark's back triangle |
+| Down | 12 | CAB | Taxi you hail |
+| Down | 13 | ORE | Metal-bearing rock |
+| Down | 14 | RYE | Grain in pumpernickel |
+| Down | 15 | YEN | Currency of Japan |
+
+## 077 (7x7)
+
+Grid: `FOG#ORE / EAR#RUG / DRAWING / ##BAG## / FABRICS / EWE#NAP / WED#STY`
+
+| Dir | # | Answer | Clue |
+| --- | --- | --- | --- |
+| Across | 1 | FOG | Ground-level cloud |
+| Across | 4 | ORE | Metal-bearing rock |
+| Across | 7 | EAR | Whisper's landing spot |
+| Across | 8 | RUG | Floor covering |
+| Across | 9 | DRAWING | Pencil picture |
+| Across | 11 | BAG | Grocery sack |
+| Across | 12 | FABRICS | Cotton, silk, and such |
+| Across | 16 | EWE | Mother sheep |
+| Across | 17 | NAP | Daytime snooze |
+| Across | 18 | WED | Tie the knot |
+| Across | 19 | STY | Pigpen |
+| Down | 1 | FED | Served dinner |
+| Down | 2 | OAR | Rower's blade |
+| Down | 3 | GRABBED | Snatched quickly |
+| Down | 4 | ORIGINS | Where stories begin |
+| Down | 5 | RUN | Go faster than walking |
+| Down | 6 | EGG | Omelet starter |
+| Down | 10 | WAR | Fight between nations |
+| Down | 12 | FEW | Not many |
+| Down | 13 | AWE | Open-mouthed wonder |
+| Down | 14 | CAT | Purring pet |
+| Down | 15 | SPY | Secret agent |
+
+## 078 (7x7)
+
+Grid: `ATE#POT / PEN#AIR / EAGERLY / ##AYE## / LEGENDS / AWE#TOO / BED#SEW`
+
+| Dir | # | Answer | Clue |
+| --- | --- | --- | --- |
+| Across | 1 | ATE | Finished a meal |
+| Across | 4 | POT | Stew vessel |
+| Across | 7 | PEN | Ballpoint, for one |
+| Across | 8 | AIR | What you breathe |
+| Across | 9 | EAGERLY | With excited hurry |
+| Across | 11 | AYE | Sailor's yes |
+| Across | 12 | LEGENDS | Hero tales of old |
+| Across | 16 | AWE | Open-mouthed wonder |
+| Across | 17 | TOO | In addition |
+| Across | 18 | BED | Where you sleep at night |
+| Across | 19 | SEW | Stitch with a needle |
+| Down | 1 | APE | Primate that swings |
+| Down | 2 | TEA | Leaf-brewed drink |
+| Down | 3 | ENGAGED | Promised to wed |
+| Down | 4 | PARENTS | Mom and dad |
+| Down | 5 | OIL | Liquid used for frying |
+| Down | 6 | TRY | Give it a go |
+| Down | 10 | EYE | Organ of sight |
+| Down | 12 | LAB | Science classroom |
+| Down | 13 | EWE | Mother sheep |
+| Down | 14 | DOE | Female deer |
+| Down | 15 | SOW | Mother pig |
+
+## 079 (7x7)
+
+Grid: `EYE#FOR / WAX#ARE / EMPTIED / ##EAR## / PICNICS / ACT#EAT / YES#SPY`
+
+| Dir | # | Answer | Clue |
+| --- | --- | --- | --- |
+| Across | 1 | EYE | Organ of sight |
+| Across | 4 | FOR | In favor of |
+| Across | 7 | WAX | Candle substance |
+| Across | 8 | ARE | Exist, in the plural |
+| Across | 9 | EMPTIED | Poured all the way out |
+| Across | 11 | EAR | Whisper's landing spot |
+| Across | 12 | PICNICS | Blanket meals outdoors |
+| Across | 16 | ACT | Section of a play |
+| Across | 17 | EAT | Dig into dinner |
+| Across | 18 | YES | Meaning of a nod |
+| Across | 19 | SPY | Secret agent |
+| Down | 1 | EWE | Mother sheep |
+| Down | 2 | YAM | Sweet potato's cousin |
+| Down | 3 | EXPECTS | Thinks it will happen |
+| Down | 4 | FAIRIES | Tiny winged story folk |
+| Down | 5 | ORE | Metal-bearing rock |
+| Down | 6 | RED | Stop-sign color |
+| Down | 10 | TAN | Color from sunshine |
+| Down | 12 | PAY | Settle what is owed |
+| Down | 13 | ICE | Cubes in a cold drink |
+| Down | 14 | CAP | Baseball topper |
+| Down | 15 | STY | Pigpen |
+
+## 080 (7x7)
+
+Grid: `APT#SPA / PEA#EAR / ENCHANT / ##KEG## / WALNUTS / EWE#LIE / BED#LET`
+
+| Dir | # | Answer | Clue |
+| --- | --- | --- | --- |
+| Across | 1 | APT | Fitting, as a comment |
+| Across | 4 | SPA | Hot-spring resort |
+| Across | 7 | PEA | Round green vegetable |
+| Across | 8 | EAR | Whisper's landing spot |
+| Across | 9 | ENCHANT | Charm like a spell |
+| Across | 11 | KEG | Small wooden barrel |
+| Across | 12 | WALNUTS | Craggy baking nuts |
+| Across | 16 | EWE | Mother sheep |
+| Across | 17 | LIE | Rest flat on a couch |
+| Across | 18 | BED | Where you sleep at night |
+| Across | 19 | LET | Give the go-ahead |
+| Down | 1 | APE | Primate that swings |
+| Down | 2 | PEN | Ballpoint, for one |
+| Down | 3 | TACKLED | Football takedown |
+| Down | 4 | SEAGULL | Noisy shore bird |
+| Down | 5 | PAN | Frying skillet |
+| Down | 6 | ART | Paintings and sculpture |
+| Down | 10 | HEN | Female chicken |
+| Down | 12 | WEB | Spider's trap |
+| Down | 13 | AWE | Open-mouthed wonder |
+| Down | 14 | TIE | Knotted neck cloth |
+| Down | 15 | SET | Matched group |
+
+## 081 (7x7)
+
+Grid: `HIS#SEA / ACT#ANT / SEASIDE / ##ILL## / CANYONS / ORE#RAT / WED#SPY`
+
+| Dir | # | Answer | Clue |
+| --- | --- | --- | --- |
+| Across | 1 | HIS | Belonging to him |
+| Across | 4 | SEA | Vast salty water |
+| Across | 7 | ACT | Section of a play |
+| Across | 8 | ANT | Hill-building insect |
+| Across | 9 | SEASIDE | Shore beside the waves |
+| Across | 11 | ILL | Under the weather |
+| Across | 12 | CANYONS | Steep rocky valleys |
+| Across | 16 | ORE | Metal-bearing rock |
+| Across | 17 | RAT | Long-tailed cellar pest |
+| Across | 18 | WED | Tie the knot |
+| Across | 19 | SPY | Secret agent |
+| Down | 1 | HAS | Possesses right now |
+| Down | 2 | ICE | Cubes in a cold drink |
+| Down | 3 | STAINED | Marked by a spill |
+| Down | 4 | SAILORS | Ship's deck crew |
+| Down | 5 | END | Where a story stops |
+| Down | 6 | ATE | Finished a meal |
+| Down | 10 | SLY | Like a fox |
+| Down | 12 | COW | Animal that says moo |
+| Down | 13 | ARE | Exist, in the plural |
+| Down | 14 | NAP | Daytime snooze |
+| Down | 15 | STY | Pigpen |
+
+## 082 (7x7)
+
+Grid: `POT#ROB / EWE#AWE / PLAYING / ##PAN## / BOOKBAG / ANT#ORE / YES#WET`
+
+| Dir | # | Answer | Clue |
+| --- | --- | --- | --- |
+| Across | 1 | POT | Stew vessel |
+| Across | 4 | ROB | Take what is not yours |
+| Across | 7 | EWE | Mother sheep |
+| Across | 8 | AWE | Open-mouthed wonder |
+| Across | 9 | PLAYING | Taking a turn in a game |
+| Across | 11 | PAN | Frying skillet |
+| Across | 12 | BOOKBAG | Student's school tote |
+| Across | 16 | ANT | Hill-building insect |
+| Across | 17 | ORE | Metal-bearing rock |
+| Across | 18 | YES | Meaning of a nod |
+| Across | 19 | WET | Fresh from the rain |
+| Down | 1 | PEP | Lively zip |
+| Down | 2 | OWL | Night bird that hoots |
+| Down | 3 | TEAPOTS | Leaf-tea brewing vessels |
+| Down | 4 | RAINBOW | Color arc after a storm |
+| Down | 5 | OWN | Hold the title to |
+| Down | 6 | BEG | Plead for a treat |
+| Down | 10 | YAK | Shaggy mountain ox |
+| Down | 12 | BAY | Coastal inlet |
+| Down | 13 | ONE | A single item |
+| Down | 14 | ARE | Exist, in the plural |
+| Down | 15 | GET | Go and bring back |
+
+## 083 (7x7)
+
+Grid: `GAS#COD / AIM#RAY / PREPARE / ##LAY## / PILLOWS / ACE#NOT / WED#SKY`
+
+| Dir | # | Answer | Clue |
+| --- | --- | --- | --- |
+| Across | 1 | GAS | Stove-burner fuel |
+| Across | 4 | COD | Fish in fish and chips |
+| Across | 7 | AIM | Point toward a target |
+| Across | 8 | RAY | Beam of sunlight |
+| Across | 9 | PREPARE | Get set before the guests |
+| Across | 11 | LAY | Set down flat |
+| Across | 12 | PILLOWS | What you fluff at bedtime |
+| Across | 16 | ACE | Perfect tennis serve |
+| Across | 17 | NOT | Word of refusal |
+| Across | 18 | WED | Tie the knot |
+| Across | 19 | SKY | Blue overhead |
+| Down | 1 | GAP | Opening in a fence |
+| Down | 2 | AIR | What you breathe |
+| Down | 3 | SMELLED | Caught a whiff |
+| Down | 4 | CRAYONS | Coloring wax sticks |
+| Down | 5 | OAR | Rower's blade |
+| Down | 6 | DYE | Color-changing liquid |
+| Down | 10 | PAL | Close buddy |
+| Down | 12 | PAW | Puppy's foot |
+| Down | 13 | ICE | Cubes in a cold drink |
+| Down | 14 | WOK | Stir-fry pan |
+| Down | 15 | STY | Pigpen |
+
+## 084 (7x7)
+
+Grid: `LOT#SAY / EWE#ICE / GLASSES / ##PAT## / SHOWERS / KIT#RAP / ITS#STY`
+
+| Dir | # | Answer | Clue |
+| --- | --- | --- | --- |
+| Across | 1 | LOT | Place to park |
+| Across | 4 | SAY | Utter aloud |
+| Across | 7 | EWE | Mother sheep |
+| Across | 8 | ICE | Cubes in a cold drink |
+| Across | 9 | GLASSES | Reading lenses |
+| Across | 11 | PAT | Tiny butter square |
+| Across | 12 | SHOWERS | Brief bursts of rain |
+| Across | 16 | KIT | What's in a toolbox |
+| Across | 17 | RAP | Sharp knock |
+| Across | 18 | ITS | Belonging to it |
+| Across | 19 | STY | Pigpen |
+| Down | 1 | LEG | Limb, or a table support |
+| Down | 2 | OWL | Night bird that hoots |
+| Down | 3 | TEAPOTS | Leaf-tea brewing vessels |
+| Down | 4 | SISTERS | Daughters of the same parents |
+| Down | 5 | ACE | Perfect tennis serve |
+| Down | 6 | YES | Meaning of a nod |
+| Down | 10 | SAW | Old saying, or a blade |
+| Down | 12 | SKI | Glide downhill on snow |
+| Down | 13 | HIT | Bat meets ball |
+| Down | 14 | RAT | Long-tailed cellar pest |
+| Down | 15 | SPY | Secret agent |
+
+## 085 (7x7)
+
+Grid: `WAS#PAL / APT#ORE / REACTED / ##RAT## / RETREAT / OWL#RYE / TEE#YEN`
+
+| Dir | # | Answer | Clue |
+| --- | --- | --- | --- |
+| Across | 1 | WAS | Past tense of is |
+| Across | 4 | PAL | Close buddy |
+| Across | 7 | APT | Fitting, as a comment |
+| Across | 8 | ORE | Metal-bearing rock |
+| Across | 9 | REACTED | Jumped, laughed, or frowned |
+| Across | 11 | RAT | Long-tailed cellar pest |
+| Across | 12 | RETREAT | Quiet place to get away |
+| Across | 16 | OWL | Night bird that hoots |
+| Across | 17 | RYE | Grain in pumpernickel |
+| Across | 18 | TEE | Golf ball's stand |
+| Across | 19 | YEN | Currency of Japan |
+| Down | 1 | WAR | Fight between nations |
+| Down | 2 | APE | Primate that swings |
+| Down | 3 | STARTLE | Cause a sudden jump |
+| Down | 4 | POTTERY | Clay cups and bowls |
+| Down | 5 | ARE | Exist, in the plural |
+| Down | 6 | LED | Showed the way |
+| Down | 10 | CAR | Driveway vehicle |
+| Down | 12 | ROT | Spoil, as fruit |
+| Down | 13 | EWE | Mother sheep |
+| Down | 14 | AYE | Sailor's yes |
+| Down | 15 | TEN | Fingers on two hands |
+
+## 086 (7x7)
+
+Grid: `PER#TWO / AWE#OAR / LECTURE / ##EAR## / CLINICS / RIP#SAP / YET#TRY`
+
+| Dir | # | Answer | Clue |
+| --- | --- | --- | --- |
+| Across | 1 | PER | For each |
+| Across | 4 | TWO | One plus one |
+| Across | 7 | AWE | Open-mouthed wonder |
+| Across | 8 | OAR | Rower's blade |
+| Across | 9 | LECTURE | Professor's long talk |
+| Across | 11 | EAR | Whisper's landing spot |
+| Across | 12 | CLINICS | Small checkup offices |
+| Across | 16 | RIP | Tear open |
+| Across | 17 | SAP | Sticky tree juice |
+| Across | 18 | YET | Up to now |
+| Across | 19 | TRY | Give it a go |
+| Down | 1 | PAL | Close buddy |
+| Down | 2 | EWE | Mother sheep |
+| Down | 3 | RECEIPT | Proof-of-purchase slip |
+| Down | 4 | TOURIST | Sightseeing visitor |
+| Down | 5 | WAR | Fight between nations |
+| Down | 6 | ORE | Metal-bearing rock |
+| Down | 10 | TAN | Color from sunshine |
+| Down | 12 | CRY | Shed tears |
+| Down | 13 | LIE | Rest flat on a couch |
+| Down | 14 | CAR | Driveway vehicle |
+| Down | 15 | SPY | Secret agent |
+
+## 087 (7x7)
+
+Grid: `BAR#DID / ICE#ANY / DECLINE / ##YES## / TACTICS / OIL#EAT / ORE#SPY`
+
+| Dir | # | Answer | Clue |
+| --- | --- | --- | --- |
+| Across | 1 | BAR | Long chocolate candy |
+| Across | 4 | DID | Past tense of do |
+| Across | 7 | ICE | Cubes in a cold drink |
+| Across | 8 | ANY | One, no matter which |
+| Across | 9 | DECLINE | Politely say no thanks |
+| Across | 11 | YES | Meaning of a nod |
+| Across | 12 | TACTICS | Planned game moves |
+| Across | 16 | OIL | Liquid used for frying |
+| Across | 17 | EAT | Dig into dinner |
+| Across | 18 | ORE | Metal-bearing rock |
+| Across | 19 | SPY | Secret agent |
+| Down | 1 | BID | Auction offer |
+| Down | 2 | ACE | Perfect tennis serve |
+| Down | 3 | RECYCLE | Set out for reuse |
+| Down | 4 | DAISIES | White-and-yellow flowers |
+| Down | 5 | INN | Cozy overnight stop |
+| Down | 6 | DYE | Color-changing liquid |
+| Down | 10 | LET | Give the go-ahead |
+| Down | 12 | TOO | In addition |
+| Down | 13 | AIR | What you breathe |
+| Down | 14 | CAP | Baseball topper |
+| Down | 15 | STY | Pigpen |
+
+## 088 (7x7)
+
+Grid: `HIS#FOG / ACT#LIE / SEASALT / ##BUN## / TALENTS / RYE#EWE / YES#LOW`
+
+| Dir | # | Answer | Clue |
+| --- | --- | --- | --- |
+| Across | 1 | HIS | Belonging to him |
+| Across | 4 | FOG | Ground-level cloud |
+| Across | 7 | ACT | Section of a play |
+| Across | 8 | LIE | Rest flat on a couch |
+| Across | 9 | SEASALT | Crystals from ocean water |
+| Across | 11 | BUN | Hair twist, or a roll |
+| Across | 12 | TALENTS | Skills you were born with |
+| Across | 16 | RYE | Grain in pumpernickel |
+| Across | 17 | EWE | Mother sheep |
+| Across | 18 | YES | Meaning of a nod |
+| Across | 19 | LOW | Close to the ground |
+| Down | 1 | HAS | Possesses right now |
+| Down | 2 | ICE | Cubes in a cold drink |
+| Down | 3 | STABLES | Barns for horses |
+| Down | 4 | FLANNEL | Soft pajama cloth |
+| Down | 5 | OIL | Liquid used for frying |
+| Down | 6 | GET | Go and bring back |
+| Down | 10 | SUE | Bring a lawsuit |
+| Down | 12 | TRY | Give it a go |
+| Down | 13 | AYE | Sailor's yes |
+| Down | 14 | TWO | One plus one |
+| Down | 15 | SEW | Stitch with a needle |

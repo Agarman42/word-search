@@ -73,6 +73,22 @@ export const PUZZLE_SOURCES: PuzzleSource[] = [
   { id: '070', grid: ['RAW#POP', 'ICE#AWE', 'MEETING', '##KIN##', 'TREETOP', 'WIN#EAR', 'ODD#DRY'] },
   { id: '071', grid: ['HAY#HAM', 'ARE#EWE', 'SCARLET', '##RAM##', 'TUNNELS', 'ORE#TIP', 'END#SEA'] },
   { id: '072', grid: ['COT#RIP', 'AIR#ACE', 'PLUMBER', '##MOB##', 'HAPPIER', 'ORE#TWO', 'GET#SEW'] },
+  { id: '073', grid: ['APT#POD', 'RAW#RAY', 'CLIMATE', '##SAY##', 'LETTERS', 'AWE#RAP', 'WED#STY'] },
+  { id: '074', grid: ['GAP#PAY', 'ILL#ICE', 'GLANCES', '##YET##', 'CAPTURE', 'ORE#RAW', 'DEN#EYE'] },
+  { id: '075', grid: ['ITS#OIL', 'NET#ACE', 'KNITTED', '##RIM##', 'STREETS', 'PIE#AWE', 'AND#LOT'] },
+  { id: '076', grid: ['LAP#SEE', 'ICE#PAL', 'PERFORM', '##FIT##', 'COUNTRY', 'ARM#EYE', 'BEE#DEN'] },
+  { id: '077', grid: ['FOG#ORE', 'EAR#RUG', 'DRAWING', '##BAG##', 'FABRICS', 'EWE#NAP', 'WED#STY'] },
+  { id: '078', grid: ['ATE#POT', 'PEN#AIR', 'EAGERLY', '##AYE##', 'LEGENDS', 'AWE#TOO', 'BED#SEW'] },
+  { id: '079', grid: ['EYE#FOR', 'WAX#ARE', 'EMPTIED', '##EAR##', 'PICNICS', 'ACT#EAT', 'YES#SPY'] },
+  { id: '080', grid: ['APT#SPA', 'PEA#EAR', 'ENCHANT', '##KEG##', 'WALNUTS', 'EWE#LIE', 'BED#LET'] },
+  { id: '081', grid: ['HIS#SEA', 'ACT#ANT', 'SEASIDE', '##ILL##', 'CANYONS', 'ORE#RAT', 'WED#SPY'] },
+  { id: '082', grid: ['POT#ROB', 'EWE#AWE', 'PLAYING', '##PAN##', 'BOOKBAG', 'ANT#ORE', 'YES#WET'] },
+  { id: '083', grid: ['GAS#COD', 'AIM#RAY', 'PREPARE', '##LAY##', 'PILLOWS', 'ACE#NOT', 'WED#SKY'] },
+  { id: '084', grid: ['LOT#SAY', 'EWE#ICE', 'GLASSES', '##PAT##', 'SHOWERS', 'KIT#RAP', 'ITS#STY'] },
+  { id: '085', grid: ['WAS#PAL', 'APT#ORE', 'REACTED', '##RAT##', 'RETREAT', 'OWL#RYE', 'TEE#YEN'] },
+  { id: '086', grid: ['PER#TWO', 'AWE#OAR', 'LECTURE', '##EAR##', 'CLINICS', 'RIP#SAP', 'YET#TRY'] },
+  { id: '087', grid: ['BAR#DID', 'ICE#ANY', 'DECLINE', '##YES##', 'TACTICS', 'OIL#EAT', 'ORE#SPY'] },
+  { id: '088', grid: ['HIS#FOG', 'ACT#LIE', 'SEASALT', '##BUN##', 'TALENTS', 'RYE#EWE', 'YES#LOW'] },
 ];
 
 export const PUZZLES: BuiltPuzzle[] = PUZZLE_SOURCES.map((source) => buildPuzzle(source));
