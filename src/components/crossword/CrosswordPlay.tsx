@@ -449,6 +449,7 @@ export function CrosswordPlay({
       {play.done && (
         <CrosswordComplete
           date={today}
+          kind={selection.kind === 'classic' ? 'classic' : selection.kind === 'mini' ? 'mini' : 'midi'}
           label={
             selection.kind === 'mini'
               ? selection.date === today

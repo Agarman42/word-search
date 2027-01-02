@@ -76,9 +76,10 @@ function acrossLetters(grid) {
 }
 
 function dailyPuzzle(puzzles) {
+  const minis = puzzles.filter((puzzle) => puzzle.grid.length === 5);
   const date = todayString();
-  const index = ((getDailyNumber(date) % puzzles.length) + puzzles.length) % puzzles.length;
-  return { date, puzzle: puzzles[index] };
+  const index = ((getDailyNumber(date) % minis.length) + minis.length) % minis.length;
+  return { date, puzzle: minis[index] };
 }
 
 async function shot(page, name) {

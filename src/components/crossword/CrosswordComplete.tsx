@@ -1,11 +1,12 @@
 import { useMemo, type CSSProperties } from 'react';
 import { formatTime } from '../../lib/gameLogic';
-import { crosswordDailyStreak, loadCrosswordProgress } from '../../lib/crossword/storage';
+import { crosswordDailyStreak, crosswordMidiStreak, loadCrosswordProgress } from '../../lib/crossword/storage';
 import { IconTrophy } from '../Icons';
 
 interface CrosswordCompleteProps {
   date: string;
   label: string;
+  kind: 'mini' | 'midi' | 'classic';
   elapsedMs: number;
   reveals: number;
   hasPlus: boolean;
@@ -14,10 +15,11 @@ interface CrosswordCompleteProps {
   onHome: () => void;
 }
 
-export function CrosswordComplete({ date, label, elapsedMs, reveals, hasPlus, onArchive, onPlayAnother, onHome }: CrosswordCompleteProps) {
+export function CrosswordComplete({ date, label, kind, elapsedMs, reveals, hasPlus, onArchive, onPlayAnother, onHome }: CrosswordCompleteProps) {
   const progress = useMemo(() => loadCrosswordProgress(), []);
-  const streak = crosswordDailyStreak(progress, date);
-  const summary = `Mini crossword in ${formatTime(elapsedMs)}. Streak ${streak}. Reveals ${reveals}.`;
+  const streak = kind === 'midi' ? crosswordMidiStreak(progress, date) : crosswordDailyStreak(progress, date);
+  const name = kind === 'midi' ? 'Midi crossword' : kind === 'classic' ? 'Classic crossword' : 'Mini crossword';
+  const summary = `${name} in ${formatTime(elapsedMs)}. Streak ${streak}. Reveals ${reveals}.`;
 
   return (
     <div className="game-complete-overlay xw-finish" data-xw-complete role="dialog" aria-modal="true" aria-label="Puzzle complete">
