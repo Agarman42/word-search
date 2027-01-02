@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { BoardCell, PhraseLayout } from '../../lib/phrase/layout';
 
 interface PhraseBoardProps {
@@ -11,28 +11,85 @@ interface PhraseBoardProps {
   reduceMotion: boolean;
 }
 
-function visibleRows(rows: BoardCell[][]): BoardCell[][] {
-  return rows
-    .map((row) => {
-      let start = 0;
-      let end = row.length;
-      while (start < end && row[start]?.type === 'blank') start += 1;
-      while (end > start && row[end - 1]?.type === 'blank') end -= 1;
-      return row.slice(start, end);
-    })
-    .filter((row) => row.some((cell) => cell.type !== 'blank'));
+function wordsFrom(rows: BoardCell[][]): BoardCell[][] {
+  const words: BoardCell[][] = [];
+  let word: BoardCell[] = [];
+  const flush = () => {
+    if (word.length === 0) return;
+    words.push(word);
+    word = [];
+  };
+  for (const row of rows) {
+    for (const cell of row) {
+      if (cell.type === 'blank') flush();
+      else word.push(cell);
+    }
+    flush();
+  }
+  return words;
 }
 
-function tileBox(width: number, height: number, cols: number, rows: number): { w: number; h: number } {
-  if (width < 40 || height < 40) return { w: 32, h: 36 };
-  const wide = Math.floor((width - 4 * Math.max(0, cols - 1)) / Math.max(1, cols));
-  const tall = Math.floor((height - 6 * Math.max(0, rows - 1)) / Math.max(1, rows));
-  let tileW = Math.min(76, Math.max(0, wide));
-  let tileH = Math.min(84, Math.max(0, tall));
-  if (tileW < 8 || tileH < 8) return { w: 32, h: 36 };
-  if (tileH > tileW * 1.45) tileH = Math.round(tileW * 1.45);
-  if (tileW > tileH) tileW = tileH;
+/** Pack whole words so a phone width gets fewer, larger tiles. */
+function packWords(words: BoardCell[][], maxCols: number): BoardCell[][] {
+  const lines: BoardCell[][] = [];
+  let line: BoardCell[] = [];
+  for (const token of words) {
+    const gap = line.length === 0 ? 0 : 1;
+    if (line.length > 0 && line.length + gap + token.length > maxCols) {
+      lines.push(line);
+      line = [...token];
+    } else {
+      if (gap) line.push({ type: 'blank' });
+      line.push(...token);
+    }
+  }
+  if (line.length) lines.push(line);
+  return lines.length ? lines : [[]];
+}
+
+function columnsFor(width: number, words: BoardCell[][]): number {
+  const longest = Math.max(1, ...words.map((word) => word.length));
+  const fit = width >= 700 ? 14 : Math.max(longest, Math.min(14, Math.floor((width + 4) / 48)));
+  let cols = Math.max(longest, Math.min(14, fit));
+  while (cols < 14 && packWords(words, cols).length > 4) cols += 1;
+  while (cols > longest) {
+    const wide = Math.floor((width - 4 * Math.max(0, cols - 1)) / cols);
+    if (wide >= 44) break;
+    if (packWords(words, cols - 1).length > 4) break;
+    cols -= 1;
+  }
+  return cols;
+}
+
+function tileBox(width: number, cols: number, rows: number, room: number, narrow: boolean): { w: number; h: number } {
+  if (width < 40 || cols < 1) return { w: 32, h: 36 };
+  const wide = Math.floor((width - 4 * Math.max(0, cols - 1)) / cols);
+  const cap = narrow ? 68 : 56;
+  let tileW = Math.min(cap, Math.max(0, wide));
+  let tileH = Math.min(cap, Math.round(tileW * 1.16));
+  if (narrow && room > 0) {
+    const tall = Math.floor((room - 6 * Math.max(0, rows - 1)) / Math.max(1, rows));
+    if (tall < tileH) tileH = Math.max(22, tall);
+    if (tileW > tileH) tileW = tileH;
+  }
+  if (tileW < 16 || tileH < 16) return { w: 28, h: 32 };
   return { w: tileW, h: tileH };
+}
+
+function tileRoom(node: HTMLElement): number {
+  const stage = node.closest('.pf-stage');
+  if (!(stage instanceof HTMLElement)) return 10_000;
+  const style = getComputedStyle(stage);
+  const gap = Number.parseFloat(style.rowGap || style.gap) || 0;
+  let others = 0;
+  let count = 0;
+  for (const child of Array.from(stage.children)) {
+    if (!(child instanceof HTMLElement) || child === node) continue;
+    if (getComputedStyle(child).display === 'none' || child.getClientRects().length === 0) continue;
+    others += child.offsetHeight;
+    count += 1;
+  }
+  return Math.max(72, stage.clientHeight - others - gap * count);
 }
 
 function motionOff(reduceMotion: boolean): boolean {
@@ -51,7 +108,8 @@ export function PhraseBoard({
   shake,
   reduceMotion,
 }: PhraseBoardProps) {
-  const rows = visibleRows(layout.rows);
+  const words = useMemo(() => wordsFrom(layout.rows), [layout]);
+  const [rows, setRows] = useState<BoardCell[][]>(() => packWords(words, 14));
   const cols = Math.max(1, ...rows.map((row) => row.length));
   const boardRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 32, h: 36 });
@@ -72,15 +130,26 @@ export function PhraseBoard({
     const node = boardRef.current;
     if (!node) return;
     const measure = () => {
-      const next = tileBox(node.clientWidth, node.clientHeight, cols, rows.length);
+      const width = node.clientWidth;
+      const narrow = window.innerWidth < 900;
+      const packed = packWords(words, columnsFor(width, words));
+      const nextCols = Math.max(1, ...packed.map((row) => row.length));
+      const next = tileBox(width, nextCols, packed.length, narrow ? tileRoom(node) : 10_000, narrow);
+      const signature = packed.map((row) => row.map((cell) => (cell.type === 'letter' ? cell.letter : cell.type === 'mark' ? cell.mark : ' ')).join('')).join('/');
+      setRows((prev) => {
+        const prevSignature = prev.map((row) => row.map((cell) => (cell.type === 'letter' ? cell.letter : cell.type === 'mark' ? cell.mark : ' ')).join('')).join('/');
+        return prevSignature === signature ? prev : packed;
+      });
       setBox((prev) => (prev.w === next.w && prev.h === next.h ? prev : next));
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
     observer.observe(node);
+    const stage = node.closest('.pf-stage');
+    if (stage) observer.observe(stage);
     return () => observer.disconnect();
-  }, [cols, rows.length]);
+  }, [words]);
 
   let guessAt = 0;
 
