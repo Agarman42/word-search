@@ -58,7 +58,7 @@ export function PhraseHub({
   let trioAction = trioOpen ? 'Play' : 'Plus';
   if (trioClear?.outcome === 'failed') {
     trioStatus = 'Lost';
-    trioAction = trioOpen ? 'Play again' : 'Plus';
+    trioAction = trioOpen ? 'See result' : 'Plus';
   } else if (trioClear) {
     trioStatus = `Best ${trioClear.score}`;
     trioAction = trioOpen ? 'Play again' : 'Plus';

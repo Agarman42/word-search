@@ -828,7 +828,7 @@ export default function App() {
       <VersionFooter />
       <Navigation
         screen={screen}
-        hide={(screen === 'phrase' && pfPhase === 'play') || (screen === 'crossword' && xwPhase === 'play')}
+        hide={screen === 'crossword' && xwPhase === 'play'}
         onNavigate={handleNavigate}
       />
       {showNewPacks && screen === 'home' && (

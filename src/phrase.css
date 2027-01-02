@@ -24,6 +24,10 @@
   bottom: calc(var(--safe-bottom) + 2px);
 }
 
+.app[data-screen='phraseplay'] .bottom-nav-dock {
+  display: none;
+}
+
 .pf-hub .wheel-hub-card {
   height: 100%;
   min-height: 196px;
@@ -75,6 +79,30 @@
 .pf-play:focus-visible {
   outline: none;
 }
+
+.pf-brand {
+  display: none;
+}
+
+.pf-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pf-board-card,
+.pf-side-card {
+  display: contents;
+}
+
+.pf-top { order: 1; }
+.pf-meters { order: 2; }
+.pf-board { order: 3; }
+.pf-status { order: 4; }
+.pf-actions { order: 5; }
+.pf-keys { order: 6; }
 
 .pf-top,
 .pf-meters,
@@ -480,46 +508,106 @@ html.theme-dark .pf-status.is-bad {
   }
 }
 
-@media (min-width: 800px) {
+@media (min-width: 900px) {
   .app[data-screen='phraseplay'] {
-    max-width: 1080px !important;
+    max-width: 1240px !important;
+    padding-bottom: calc(var(--chrome-bottom) + 8px);
+  }
+
+  .app[data-screen='phraseplay'] .bottom-nav-dock {
+    display: block;
   }
 
   .app[data-screen='phraseplay'] .app-main {
-    justify-content: center;
+    justify-content: stretch;
+    padding-bottom: 0;
   }
 
   .pf-play {
-    flex: 0 1 auto;
+    flex: 1 1 auto;
     width: 100%;
     max-height: 100%;
+    justify-content: center;
+    gap: 18px;
+    padding: 4px 16px 0;
+  }
+
+  .pf-brand {
+    display: flex;
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .pf-stage {
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
-    grid-template-rows: auto auto auto auto auto;
-    grid-template-areas:
-      "board top"
-      "board meters"
-      "board status"
-      "board actions"
-      "board keys";
-    column-gap: 28px;
-    row-gap: 10px;
+    flex: 0 1 auto;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    gap: 16px;
     align-items: stretch;
+    align-content: start;
+    width: 100%;
+    min-height: 0;
+  }
+
+  .pf-board-card,
+  .pf-side-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-self: stretch;
+    min-width: 0;
+    padding: 16px 18px 18px;
+  }
+
+  .pf-top,
+  .pf-meters,
+  .pf-board,
+  .pf-status,
+  .pf-actions,
+  .pf-keys {
+    order: 0;
   }
 
   .pf-board {
-    grid-area: board;
-    align-self: center;
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: calc(56px * 14 + 39px);
+    height: auto;
+    aspect-ratio: auto;
+    margin-inline: auto;
+    grid-template-rows: repeat(4, auto);
   }
 
-  .pf-top { grid-area: top; }
-  .pf-meters { grid-area: meters; }
-  .pf-status { grid-area: status; align-self: start; }
-  .pf-actions { grid-area: actions; align-self: end; }
-  .pf-keys {
-    grid-area: keys;
-    align-self: end;
-    margin-top: 0;
+  .pf-row {
+    flex: 0 0 auto;
+    height: auto;
+  }
+
+  .pf-tile,
+  .pf-gap,
+  .pf-mark {
+    width: calc((100cqi - 39px) / 14);
+    height: calc((100cqi - 39px) / 14);
+  }
+
+  .pf-side-card .pf-meters {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .pf-side-card .pf-keys {
+    margin-top: auto;
+  }
+}
+
+@media (min-width: 1400px) {
+  .app[data-screen='phraseplay'] {
+    max-width: 1280px !important;
+  }
+
+  .pf-stage {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
   }
 }
 

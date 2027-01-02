@@ -107,6 +107,48 @@ async function measure(page) {
   });
 }
 
+async function assertDesktopLayout(page, label) {
+  await page.waitForTimeout(450);
+  const box = await page.evaluate(() => {
+    const rect = (selector) => {
+      const node = document.querySelector(selector);
+      if (!node) return null;
+      const r = node.getBoundingClientRect();
+      const style = getComputedStyle(node);
+      return {
+        x: Math.round(r.x),
+        y: Math.round(r.y),
+        w: Math.round(r.width),
+        h: Math.round(r.height),
+        hidden: style.display === 'none' || r.width < 1 || r.height < 1,
+      };
+    };
+    return {
+      tile: rect('.pf-tile'),
+      brand: rect('.pf-brand'),
+      nav: rect('.bottom-nav'),
+      boardCard: rect('.pf-board-card'),
+      sideCard: rect('.pf-side-card'),
+      category: rect('.pf-category'),
+      board: rect('.pf-board'),
+    };
+  });
+  console.log(`${label} layout`, JSON.stringify(box));
+  if (!box.tile || box.tile.w < 44 || box.tile.w > 57 || box.tile.h < 44 || box.tile.h > 57) {
+    throw new Error(`${label} tiles are ${box.tile?.w ?? 'missing'} by ${box.tile?.h ?? 'missing'}px`);
+  }
+  if (!box.brand || box.brand.hidden) throw new Error(`${label} WordSeek header is hidden`);
+  if (!box.nav || box.nav.hidden) throw new Error(`${label} nav is hidden`);
+  if (!box.boardCard || !box.sideCard) throw new Error(`${label} cards are missing`);
+  if (Math.abs(box.boardCard.y - box.sideCard.y) > 1) throw new Error(`${label} card tops do not align`);
+  const boardBottom = box.boardCard.y + box.boardCard.h;
+  const sideBottom = box.sideCard.y + box.sideCard.h;
+  if (Math.abs(boardBottom - sideBottom) > 1) throw new Error(`${label} card bottoms do not align`);
+  if (!box.category || !box.board || box.category.y + box.category.h > box.board.y + 2) {
+    throw new Error(`${label} category is not above the board`);
+  }
+}
+
 async function assertFits(page, label, { keys = false, finish = false, desktop = false } = {}) {
   const gap = await measure(page);
   console.log(`${label} overflow`, JSON.stringify(gap));
@@ -254,6 +296,7 @@ async function main() {
       await desktop.keyboard.press(letter);
       await desktop.waitForFunction((prev) => (document.querySelector('[data-pf-status]')?.textContent ?? '') !== prev, before);
     }
+    await assertDesktopLayout(desktop, '1280x800');
     await shot(desktop, 'desktop-play.png');
     await desktop.locator('[data-pf-solve]').click();
     await desktop.locator('[data-pf-play]').focus();
@@ -266,6 +309,19 @@ async function main() {
     await desktop.locator('[data-pf-done="1"]').waitFor({ timeout: 4000 });
     await assertFits(desktop, '1280x800 finish', { finish: true });
     await desktop.close();
+
+    const wide = await reviewPage(browser, { width: 1440, height: 900 });
+    await openDaily(wide);
+    await assertFits(wide, '1440x900 play', { keys: true, desktop: true });
+    await wide.locator('[data-pf-play]').focus();
+    for (const letter of [plan.miss, plan.vowel, ...(plan.hit ? [plan.hit] : [])]) {
+      const before = await wide.locator('[data-pf-status]').innerText();
+      await wide.keyboard.press(letter);
+      await wide.waitForFunction((prev) => (document.querySelector('[data-pf-status]')?.textContent ?? '') !== prev, before);
+    }
+    await assertDesktopLayout(wide, '1440x900');
+    await shot(wide, 'desktop-play-1440.png');
+    await wide.close();
 
     const visitor = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
     await visitor.goto(`http://127.0.0.1:${port}/word-search/`, { waitUntil: 'networkidle' });

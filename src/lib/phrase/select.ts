@@ -16,9 +16,10 @@ export function puzzleForDate(date: string): PhrasePuzzle {
 }
 
 export function trioForDate(date: string): PhrasePuzzle[] {
-  const count = TRIO_PUZZLES.length;
-  const start = ((getDailyNumber(date) % count) + count) % count;
-  return Array.from({ length: TRIO_SIZE }, (_, step) => TRIO_PUZZLES[(start + step) % count]);
+  const groups = Math.max(1, Math.floor(TRIO_PUZZLES.length / TRIO_SIZE));
+  const group = ((getDailyNumber(date) % groups) + groups) % groups;
+  const start = group * TRIO_SIZE;
+  return TRIO_PUZZLES.slice(start, start + TRIO_SIZE);
 }
 
 export function archiveDates(today: string, days = ARCHIVE_DAYS): string[] {

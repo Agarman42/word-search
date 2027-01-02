@@ -152,6 +152,22 @@ describe('phrase board play', () => {
     }
   });
 
+  it('gives consecutive days separate Trio puzzles', () => {
+    const sets = Array.from({ length: 24 }, (_, step) => trioForDate(addDaysToDateString('2027-01-01', step)));
+    const ids = sets.map((trio) => trio.map((puzzle) => puzzle.id));
+    for (const trio of ids) {
+      expect(trio).toHaveLength(3);
+      expect(new Set(trio).size).toBe(3);
+    }
+    for (let step = 0; step < ids.length - 1; step += 1) {
+      expect(ids[step].some((id) => ids[step + 1].includes(id))).toBe(false);
+    }
+    expect(new Set(ids.flat()).size).toBe(72);
+    const wrapped = trioForDate(addDaysToDateString('2027-01-01', 24)).map((puzzle) => puzzle.id);
+    expect(wrapped).toEqual(ids[0]);
+    expect(wrapped.some((id) => ids[23].includes(id))).toBe(false);
+  });
+
   it('ramps difficulty from Monday to Sunday and keeps free letters from solving', () => {
     const week = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'];
     expect(week.map((date) => difficultyForDate(date))).toEqual([...DIFFICULTY_IDS]);

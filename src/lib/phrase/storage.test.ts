@@ -122,6 +122,19 @@ describe('phrase storage', () => {
     expect(phraseDailyStreak(state, '2027-01-01')).toBe(1);
   });
 
+  it('keeps a Trio loss from becoming a counted win', () => {
+    const lost = finishPhraseSession(emptyPhraseState(), trioKey('2027-01-01'), {
+      score: 0, lettersUsed: 4, strikes: 5, vowelsBought: 1, completedAt: 1, outcome: 'failed',
+    }, 'trio');
+    const replay = finishPhraseSession(lost, trioKey('2027-01-01'), {
+      score: 900, lettersUsed: 2, strikes: 0, vowelsBought: 0, completedAt: 2, outcome: 'solved',
+    }, 'trio');
+    expect(replay.clears[trioKey('2027-01-01')].outcome).toBe('failed');
+    expect(replay.clears[trioKey('2027-01-01')].score).toBe(0);
+    expect(replay.stats.trios).toBe(0);
+    expect(phraseDailyStreak(replay, '2027-01-01')).toBe(0);
+  });
+
   it('keeps archive play off the daily streak and the official bests', () => {
     let state = finishPhraseSession(emptyPhraseState(), dailyKey('2026-12-30'), {
       score: 800, lettersUsed: 3, strikes: 0, vowelsBought: 0, completedAt: 1, outcome: 'solved',

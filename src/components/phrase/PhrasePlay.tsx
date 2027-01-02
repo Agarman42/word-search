@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { APP_NAME } from '../../lib/brand';
 import { formatTime } from '../../lib/gameLogic';
 import { DIFFICULTY_LABEL, FREE_REVEAL_COUNT, difficultyForDate, freeRevealLetters } from '../../lib/phrase/difficulty';
 import { layoutPhrase } from '../../lib/phrase/layout';
@@ -39,7 +40,7 @@ import {
   type PhraseKind,
   type PhraseRun,
 } from '../../lib/phrase/storage';
-import { IconBack } from '../Icons';
+import { IconBack, LogoMark } from '../Icons';
 import { PhraseBoard } from './PhraseBoard';
 import { PhraseComplete } from './PhraseComplete';
 import { PhraseKeyboard } from './PhraseKeyboard';
@@ -121,7 +122,7 @@ function boot(mode: 'daily' | 'trio', date: string, today: string, puzzles: Phra
     phase: 'play',
     ended: false,
   };
-  const failed = kind === 'trio' ? undefined : loaded.clears[key];
+  const failed = loaded.clears[key];
   if (failed?.outcome === 'failed' && opener) {
     return {
       ...fresh,
@@ -533,71 +534,86 @@ export function PhrasePlay({
       data-pf-solving={session.solving ? '1' : '0'}
       {...(phase !== 'play' ? { inert: '' as const } : {})}
     >
-      <header className="pf-top">
-        <button
-          type="button"
-          className="btn-icon-only"
-          aria-label="Back to puzzles"
-          onClick={() => {
-            if (phaseRef.current === 'play') persist(sessionRef.current);
-            onBack();
-          }}
-        >
-          <IconBack />
-        </button>
-        <div className="pf-top-copy">
-          <p className="pf-kicker" data-pf-difficulty={level}>{kicker}</p>
-          <h1 className="pf-category display-font">{CATEGORY_LABEL[puzzle.category]}</h1>
+      <header className="pf-brand home-brand">
+        <div className="home-brand-mark">
+          <LogoMark size={32} />
+          <div>
+            <p className="home-brand-name display-font">{APP_NAME}</p>
+            <p className="home-brand-welcome">Phrase Flip</p>
+          </div>
         </div>
-        <p className="pf-score" data-pf-score={showScore} aria-label={`Score ${showScore}`}>{showScore}</p>
       </header>
-      <div className="pf-meters">
-        <div className="pf-strikes" data-pf-strikes={session.strikes} role="img" aria-label={`${session.strikes} of ${MAX_STRIKES} strikes`}>
-          <b className="pf-meter-label">Strikes</b>
-          {Array.from({ length: MAX_STRIKES }, (_, pip) => (
-            <span key={pip} className={pip < session.strikes ? 'is-out' : ''} />
-          ))}
-        </div>
-        <div className="pf-vowels" data-pf-vowels={vowelsLeft} role="img" aria-label={`${vowelsLeft} vowel coins, 1 coin each`}>
-          <b className="pf-meter-label">Vowels · 1 coin</b>
-          {Array.from({ length: VOWEL_BUDGET }, (_, pip) => (
-            <span key={pip} className={pip < vowelsLeft ? 'is-left' : 'is-spent'} />
-          ))}
-        </div>
+      <div className="pf-stage">
+        <section className="pf-board-card panel-card" aria-label="Phrase board">
+          <header className="pf-top">
+            <button
+              type="button"
+              className="btn-icon-only"
+              aria-label="Back to puzzles"
+              onClick={() => {
+                if (phaseRef.current === 'play') persist(sessionRef.current);
+                onBack();
+              }}
+            >
+              <IconBack />
+            </button>
+            <div className="pf-top-copy">
+              <p className="pf-kicker" data-pf-difficulty={level}>{kicker}</p>
+              <h1 className="pf-category display-font">{CATEGORY_LABEL[puzzle.category]}</h1>
+            </div>
+            <p className="pf-score" data-pf-score={showScore} aria-label={`Score ${showScore}`}>{showScore}</p>
+          </header>
+          <PhraseBoard
+            key={puzzle.id}
+            layout={layout}
+            category={CATEGORY_LABEL[puzzle.category]}
+            revealed={revealed}
+            guess={session.solving ? session.guess : ''}
+            revealAll={revealAll}
+            shake={shake}
+            reduceMotion={reduceMotion}
+          />
+        </section>
+        <section className="pf-side-card panel-card" aria-label="Letter controls">
+          <div className="pf-meters">
+            <div className="pf-strikes" data-pf-strikes={session.strikes} role="img" aria-label={`${session.strikes} of ${MAX_STRIKES} strikes`}>
+              <b className="pf-meter-label">Strikes</b>
+              {Array.from({ length: MAX_STRIKES }, (_, pip) => (
+                <span key={pip} className={pip < session.strikes ? 'is-out' : ''} />
+              ))}
+            </div>
+            <div className="pf-vowels" data-pf-vowels={vowelsLeft} role="img" aria-label={`${vowelsLeft} vowel coins, 1 coin each`}>
+              <b className="pf-meter-label">Vowels · 1 coin</b>
+              {Array.from({ length: VOWEL_BUDGET }, (_, pip) => (
+                <span key={pip} className={pip < vowelsLeft ? 'is-left' : 'is-spent'} />
+              ))}
+            </div>
+          </div>
+          <p className={`pf-status${status.startsWith('No ') || status.startsWith('Not ') || status.startsWith('Out') ? ' is-bad' : ' is-good'}`} data-pf-status role="status" aria-live="polite" aria-atomic="true">
+            {status}
+          </p>
+          <div className="pf-actions">
+            {session.solving ? (
+              <>
+                <button type="button" className="btn btn-primary pf-action" data-pf-check onClick={handleCheck}>Check</button>
+                <button type="button" className="btn btn-glass pf-action" data-pf-cancel onClick={handleCancel}>Cancel</button>
+              </>
+            ) : (
+              <button type="button" className="btn btn-primary pf-action" data-pf-solve onClick={handleSolve} disabled={phase !== 'play'}>
+                Solve
+              </button>
+            )}
+          </div>
+          <PhraseKeyboard
+            called={shownCalled}
+            solving={session.solving}
+            vowelsLeft={vowelsLeft}
+            locked={phase !== 'play'}
+            onLetter={handleLetter}
+            onBackspace={handleBackspace}
+          />
+        </section>
       </div>
-      <PhraseBoard
-        key={puzzle.id}
-        layout={layout}
-        category={CATEGORY_LABEL[puzzle.category]}
-        revealed={revealed}
-        guess={session.solving ? session.guess : ''}
-        revealAll={revealAll}
-        shake={shake}
-        reduceMotion={reduceMotion}
-      />
-      <p className={`pf-status${status.startsWith('No ') || status.startsWith('Not ') || status.startsWith('Out') ? ' is-bad' : ' is-good'}`} data-pf-status role="status" aria-live="polite" aria-atomic="true">
-        {status}
-      </p>
-      <div className="pf-actions">
-        {session.solving ? (
-          <>
-            <button type="button" className="btn btn-primary pf-action" data-pf-check onClick={handleCheck}>Check</button>
-            <button type="button" className="btn btn-glass pf-action" data-pf-cancel onClick={handleCancel}>Cancel</button>
-          </>
-        ) : (
-          <button type="button" className="btn btn-primary pf-action" data-pf-solve onClick={handleSolve} disabled={phase !== 'play'}>
-            Solve
-          </button>
-        )}
-      </div>
-      <PhraseKeyboard
-        called={shownCalled}
-        solving={session.solving}
-        vowelsLeft={vowelsLeft}
-        locked={phase !== 'play'}
-        onLetter={handleLetter}
-        onBackspace={handleBackspace}
-      />
       {phase !== 'play' && (
         <PhraseComplete
           date={today}
