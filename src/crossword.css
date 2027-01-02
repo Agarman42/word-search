@@ -493,6 +493,7 @@ html.theme-dark .xw-clue.is-down .xw-clue-kicker {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   align-items: stretch;
+  margin-bottom: 14px;
 }
 
 .xw-size-picker .btn {

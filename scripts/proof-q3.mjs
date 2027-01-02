@@ -159,11 +159,119 @@ async function assertAccent(page, label, dark) {
   const bg = await page.evaluate(() => getComputedStyle(document.querySelector('.home-daily-btn')).backgroundImage);
   console.log(label, 'daily gradient', bg);
   if (/212,\s*165,\s*116|d4a574/i.test(bg)) throw new Error(`${label} daily button still uses the tan accent`);
-  const expected = dark ? /167,\s*139,\s*250/ : /139,\s*92,\s*246/;
-  if (!expected.test(bg)) throw new Error(`${label} daily button gradient missed the accent: ${bg}`);
+  const expected = dark
+    ? [/196,\s*181,\s*253/, /167,\s*139,\s*250/]
+    : [/91,\s*33,\s*182/, /76,\s*29,\s*149/];
+  if (!expected.every((stop) => stop.test(bg))) throw new Error(`${label} daily button gradient missed the accent: ${bg}`);
   const token = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
   const want = dark ? '#a78bfa' : '#8b5cf6';
   if (token.toLowerCase() !== want) throw new Error(`${label} accent token is ${token}`);
+}
+
+async function assertGradientContrast(page, selector, label) {
+  const result = await page.evaluate((selector) => {
+    const parse = (value) => {
+      const match = String(value).match(/rgba?\(([^)]+)\)/i);
+      if (!match) return null;
+      const parts = match[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+      if (parts.length < 3 || parts.some((part) => Number.isNaN(part))) return null;
+      return { r: parts[0], g: parts[1], b: parts[2], a: parts.length > 3 ? parts[3] : 1 };
+    };
+    const lin = (c) => {
+      const v = c / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    const lum = (color) => 0.2126 * lin(color.r) + 0.7152 * lin(color.g) + 0.0722 * lin(color.b);
+    const ratio = (fg, bg) => {
+      const hi = Math.max(lum(fg), lum(bg));
+      const lo = Math.min(lum(fg), lum(bg));
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    const over = (fg, bg) => {
+      const a = fg.a ?? 1;
+      return {
+        r: fg.r * a + bg.r * (1 - a),
+        g: fg.g * a + bg.g * (1 - a),
+        b: fg.b * a + bg.b * (1 - a),
+        a: 1,
+      };
+    };
+    const nodes = [...document.querySelectorAll(selector)].filter((node) => {
+      const rect = node.getBoundingClientRect();
+      return rect.width > 2 && rect.height > 2;
+    });
+    if (!nodes.length) return { missing: true };
+    const failures = [];
+    let worst = 99;
+    for (const root of nodes) {
+      const image = getComputedStyle(root).backgroundImage;
+      if (/212,\s*165,\s*116|d4a574/i.test(image)) {
+        failures.push(`${root.className} still uses the tan accent`);
+        continue;
+      }
+      const stops = [...image.matchAll(/rgba?\([^)]+\)/gi)].map((hit) => parse(hit[0])).filter((stop) => stop && stop.a > 0.5);
+      if (stops.length < 2) {
+        failures.push(`${root.className} gradient stops missing: ${image}`);
+        continue;
+      }
+      const samples = [];
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let text = walker.nextNode();
+      while (text) {
+        if (text.textContent.trim()) samples.push(text.parentElement);
+        text = walker.nextNode();
+      }
+      samples.push(...root.querySelectorAll('svg'));
+      if (!root.querySelector('svg') && samples.length === 0) samples.push(root);
+      const seen = new Set();
+      for (const el of samples) {
+        if (!el || seen.has(el)) continue;
+        seen.add(el);
+        const style = getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden') continue;
+        const fg = parse(style.color);
+        if (!fg) continue;
+        let opacity = 1;
+        let node = el;
+        while (node) {
+          const value = Number(getComputedStyle(node).opacity);
+          if (Number.isFinite(value)) opacity *= value;
+          if (node === root) break;
+          node = node.parentElement;
+        }
+        fg.a *= opacity;
+        const chain = [];
+        node = el;
+        while (node) {
+          chain.push(node);
+          if (node === root) break;
+          node = node.parentElement;
+        }
+        chain.reverse();
+        for (const stop of stops) {
+          let canvas = { r: stop.r, g: stop.g, b: stop.b, a: 1 };
+          for (const layer of chain) {
+            if (layer === root) continue;
+            const bg = parse(getComputedStyle(layer).backgroundColor);
+            if (bg && bg.a > 0.01) canvas = over(bg, canvas);
+          }
+          const painted = over(fg, canvas);
+          const score = ratio(painted, canvas);
+          if (score < worst) worst = score;
+          if (score < 4.5) {
+            const snippet = (el.innerText || el.getAttribute('aria-label') || el.tagName).replace(/\s+/g, ' ').trim().slice(0, 42);
+            failures.push(`${snippet} ${score.toFixed(2)}:1`);
+          }
+        }
+      }
+      if (worst === 99) failures.push('no text or icon measured');
+    }
+    return { worst: Math.round(worst * 100) / 100, failures: [...new Set(failures)] };
+  }, selector);
+  console.log(label, 'contrast', JSON.stringify(result));
+  if (!result || result.missing) throw new Error(`${label} gradient control missing`);
+  if (result.failures?.length) throw new Error(`${label} contrast below 4.5:1 (${result.failures.join('; ')})`);
+  if (!(result.worst >= 4.5)) throw new Error(`${label} contrast ${result.worst}`);
 }
 
 async function assertDifficultyGrid(page, label) {
@@ -354,6 +462,13 @@ async function flow(browser, { name, viewport, dark }) {
   await openHome(page, dark);
   await assertHubAlign(page, name);
   await assertAccent(page, name, dark);
+  await assertGradientContrast(page, '.home-daily-btn:not(.is-done)', `${name} daily card`);
+  await assertGradientContrast(page, '.home-review-go', `${name} hub play`);
+  const science = page.locator('.seasonal-announce .btn-primary');
+  if ((await science.innerText()).trim() !== 'Play Science') {
+    throw new Error(`${name} Play Science missing: ${await science.innerText()}`);
+  }
+  await assertGradientContrast(page, '.seasonal-announce .btn-primary', `${name} play science`);
   const homeBar = await reviewBar(page);
   if (!homeBar) throw new Error(`${name} review bar missing on the hub`);
   assertSlop(await slop(page, '.review-unlock', '::before'), `${name} review checkbox`);
@@ -364,13 +479,17 @@ async function flow(browser, { name, viewport, dark }) {
 
   await clickClear(page, page.locator('.home-archive-card'));
   await page.locator('.archive-screen').waitFor();
-  await assertClearance(page, `${name} archive`);
+  if ((await page.locator('.archive-screen .daily-calendar').count()) < 1) {
+    throw new Error(`${name} daily calendar missing`);
+  }
+  await assertClearance(page, `${name} daily calendar`);
   await shot(page, `${name}-archive.png`);
   await page.locator('.archive-back').click();
   await page.locator('.home-daily-btn').waitFor();
 
   await page.locator('.bottom-nav').getByRole('button', { name: 'Stats' }).click();
   await page.locator('[data-time-spread]').waitFor();
+  if ((await page.locator('.daily-calendar').count()) < 1) throw new Error(`${name} stats daily calendar missing`);
   await shot(page, `${name}-stats.png`);
   const times = await page.evaluate(() => {
     const read = (label) => [...document.querySelectorAll(`[data-time-game="${label}"] .time-bar-count`)].map((node) => Number(node.textContent));
@@ -437,6 +556,7 @@ async function flow(browser, { name, viewport, dark }) {
   }
   const playBg = await page.evaluate(() => getComputedStyle(document.querySelector('[data-xw-play-daily]')).backgroundImage);
   if (/212,\s*165,\s*116|d4a574/i.test(playBg)) throw new Error(`${name} crossword Play still uses tan`);
+  await assertGradientContrast(page, '[data-xw-hub] .wheel-action', `${name} crossword hub play`);
   await shot(page, `${name}-xw-hub.png`);
 
   await page.locator('[data-xw-play-daily]').click();
@@ -481,6 +601,7 @@ async function flow(browser, { name, viewport, dark }) {
 
   await page.locator('[data-xw-reveal-puzzle]').click();
   await page.locator('[data-xw-outcome="revealed"]').waitFor({ timeout: 8000 });
+  await assertGradientContrast(page, '[data-xw-complete] .btn-complete-primary', `${name} crossword completion`);
   const headline = (await page.locator('[data-xw-complete] h2').innerText()).trim();
   const cardText = await page.locator('[data-xw-complete]').innerText();
   if (headline !== 'Revealed') throw new Error(`${name} crossword headline is ${headline}`);
@@ -504,6 +625,8 @@ async function flow(browser, { name, viewport, dark }) {
   await page.locator('[data-xw-complete]').getByRole('button', { name: 'Home' }).click();
   await page.locator('[data-game-switcher]').waitFor();
   await page.locator('[data-games-phrase]').click();
+  await page.locator('[data-pf-hub], [data-pf-play-daily]').first().waitFor();
+  await assertGradientContrast(page, '[data-pf-hub] .wheel-action', `${name} phrase hub play`);
   await page.locator('[data-pf-play-daily]').click();
   await page.locator('[data-pf-play]').waitFor();
   await dismissHowTo(page);
@@ -518,6 +641,7 @@ async function flow(browser, { name, viewport, dark }) {
   await shot(page, `${name}-phrase.png`);
 
   const phrase = phraseSolveLetters(date);
+  await assertGradientContrast(page, '[data-pf-solve]', `${name} solve`);
   await page.locator('[data-pf-solve]').click();
   for (const letter of phrase.letters) {
     await page.locator(`[data-pf-key="${letter}"]`).click();
@@ -533,6 +657,7 @@ async function flow(browser, { name, viewport, dark }) {
   });
   console.log(name, 'phrase letters', letterCount);
   if (!(letterCount > 0)) throw new Error(`${name} phrase win shows ${letterCount} letters`);
+  await assertGradientContrast(page, '[data-pf-complete] .btn-complete-primary', `${name} phrase completion`);
   await shot(page, `${name}-phrase-finish.png`);
 
   await page.locator('[data-pf-complete]').getByRole('button', { name: 'Home' }).click();
@@ -588,6 +713,7 @@ async function flow(browser, { name, viewport, dark }) {
   await assertAchievementVisible(page, name);
   const outcome = await page.locator('[data-ws-outcome]').getAttribute('data-ws-outcome');
   if (outcome !== 'solved') throw new Error(`${name} word search outcome is ${outcome}`);
+  await assertGradientContrast(page, '.game-complete-overlay .btn-complete-primary', `${name} word search completion`);
   await shot(page, `${name}-ws-complete.png`);
   await context.close();
 }

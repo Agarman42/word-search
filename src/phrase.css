@@ -262,8 +262,8 @@
 }
 
 html.theme-dark .pf-tile {
-  background: #322c24;
-  box-shadow: inset 0 0 0 1.5px rgba(244, 232, 210, 0.52);
+  background: #16141f;
+  box-shadow: inset 0 0 0 1.5px rgba(196, 181, 253, 0.42);
 }
 
 .pf-tile-letter {
@@ -282,8 +282,8 @@ html.theme-dark .pf-tile {
 }
 
 html.theme-dark .pf-tile.is-open {
-  background: color-mix(in srgb, var(--accent) 28%, #241f1a);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, #f4e8d2);
+  background: color-mix(in srgb, var(--accent) 28%, #14141e);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, #c4b5fd);
 }
 
 .pf-tile.is-guess .pf-tile-letter {
