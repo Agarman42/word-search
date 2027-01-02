@@ -740,7 +740,11 @@ export function Game({
     });
   }
 
-  const modeLabel = isPack ? 'Pack' : MODE_LABELS[mode];
+  const modeLabel = isPack
+    ? 'Pack'
+    : isDaily
+      ? `${MODE_LABELS[mode]} · ${getDailyPuzzleConfig(dailyDate).difficultyLabel}`
+      : MODE_LABELS[mode];
   const coopSuffix = isCoop ? ` · P${coopPlayer}` : '';
 
   const wordsLeft = puzzle.words.length - foundWords.size;

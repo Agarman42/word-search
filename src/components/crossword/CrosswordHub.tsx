@@ -9,6 +9,7 @@ import {
   loadCrosswordProgress,
   midiKey,
 } from '../../lib/crossword/storage';
+import { crosswordMilestoneLine } from '../../lib/gameMilestones';
 import { IconBack } from '../Icons';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -149,6 +150,7 @@ export function CrosswordHub({
           <span className="wheel-stat-lbl">Play time</span>
         </div>
       </div>
+      <p className="depth-line" data-xw-milestones>{crosswordMilestoneLine(progress, 'mini')}</p>
       <p className="games-kicker">Midi</p>
       <div className="wheel-stat-grid" aria-label="Midi crossword stats">
         <div className="panel-card wheel-stat">
@@ -168,6 +170,7 @@ export function CrosswordHub({
           <span className="wheel-stat-lbl">Play time</span>
         </div>
       </div>
+      <p className="depth-line" data-xw-midi-milestones>{crosswordMilestoneLine(progress, 'midi')}</p>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { DIFFICULTY_LABEL, difficultyForDate } from '../../lib/phrase/difficulty';
+import { DIFFICULTY_LABEL, difficultyForDate, resumeDifficulty } from '../../lib/phrase/difficulty';
+import { phraseMilestoneLine } from '../../lib/gameMilestones';
 import { CATEGORY_LABEL } from '../../lib/phrase/model';
 import { puzzleForDate } from '../../lib/phrase/select';
 import { dailyKey, loadPhraseProgress, phraseDailyStreak, trioKey } from '../../lib/phrase/storage';
@@ -41,6 +42,7 @@ export function PhraseHub({
   const trioClear = progress.clears[trioKey(date)];
   const trioActive = progress.actives[trioKey(date)];
   const streak = phraseDailyStreak(progress, date);
+  const trioLevel = resumeDifficulty('trio', date, trioActive?.level, Boolean(trioActive));
   const trioOpen = hasPlus || !commerceEnabled;
   let status = 'New puzzle';
   let action = 'Play';
@@ -91,7 +93,7 @@ export function PhraseHub({
         <article className="panel-card wheel-hub-card">
           <span className="games-kicker">Trio</span>
           <h2 className="wheel-hub-card-title display-font">{trioOpen ? '3:00' : 'Plus'}</h2>
-          <p className="wheel-hub-meta">Bonus round · Moderate</p>
+          <p className="wheel-hub-meta">Bonus round · {DIFFICULTY_LABEL[trioLevel]}</p>
           <p className="wheel-hub-status">{trioStatus}</p>
           <button
             type="button"
@@ -143,6 +145,7 @@ export function PhraseHub({
           <span className="wheel-stat-lbl">Trios</span>
         </div>
       </div>
+      <p className="depth-line" data-pf-milestones>{phraseMilestoneLine(progress)}</p>
       {commerceEnabled && !hasPlus && (
         <button type="button" className="plus-lock-card panel-card" onClick={onOpenPlus}>
           <span className="plus-lock-kicker">Plus</span>

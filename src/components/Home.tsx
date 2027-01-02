@@ -25,6 +25,7 @@ import {
   getVisibleDailyStreak,
 } from '../lib/streakFreeze';
 import { APP_NAME, APP_TAGLINE } from '../lib/brand';
+import { getDailyPuzzleConfig } from '../lib/dailyPuzzle';
 import { getCategory } from '../lib/wordLists';
 import { formatTime } from '../lib/gameLogic';
 import { copyToClipboard, generateDailyShareText } from '../lib/share';
@@ -201,7 +202,9 @@ export function Home({
               onClick={dailyCompleted ? onArchive : onDaily}
             >
               <span className="home-daily-kicker">
-                {dailyCompleted ? `Daily #${dailyNumber} solved` : `Daily #${dailyNumber}`}
+                {dailyCompleted
+                  ? `Daily #${dailyNumber} solved`
+                  : `Daily #${dailyNumber} · ${getDailyPuzzleConfig(today).difficultyLabel}`}
               </span>
               <span className="home-daily-title">
                 {dailyCompleted

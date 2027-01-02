@@ -13,6 +13,7 @@ interface PhraseCompleteProps {
   phrase: string;
   hasPlus: boolean;
   personalBest?: boolean;
+  milestoneNote?: string;
   onArchive: () => void;
   onPlayAnother?: () => void;
   onHome: () => void;
@@ -28,6 +29,7 @@ export function PhraseComplete({
   phrase,
   hasPlus,
   personalBest = false,
+  milestoneNote = '',
   onArchive,
   onPlayAnother,
   onHome,
@@ -74,6 +76,7 @@ export function PhraseComplete({
           </div>
           <p className="pf-answer" data-pf-answer>{phrase}</p>
           {personalBest && <p className="pf-best" data-pf-best>New personal best</p>}
+          {milestoneNote && <p className="pf-best" data-pf-milestone>{milestoneNote}</p>}
           <div className="complete-actions">
             {onPlayAnother && (
               <button type="button" className="btn btn-primary btn-complete-primary" data-play-another autoFocus onClick={onPlayAnother}>

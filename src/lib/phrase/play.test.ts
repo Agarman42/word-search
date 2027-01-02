@@ -7,6 +7,7 @@ import {
   difficultyBands,
   difficultyForDate,
   freeRevealLetters,
+  resumeDifficulty,
   phraseWeight,
 } from './difficulty';
 import { layoutPhrase } from './layout';
@@ -189,6 +190,9 @@ describe('phrase board play', () => {
       expect(free.every((letter) => !'AEIOU'.includes(letter))).toBe(true);
     }
     expect(freeRevealLetters(puzzleForDate('2027-01-03').answer, FREE_REVEAL_COUNT.expert)).toEqual([]);
+    expect(resumeDifficulty('trio', '2027-01-03', undefined, false)).toBe('expert');
+    expect(resumeDifficulty('trio', '2027-01-03', undefined, true)).toBe('moderate');
+    expect(resumeDifficulty('trio', '2027-01-03', 'easy', true)).toBe('easy');
     expect(canPlayPhraseDate(addDaysToDateString('2027-01-01', 1), '2027-01-01', true, true, PUZZLES.length)).toBe(false);
   });
 });

@@ -1,4 +1,5 @@
 import { addDaysToDateString } from '../rng';
+import { DIFFICULTY_IDS, type DifficultyId } from './difficulty';
 import type { PhraseSession } from './model';
 import { potentialScore } from './score';
 
@@ -35,6 +36,8 @@ export interface PhraseRun {
   trioStrikes: number;
   trioSolved: number;
   trioVowels: number;
+  /** Weekday ramp captured when the run started. Missing Trio saves stay Moderate. */
+  level?: DifficultyId;
 }
 
 export interface PhraseStats {
@@ -146,7 +149,7 @@ function parseRun(value: unknown): PhraseRun | null {
   if (raw.mode !== 'daily' && raw.mode !== 'archive' && raw.mode !== 'trio') return null;
   const called = parseCalled(raw.called);
   if (!called) return null;
-  return {
+  const run: PhraseRun = {
     key: raw.key,
     puzzleId: raw.puzzleId,
     mode: raw.mode,
@@ -163,6 +166,10 @@ function parseRun(value: unknown): PhraseRun | null {
     trioSolved: typeof raw.trioSolved === 'number' ? Math.max(0, Math.floor(raw.trioSolved)) : 0,
     trioVowels: typeof raw.trioVowels === 'number' ? Math.max(0, Math.floor(raw.trioVowels)) : 0,
   };
+  if (typeof raw.level === 'string' && (DIFFICULTY_IDS as readonly string[]).includes(raw.level)) {
+    run.level = raw.level as DifficultyId;
+  }
+  return run;
 }
 
 function parseClear(value: unknown): PhraseClear | null {
@@ -299,7 +306,7 @@ export function runFromSession(
   key: string,
   mode: PhraseKind,
   session: PhraseSession,
-  extra: Pick<PhraseRun, 'elapsedMs' | 'trioIndex' | 'trioScore' | 'trioLetters' | 'trioStrikes' | 'trioSolved' | 'trioVowels'>,
+  extra: Pick<PhraseRun, 'elapsedMs' | 'trioIndex' | 'trioScore' | 'trioLetters' | 'trioStrikes' | 'trioSolved' | 'trioVowels' | 'level'>,
 ): PhraseRun {
   return {
     key,
