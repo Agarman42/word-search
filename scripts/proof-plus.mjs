@@ -168,6 +168,7 @@ async function main() {
       body: JSON.stringify({
         successUrl: `http://127.0.0.1:${reviewPort}/word-search/?plus=1&checkout=success`,
         cancelUrl: `http://127.0.0.1:${reviewPort}/word-search/?plus=1&checkout=cancel`,
+        plan: 'word-search',
       }),
     }).then((response) => response.json());
     if (!created.sessionId || !created.confirmNonce) throw new Error('checkout did not return a confirm nonce');
@@ -213,6 +214,7 @@ async function main() {
       body: JSON.stringify({
         successUrl: `http://127.0.0.1:${reviewPort}/word-search/?plus=1&checkout=success`,
         cancelUrl: `http://127.0.0.1:${reviewPort}/word-search/?plus=1&checkout=cancel`,
+        plan: 'word-search',
         amount: 1,
       }),
     });

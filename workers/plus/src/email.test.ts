@@ -188,6 +188,7 @@ describe('Resend restore email', () => {
         body: JSON.stringify({
           successUrl: 'https://agarman42.github.io/word-search/?plus=1&checkout=success',
           cancelUrl: 'https://agarman42.github.io/word-search/?plus=1&checkout=cancel',
+          plan: 'word-search',
         }),
       }),
       env,

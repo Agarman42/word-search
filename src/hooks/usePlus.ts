@@ -7,7 +7,8 @@ import {
   type PlusEntitlement,
 } from '../lib/plus/entitlement';
 import { isCurrentReviewSession, isPlusCommerceEnabled } from '../lib/plus/flags';
-import { applyReviewUnlock, effectiveHasPlus, readReviewUnlock } from '../lib/reviewUnlock';
+import { coversGame, GAME_IDS, type GameId, type PlanId } from '../lib/plus/plans';
+import { applyReviewUnlock, grantsReviewPlus, readReviewUnlock } from '../lib/reviewUnlock';
 import { getPaymentAdapter } from '../lib/plus/payments';
 
 function readCheckoutReturn(): { sessionId: string | null; restoreToken: string | null; cancel: boolean } {
@@ -56,12 +57,16 @@ export function usePlus() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const adapter = useMemo(() => getPaymentAdapter(), []);
-  const hasPlus = effectiveHasPlus({
-    commerceEnabled,
-    entitlementPlus: entitlement.plus,
-    reviewMode,
-    storedUnlock: reviewUnlock,
-  });
+  const hasGame = useCallback(
+    (game: GameId) => {
+      if (grantsReviewPlus(reviewMode, reviewUnlock)) return true;
+      if (!commerceEnabled || !entitlement.plus) return false;
+      return coversGame(entitlement.grants, game, Date.now());
+    },
+    [commerceEnabled, entitlement, reviewMode, reviewUnlock],
+  );
+  const hasAnyPlus = GAME_IDS.some((game) => hasGame(game));
+  const hasPlus = hasGame('word-search');
   const setReviewUnlock = useCallback((on: boolean) => {
     setReviewUnlockState(applyReviewUnlock(reviewMode, on));
   }, [reviewMode]);
@@ -131,17 +136,33 @@ export function usePlus() {
     };
   }, [adapter, commerceEnabled, refreshEntitlement]);
 
-  const purchase = useCallback(async () => {
-    trackEvent('plus_tap', { surface: 'plus_screen' });
+  const purchase = useCallback(async (plan: PlanId) => {
+    trackEvent('plus_tap', { surface: 'plus_screen', plan });
     setBusy(true);
     setStatus(null);
     try {
-      const result = await adapter.purchasePlus();
+      const result = await adapter.purchasePlus(plan);
       setEntitlement(result.entitlement);
       setStatus(result.message);
       if (result.ok) {
-        trackEvent('test_purchase', { adapter: adapter.id });
+        trackEvent('test_purchase', { adapter: adapter.id, plan });
       }
+      return result.ok;
+    } finally {
+      setBusy(false);
+    }
+  }, [adapter]);
+
+  const openPortal = useCallback(async () => {
+    if (!adapter.openPortal) {
+      setStatus('Billing portal is not available on this checkout.');
+      return false;
+    }
+    setBusy(true);
+    setStatus(null);
+    try {
+      const result = await adapter.openPortal();
+      setStatus(result.message);
       return result.ok;
     } finally {
       setBusy(false);
@@ -170,11 +191,15 @@ export function usePlus() {
     reviewUnlock,
     setReviewUnlock,
     hasPlus,
+    hasAnyPlus,
+    hasGame,
     entitlement,
     adapter,
     busy,
     status,
     purchase,
     restore,
+    openPortal,
+    replaceEntitlement: setEntitlement,
   };
 }

@@ -9,6 +9,8 @@ import type { InstallMode } from '../lib/install';
 import { playSoundPackPreview } from '../lib/feedback';
 import { supportMailtoHref } from '../lib/plus/offerConfig';
 import { settingsPlusDesc, settingsSupportDesc, settingsTermsDesc } from '../lib/settingsCopy';
+import { loadCrosswordProgress, setCrosswordSkipFilled } from '../lib/crossword/storage';
+import { loadPhrasePrefs, savePhrasePrefs } from '../lib/phrase/prefs';
 import { ScreenHeader } from './ScreenHeader';
 import { HowToPlay } from './HowToPlay';
 import { markHowToSeen } from '../lib/howToPlay';
@@ -22,6 +24,7 @@ interface SettingsProps {
   onInstall?: () => void;
   commerceEnabled?: boolean;
   hasPlus?: boolean;
+  hasAnyPlus?: boolean;
   onOpenPlus?: () => void;
   onOpenPrivacy?: () => void;
   onOpenTerms?: () => void;
@@ -57,12 +60,28 @@ export function Settings({
   onInstall,
   commerceEnabled = false,
   hasPlus = false,
+  hasAnyPlus = false,
   onOpenPlus,
   onOpenPrivacy,
   onOpenTerms,
 }: SettingsProps) {
   const [showHowToPlay, setShowHowToPlay] = useState(false);
+  const [howToGame, setHowToGame] = useState<'word-search' | 'crossword' | 'phrase'>('word-search');
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [skipFilled, setSkipFilled] = useState(() => {
+    try {
+      return loadCrosswordProgress().skipFilled;
+    } catch {
+      return true;
+    }
+  });
+  const [largeKeys, setLargeKeys] = useState(() => {
+    try {
+      return loadPhrasePrefs().largeKeys;
+    } catch {
+      return false;
+    }
+  });
 
   const applyPreset = (preset: keyof typeof DIFFICULTY_PRESETS) => {
     if (!canUseDifficulty(preset, commerceEnabled, hasPlus)) {
@@ -97,8 +116,9 @@ export function Settings({
       <ScreenHeader title="Settings" subtitle="Scan once. Change what you need." />
 
       <div className="settings-sections">
-        <section className="settings-section">
-          <h3>Play</h3>
+        <div className="settings-games">
+        <section className="settings-section" aria-label="Word Search settings">
+          <h3>Word Search</h3>
           <p className="settings-current">
             {currentDifficulty} · {currentLength} · {currentMode}
             {settings.allowBackwards ? ' · backwards' : ''}
@@ -159,6 +179,26 @@ export function Settings({
             />
           </label>
 
+          {commerceEnabled && (
+            <div className="setting-row">
+              <span className="setting-label">Board theme · {BOARD_THEMES.find((t) => t.id === settings.boardTheme)?.label ?? 'Classic'}</span>
+              <div className="setting-options">
+                {BOARD_THEMES.map((theme) => {
+                  const locked = !canUseBoardTheme(theme.id, commerceEnabled, hasPlus);
+                  return (
+                    <button
+                      key={theme.id}
+                      className={`option-btn ${settings.boardTheme === theme.id ? 'active' : ''} ${locked ? 'is-locked' : ''}`}
+                      onClick={() => applyTheme(theme.id)}
+                    >
+                      {theme.label}{locked ? ' · Plus' : ''}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {settings.difficultyPreset === 'custom' && (
             <div className="settings-advanced">
               <button
@@ -204,7 +244,83 @@ export function Settings({
               )}
             </div>
           )}
+          <button
+            className="settings-action-row"
+            onClick={() => {
+              setHowToGame('word-search');
+              setShowHowToPlay(true);
+            }}
+          >
+            <span className="settings-action-label">How to play</span>
+            <span className="settings-action-desc">Swipe, misses, and hints</span>
+            <span className="settings-action-chevron">→</span>
+          </button>
         </section>
+
+        {commerceEnabled && (
+        <div className="settings-game-pair">
+        <section className="settings-section" aria-label="Crossword settings">
+          <h3>Crossword</h3>
+          <label className="toggle-row">
+            <div className="setting-info">
+              <span className="setting-label">Skip filled squares</span>
+              <span className="setting-desc">{skipFilled ? 'Jump ahead' : 'Stop on every square'}</span>
+            </div>
+            <input
+              type="checkbox"
+              checked={skipFilled}
+              onChange={(event) => {
+                const next = event.target.checked;
+                setSkipFilled(next);
+                setCrosswordSkipFilled(next);
+              }}
+            />
+          </label>
+          <button
+            className="settings-action-row"
+            onClick={() => {
+              setHowToGame('crossword');
+              setShowHowToPlay(true);
+            }}
+          >
+            <span className="settings-action-label">How to play</span>
+            <span className="settings-action-desc">Type, check, and reveal</span>
+            <span className="settings-action-chevron">→</span>
+          </button>
+        </section>
+
+        <section className="settings-section" aria-label="Phrase Flip settings">
+          <h3>Phrase Flip</h3>
+          <label className="toggle-row">
+            <div className="setting-info">
+              <span className="setting-label">Large keys</span>
+              <span className="setting-desc">{largeKeys ? 'Bigger letter keys' : 'Standard keys'}</span>
+            </div>
+            <input
+              type="checkbox"
+              checked={largeKeys}
+              onChange={(event) => {
+                const next = event.target.checked;
+                setLargeKeys(next);
+                savePhrasePrefs({ largeKeys: next });
+              }}
+            />
+          </label>
+          <button
+            className="settings-action-row"
+            onClick={() => {
+              setHowToGame('phrase');
+              setShowHowToPlay(true);
+            }}
+          >
+            <span className="settings-action-label">How to play</span>
+            <span className="settings-action-desc">Call letters and solve</span>
+            <span className="settings-action-chevron">→</span>
+          </button>
+        </section>
+        </div>
+        )}
+        </div>
 
         <section className="settings-section">
           <h3>Feel</h3>
@@ -215,8 +331,8 @@ export function Settings({
           </p>
           <label className="toggle-row">
             <div className="setting-info">
-              <span className="setting-label">Light mode</span>
-              <span className="setting-desc">{settings.lightBackground ? 'Paper and ink' : 'Night ink'}</span>
+              <span className="setting-label">Theme</span>
+              <span className="setting-desc">{settings.lightBackground ? 'Paper, every game' : 'Night, every game'}</span>
             </div>
             <input
               type="checkbox"
@@ -224,26 +340,6 @@ export function Settings({
               onChange={(e) => onChange({ lightBackground: e.target.checked })}
             />
           </label>
-
-          {commerceEnabled && (
-            <div className="setting-row">
-              <span className="setting-label">Board theme · {BOARD_THEMES.find((t) => t.id === settings.boardTheme)?.label ?? 'Classic'}</span>
-              <div className="setting-options">
-                {BOARD_THEMES.map((theme) => {
-                  const locked = !canUseBoardTheme(theme.id, commerceEnabled, hasPlus);
-                  return (
-                    <button
-                      key={theme.id}
-                      className={`option-btn ${settings.boardTheme === theme.id ? 'active' : ''} ${locked ? 'is-locked' : ''}`}
-                      onClick={() => applyTheme(theme.id)}
-                    >
-                      {theme.label}{locked ? ' · Plus' : ''}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
 
           <div className="setting-row">
             <span className="setting-label">Sound · {soundLabel}</span>
@@ -355,15 +451,6 @@ export function Settings({
           </label>
         </section>
 
-        <section className="settings-section">
-          <h3>Help</h3>
-          <button className="settings-action-row" onClick={() => setShowHowToPlay(true)}>
-            <span className="settings-action-label">How to play</span>
-            <span className="settings-action-desc">Swipe, misses, and hints</span>
-            <span className="settings-action-chevron">→</span>
-          </button>
-        </section>
-
         {showInstallInSettings && installMode && (
           <section className="settings-section settings-install">
             <h3>Install</h3>
@@ -380,9 +467,9 @@ export function Settings({
           <section className="settings-section">
             <h3>WordSeek Plus</h3>
             <button className="settings-action-row" onClick={onOpenPlus}>
-              <span className="settings-action-label">{hasPlus ? 'Plus is unlocked' : 'See Plus'}</span>
+              <span className="settings-action-label">{hasAnyPlus ? 'Plus is unlocked' : 'See Plus'}</span>
               <span className="settings-action-desc">
-                {settingsPlusDesc(hasPlus)}
+                {settingsPlusDesc(hasAnyPlus)}
               </span>
               <span className="settings-action-chevron">→</span>
             </button>
@@ -414,9 +501,9 @@ export function Settings({
 
       {showHowToPlay && (
         <HowToPlay
-          game="word-search"
+          game={howToGame}
           onClose={() => {
-            markHowToSeen('word-search');
+            markHowToSeen(howToGame);
             setShowHowToPlay(false);
           }}
         />

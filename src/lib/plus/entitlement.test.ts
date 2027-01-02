@@ -44,6 +44,7 @@ describe('plus entitlement', () => {
     expect(
       entitlementNeedsServerCheck({
         plus: true,
+        grants: [],
         source: 'stripe',
         purchasedAt: 1,
         receiptId: 'cs_123',
@@ -55,6 +56,7 @@ describe('plus entitlement', () => {
     expect(
       entitlementNeedsServerCheck({
         plus: true,
+        grants: [],
         source: 'test',
         purchasedAt: 1,
         receiptId: 'test_1',
@@ -69,6 +71,7 @@ describe('plus entitlement', () => {
     const locked = parseEntitlement(
       JSON.stringify({
         plus: false,
+        grants: [{ game: 'all', periodEnd: null, cancelAtPeriodEnd: false, legacy: true }],
         source: 'server',
         purchasedAt: 1,
         receiptId: 'cs_1',
@@ -79,6 +82,15 @@ describe('plus entitlement', () => {
     );
     expect(locked.plus).toBe(false);
     expect(locked.token).toBe('signed_token');
+    expect(locked.grants[0]?.legacy).toBe(true);
+
+    const earlier = parseEntitlement(
+      JSON.stringify({ plus: true, source: 'test', purchasedAt: 1, receiptId: 'old_plus' }),
+    );
+    expect(earlier.plus).toBe(true);
+    expect(earlier.grants).toEqual([
+      { game: 'all', periodEnd: null, cancelAtPeriodEnd: false, legacy: true },
+    ]);
     expect(PLUS_OFFLINE_GRACE_MS).toBeGreaterThan(0);
   });
 });

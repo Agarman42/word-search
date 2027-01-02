@@ -12,8 +12,8 @@ export function settingsSupportDesc(commerceEnabled: boolean): string {
 
 export function settingsPlusDesc(hasPlus: boolean): string {
   return hasPlus
-    ? 'Archive, packs, boards, themes, and stats'
-    : `One-time unlock for ${formatPlusPrice()}. Test checkout only.`;
+    ? 'Manage yearly plans and restore'
+    : `Yearly plans from ${formatPlusPrice()}. Test checkout only.`;
 }
 
 export function settingsAboutRows(commerceEnabled: boolean): string {

@@ -33,6 +33,7 @@ import { NewPacksPopup } from './components/NewPacksPopup';
 import { dismissNewPacksWave, shouldShowNewPacksPopup } from './lib/newPacksWave';
 import { usePlus } from './hooks/usePlus';
 import { PlusScreen } from './components/PlusScreen';
+import { ManageScreen } from './components/ManageScreen';
 import { LegalPage } from './components/LegalPage';
 import { GatedSwitcher } from './components/games/GameSwitcher';
 import { PhraseHub } from './components/phrase/PhraseHub';
@@ -113,6 +114,8 @@ export default function App() {
   const [legalReturn, setLegalReturn] = useState<Screen>('settings');
   const prevScreen = useRef(screen);
   const plus = usePlus();
+  const phrasePlus = plus.hasGame('phrase-flip');
+  const crossPlus = plus.hasGame('crossword');
 
   const { lightBackground } = state.settings;
   const {
@@ -553,7 +556,7 @@ export default function App() {
         {screen === 'phrase' && plus.commerceEnabled && pfPhase === 'hub' && (
           <PhraseHub
             date={todayString()}
-            hasPlus={plus.hasPlus}
+            hasPlus={phrasePlus}
             commerceEnabled={plus.commerceEnabled}
             onBack={() => navigateTo('games')}
             onPlayDaily={() => {
@@ -573,7 +576,7 @@ export default function App() {
         {screen === 'phrase' && plus.commerceEnabled && pfPhase === 'archive' && (
           <PhraseArchive
             today={todayString()}
-            hasPlus={plus.hasPlus}
+            hasPlus={phrasePlus}
             commerceEnabled={plus.commerceEnabled}
             onBack={() => setPfPhase('hub')}
             onPlay={(nextDate) => {
@@ -590,7 +593,7 @@ export default function App() {
             mode={pfMode}
             date={pfDate}
             today={todayString()}
-            hasPlus={plus.hasPlus}
+            hasPlus={phrasePlus}
             commerceEnabled={plus.commerceEnabled}
             haptics={state.settings.haptics}
             reduceMotion={state.settings.reduceMotion}
@@ -601,7 +604,7 @@ export default function App() {
               setPfPhase('play');
             }}
             onArchive={() => {
-              if (plus.hasPlus) {
+              if (phrasePlus) {
                 setPfPhase('archive');
                 return;
               }
@@ -617,7 +620,7 @@ export default function App() {
         {screen === 'crossword' && plus.commerceEnabled && xwPhase === 'hub' && (
           <CrosswordHub
             date={todayString()}
-            hasPlus={plus.hasPlus}
+            hasPlus={crossPlus}
             commerceEnabled={plus.commerceEnabled}
             onBack={() => navigateTo('games')}
             onPlayDaily={() => {
@@ -631,7 +634,7 @@ export default function App() {
               setXwPhase('play');
             }}
             onPlayClassic={() => {
-              if (!(plus.hasPlus || !plus.commerceEnabled)) {
+              if (!(crossPlus || !plus.commerceEnabled)) {
                 openPlus('crossword');
                 return;
               }
@@ -652,7 +655,7 @@ export default function App() {
         {screen === 'crossword' && plus.commerceEnabled && xwPhase === 'archive' && (
           <CrosswordArchive
             today={todayString()}
-            hasPlus={plus.hasPlus}
+            hasPlus={crossPlus}
             commerceEnabled={plus.commerceEnabled}
             onBack={() => setXwPhase('hub')}
             onPlay={(selection) => {
@@ -668,7 +671,7 @@ export default function App() {
             key={`${xwSelection.kind}-${'date' in xwSelection ? xwSelection.date : xwSelection.id}`}
             selection={xwSelection}
             today={todayString()}
-            hasPlus={plus.hasPlus}
+            hasPlus={crossPlus}
             commerceEnabled={plus.commerceEnabled}
             onBack={() => setXwPhase(xwBack)}
             onPlayAnother={(nextDate) => {
@@ -677,7 +680,7 @@ export default function App() {
               setXwPhase('play');
             }}
             onArchive={() => {
-              if (plus.hasPlus) {
+              if (crossPlus) {
                 setXwPhase('archive');
                 return;
               }
@@ -797,6 +800,7 @@ export default function App() {
             onInstall={handleInstall}
             commerceEnabled={plus.commerceEnabled}
             hasPlus={plus.hasPlus}
+            hasAnyPlus={plus.hasAnyPlus}
             onOpenPlus={() => openPlus('settings')}
             onOpenPrivacy={() => {
               setLegalReturn('settings');
@@ -810,14 +814,15 @@ export default function App() {
         )}
         {screen === 'plus' && (
           <PlusScreen
-            hasPlus={plus.hasPlus}
+            hasPlus={plus.hasAnyPlus}
             busy={plus.busy}
             status={plus.status}
             adapter={plus.adapter}
             onBack={() => navigateTo(plusReturn === 'plus' ? 'settings' : plusReturn)}
-            onPurchase={() => {
-              void plus.purchase();
+            onPurchase={(plan) => {
+              void plus.purchase(plan);
             }}
+            onManage={() => navigateTo('manage')}
             onRestore={(email) => {
               void plus.restore(email);
             }}
@@ -829,6 +834,18 @@ export default function App() {
               setLegalReturn('plus');
               navigateTo('terms');
             }}
+          />
+        )}
+        {screen === 'manage' && plus.commerceEnabled && (
+          <ManageScreen
+            entitlement={plus.entitlement}
+            busy={plus.busy}
+            status={plus.status}
+            onBack={() => navigateTo('plus')}
+            onOpenPortal={() => {
+              void plus.openPortal();
+            }}
+            onEntitlement={plus.replaceEntitlement}
           />
         )}
         {screen === 'privacy' && (

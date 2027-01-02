@@ -1,5 +1,4 @@
 import {
-  PLUS_CURRENCY,
   SELLER_NAME,
   SUPPORT_EMAIL,
   formatPlusPrice,
@@ -30,8 +29,8 @@ export function privacyDraft(commerceEnabled = false): string[] {
     paragraphs[4],
     paragraphs[5],
     paragraphs[6],
-    'If Plus checkout is on, a payment provider processes the card. WordSeek stores a hashed checkout email, a purchase receipt id, and whether that purchase is still paid. Card numbers stay with the payment provider. Restore uses that email and a one-time link. WordSeek does not say whether an email bought Plus.',
-    'The current Plus checkout is test mode. It does not take a live payment. Production currently hides Plus.',
+    'If Plus checkout is on, a payment provider processes the card. WordSeek stores a hashed checkout email, a purchase receipt id, the plan, and whether that purchase is paid, canceled, or refunded. Card numbers stay with the payment provider. The billing portal uses the same customer. Restore uses that email and a one-time link. WordSeek does not say whether an email bought Plus.',
+    'The current Plus checkout is test mode. It does not take a live payment. Plans renew yearly until canceled. Production currently hides Plus.',
     'Optional analytics hooks exist in the code for events like opening the Plus screen or finishing a daily. The default is a no-op: nothing is sent to a third-party analytics vendor.',
     'You can clear local progress by clearing site data for this game in your browser. Restore can unlock Plus on another device with the checkout email. No account is required.',
     paragraphs[9],
@@ -51,12 +50,11 @@ export function termsDraft(commerceEnabled = false): string[] {
 
   return [
     'This is a draft terms note for WordSeek, a small independent word search game. It is not legal advice.',
-    `WordSeek is offered by ${SELLER_NAME}. Today's daily, streaks, sharing, categories, the current packs, Paper and Night looks, and core stats stay playable without Plus.`,
-    'Plus is a one-time unlock for a longer daily archive, Plus packs, Giant and Marathon boards, extra board themes, and deeper stats. There is no subscription. Production currently hides Plus. Review mode can show a labeled test checkout.',
-    `The Plus price is ${formatPlusPrice()} ${PLUS_CURRENCY}.`,
-    `Refunds: ${plusRefundLine()} Contact ${SUPPORT_EMAIL}.`,
+    `WordSeek is offered by ${SELLER_NAME}. Today's daily for each game stays free. Streaks, sharing, categories, the current packs, Paper and Night looks, and core stats stay playable without Plus.`,
+    `Plus is a yearly plan. One game is ${formatPlusPrice()} per year for Word Search, Crossword, or Phrase Flip. All Access is $9.99 per year for every game, including future games. A plan renews each year until you cancel. Cancel in the billing portal. Access stays until the paid period ends. Earlier one-time Plus purchases stay unlocked.`,
+    `Refunds: ${plusRefundLine()} A refund removes only the access that purchase granted. Contact ${SUPPORT_EMAIL}.`,
     'Until live payments are turned on, any Plus checkout you see is a labeled test. A test unlock is not a real purchase.',
-    'Plus is a digital unlock tied to the purchase record. Restore can re-check that record on another device with the checkout email. A full refund locks Plus again.',
+    'Plus is tied to the purchase record. Restore can re-check that record on another device with the checkout email. Only the player who owns the purchase can open its billing portal.',
     'Please play fairly. Do not try to break the game, scrape it at scale, or resell it.',
     'The game is provided as-is. Boards, streaks, and local saves can be lost if site data is cleared or a device fails.',
     'These draft terms can change before Plus goes on sale.',

@@ -17,6 +17,7 @@ import {
   parseCrosswordState,
   resumeOrStart,
   saveCrosswordProgress,
+  setCrosswordSkipFilled,
   withActive,
   type CrosswordRun,
   type KeyValueStore,
@@ -93,6 +94,16 @@ describe('mini crossword storage', () => {
     expect(loadCrosswordProgress(store).stats.solved).toBe(1);
     expect(parseCrosswordState('{').stats.solved).toBe(0);
     expect(parseCrosswordState(null).actives).toEqual({});
+  });
+
+  it('saves skip filled without dropping clears', () => {
+    const store = memory();
+    saveCrosswordProgress(finishCrosswordSession(emptyCrosswordState(), run(), 10), store);
+    expect(setCrosswordSkipFilled(false, store).skipFilled).toBe(false);
+    const loaded = loadCrosswordProgress(store);
+    expect(loaded.skipFilled).toBe(false);
+    expect(loaded.stats.solved).toBe(1);
+    expect(loaded.clears[dailyKey('2027-01-01')]?.timeMs).toBeGreaterThan(0);
   });
 
   it('resumes a matching run and counts a daily streak once', () => {

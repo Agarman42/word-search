@@ -20,8 +20,11 @@ Plus is built and hidden. Production stays on the free game until review mode is
 
 These values live in `src/lib/plus/offerConfig.ts`. Screens, drafts, docs, and the checkout worker read from that module.
 
-- Price: $4.99 USD, one-time unlock, no subscription
-- Refunds: full refund within 14 days of purchase, on request to support
+- One game: $4.99 USD per year. The player picks Word Search, Crossword, or Phrase Flip.
+- All Access: $9.99 USD per year for every game, including future games. The paywall marks it Best value and Save $4.98.
+- Renewal: each plan renews yearly until the player cancels. Canceling keeps access until the paid period ends.
+- Refunds: full refund within 14 days of that charge, on request to support. A refund removes only the access that purchase granted.
+- Earlier one-time Plus purchases stay unlocked for every game. Restore by email still works for those purchases.
 - Support: `agarman.938@mail.grokbot.com`
 - Seller: AWG Rentals
 
@@ -38,7 +41,7 @@ Turn it on with either:
 
 `?plus=1` is stored in sessionStorage for that tab so in-app navigation keeps review mode. Use `?plus=0` to turn it off.
 
-Review mode may show the $4.99 price and the 14 day refund line. Production does not show Plus, the price, a refund line, or a paywall.
+Review mode may show the yearly prices and the 14 day refund line. Production does not show Plus, the price, a refund line, or a paywall.
 
 If `VITE_PLUS_API_URL` is set and review mode is on, checkout goes through the Plus worker. If that URL is missing, review mode keeps the local test adapter. The site reads that URL only from the build. It never reads a worker URL from the query string. A normal visit still hides Plus when the variable is set.
 
@@ -48,11 +51,11 @@ Public privacy and terms drafts hide Plus, the price, the refund policy, test ch
 
 ## Payment adapter
 
-`src/lib/plus/payments.ts` exposes `PaymentAdapter` with `purchasePlus` and `restorePurchases`.
+`src/lib/plus/payments.ts` exposes `PaymentAdapter` with `purchasePlus`, `restorePurchases`, and `openPortal`.
 
 The production default adapter is `testPaymentAdapter`. Review mode can swap in the Stripe Checkout adapter from `getPaymentAdapter()` when the worker URL is set. Keep the Plus screen on that interface.
 
-The client never sends a price. The worker creates the Checkout Session for 499 cents.
+The client sends a plan id (`word-search`, `crossword`, `phrase-flip`, or `all-access`). It never sends a price or a list of games. The worker creates a Stripe subscription Checkout Session for 499 cents, or 999 cents for All Access. Test mode only. A live Stripe key is refused before checkout or the billing portal.
 
 ## Purchase flow
 
@@ -61,7 +64,7 @@ The worker lives in `workers/plus`. Persistent storage is D1 on Cloudflare, or l
 1. The review client asks the worker to create a Checkout Session.
 2. The worker sets the amount from `offerConfig.ts` and returns a confirm nonce. The client keeps that nonce by session id, with a short expiry, and does not place it in a URL. If the nonce cannot be saved, checkout stops with a clear message.
 3. Stripe, or the local test checkout page, collects the checkout email.
-4. A signed webhook is the source of truth. The worker grants Plus only when the signature, test mode, paid status, fixed amount, `wordseek_plus` metadata, and a Checkout Session this worker created all match.
+4. A signed webhook is the source of truth. The worker grants the session plan only when the signature, test mode, paid status, the server price for that plan, `wordseek_plus` metadata, and a Checkout Session this worker created all match. A legacy session with no plan id still grants the earlier one-time Plus purchase. An event cannot relabel that session as a cheaper plan.
 5. The client confirms with the session id and nonce, including after a page reload, and stores a signed server token.
 6. A full refund is stored by payment intent even if it arrives before the paid event. The purchase insert decides paid or refunded in the same statement, so a refund that lands during grant cannot leave the purchase paid. A refunded purchase stays refunded. Later entitlement checks lock Plus.
 7. Restore asks for the checkout email and always returns the same generic message after the same minimum response time. Lookup, token write, and email send happen after the response. No token is written for an invalid, unknown, or rate limited email. Expired restore tokens are deleted. A send failure does not change the response. Local mode writes a one-time restore link to the local mailbox.
@@ -121,7 +124,55 @@ In Stripe test mode, add an endpoint at `https://<worker-host>/v1/webhooks/strip
 
 - `checkout.session.completed`
 - `checkout.session.async_payment_succeeded`
+- `invoice.paid`
+- `invoice.payment_failed`
+- `customer.subscription.updated`
+- `customer.subscription.deleted`
 - `charge.refunded`
+
+`invoice.paid` extends the paid period. `invoice.payment_failed` marks the plan past due and removes access until a later paid invoice. `customer.subscription.updated` with cancel at period end keeps access until that period ends. `customer.subscription.deleted` ends access. A full refund inside 14 days of that charge removes only that purchase. A refund after the window does not.
+
+### Stripe API version
+
+The sandbox account `acct_1Usk1NJZ4JL8oImu` could not be read from this repo. No Stripe secret is stored here, and the local Wrangler login expired on December 31, 2026, so the account default and the webhook endpoint version are unknown.
+
+Every Stripe request from the Worker sends `Stripe-Version: 2025-03-31.basil`. Set the test webhook endpoint to that same version so payload shapes stay fixed. The Worker also accepts the older field names from an endpoint created before Basil.
+
+Basil (`2025-03-31.basil`) moved these fields. The Worker reads both shapes:
+
+- `subscription.current_period_end` and `current_period_start` on the subscription, or on `subscription.items.data[]`
+- `invoice.subscription`, or `invoice.parent.subscription_details.subscription` when `invoice.parent.type` is `subscription_details`
+- `invoice.payment_intent`, or `invoice_payment.payment.payment_intent` from `GET /v1/invoice_payments` when the event omits it
+- Checkout Sessions in `mode=subscription` leave `payment_intent` null. The Worker stores the invoice payment's payment intent so a refund can match, including a refund that arrives before the purchase
+- `charge.invoice` on older charges, and `charge.payment_intent` plus the invoice payment list on newer charges. If the stored payment intent is missing, the Worker follows that link to the invoice and subscription
+
+Do not switch the Stripe account to live mode.
+
+The manage screen calls `POST /v1/billing/portal` with the device entitlement token. The worker ignores any customer id in the body and opens the Stripe customer portal for the customer stored on that player's own purchase. A bad token is rejected. A legacy purchase with no Stripe customer has no portal. Canceling in the portal keeps access until the paid period ends.
+
+No new secret is required. Prices are sent as inline `price_data` on the Checkout Session, so there is no price id variable. The existing secret names stay:
+
+- `STRIPE_SECRET_KEY` (`sk_test_` only)
+- `STRIPE_WEBHOOK_SECRET`
+- `ENTITLEMENT_SIGNING_KEY`
+- `EMAIL_PEPPER`
+- `RESEND_API_KEY`
+
+Plain vars stay `PUBLIC_APP_URL`, `ALLOWED_ORIGINS`, and `RESEND_FROM`.
+
+Fresh local databases pick up the yearly columns from `schema.sql`. An existing D1 database needs `workers/plus/migrate-yearly.sql` once, run by hand. A second run fails on the duplicate columns. This repo does not deploy the Worker or run that migration.
+
+### Purchase, restore, then refund
+
+Open `https://agarman42.github.io/word-search/?plus=1` after the Pages build includes the worker URL.
+
+1. Buy a yearly plan with Stripe test card `4242 4242 4242 4242`, any future expiry, and any CVC. While `RESEND_FROM` is `WordSeek <onboarding@resend.dev>`, use the email address on the Resend account. Resend only delivers that sender to the account's own email. A verified sender is required before sending to buyers. Set that sender in `RESEND_FROM` and deploy the script again. The API key stays put.
+2. Confirm the paid games unlock on that device. Today's daily stays free either way.
+3. Open Manage or cancel and continue into the Stripe test customer portal. Only that buyer can open it.
+4. Restore before any refund. Ask for a restore link with the checkout email. The public reply is the same generic message for every email. The subject is `WordSeek restore link` and the body is only the link. Open the link. It loads `https://agarman42.github.io/word-search/?plus=1&restore=...` and finishes restore on that device.
+5. After restore works, refund the payment in full in the Stripe test dashboard within 14 days. The `charge.refunded` webhook removes that plan on the next refresh and leaves any other valid purchase in place.
+
+Do not switch the Stripe account to live mode.
 
 ### Deploy and health
 
@@ -132,15 +183,6 @@ From `workers/plus`, `npx wrangler deploy`. Note the `workers.dev` host. `GET ht
 GitHub Pages stays the frontend host. Add a repository variable named `VITE_PLUS_API_URL` (Settings, Secrets and variables, Actions, Variables). Set it to the worker origin only, for example `https://wordseek-plus.<account>.workers.dev`. No path and no query. The Deploy workflow passes `vars.VITE_PLUS_API_URL` into `npm run build`.
 
 If that variable is unset or empty, the build matches today: a normal visit hides Plus, and `?plus=1` keeps the local test adapter. Do not set `VITE_PLUS_ENABLED` on the Pages build. Changing the variable needs a new Pages build. This repository does not set the variable.
-
-### Purchase, restore, then refund
-
-Open `https://agarman42.github.io/word-search/?plus=1` after the Pages build includes the worker URL.
-
-1. Buy Plus for $4.99 with Stripe test card `4242 4242 4242 4242`, any future expiry, and any CVC. While `RESEND_FROM` is `WordSeek <onboarding@resend.dev>`, use the email address on the Resend account. Resend only delivers that sender to the account's own email. A verified sender is required before sending to buyers. Set that sender in `RESEND_FROM` and deploy the script again. The API key stays put.
-2. Confirm Plus unlocks on that device.
-3. Restore before any refund. Ask for a restore link with the checkout email. The public reply is the same generic message for every email. The subject is `WordSeek restore link` and the body is only the link. Open the link. It loads `https://agarman42.github.io/word-search/?plus=1&restore=...` and finishes restore on that device.
-4. After restore works, refund the payment in full in the Stripe test dashboard. The `charge.refunded` webhook locks Plus on the next refresh.
 
 The worker does not log API keys, email addresses, or restore tokens. A non-success response from Resend is a send failure and does not change the public restore reply.
 
@@ -172,5 +214,5 @@ In review mode:
 
 Draft pages live in the app under Settings and on the landing page. They are plain-language drafts, not legal advice.
 Production drafts describe free play, local storage, caching, Google Fonts, GitHub Pages hosting, the seller, and support.
-Review mode adds Plus, the $4.99 price, the 14 day refund policy, test checkout, hashed checkout email, and restore.
+Review mode adds Plus, the yearly prices, renewal and cancellation, the 14 day refund policy, test checkout, hashed checkout email, and restore.
 The refund policy and support address each appear once on the review terms draft.

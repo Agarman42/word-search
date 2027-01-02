@@ -144,7 +144,7 @@ async function reviewPage(browser, viewport) {
   await page.locator('[data-game-switcher]').waitFor();
   await page.waitForFunction(() => document.fonts.ready.then(() => true));
   const version = await page.locator('.version-footer').innerText();
-  if (!version.includes('2.23.0')) throw new Error(`Version footer missing 2.23.0: ${version}`);
+  if (!version.includes('2.24.0')) throw new Error(`Version footer missing 2.24.0: ${version}`);
   return page;
 }
 
@@ -315,7 +315,7 @@ async function main() {
       throw new Error(`Normal visitor can see a gated game: ${JSON.stringify(leaked)}`);
     }
     const visitorVersion = await visitor.locator('.version-footer').innerText();
-    if (!visitorVersion.includes('2.23.0')) throw new Error(`Visitor version missing 2.23.0: ${visitorVersion}`);
+    if (!visitorVersion.includes('2.24.0')) throw new Error(`Visitor version missing 2.24.0: ${visitorVersion}`);
     await shot(visitor, 'normal-visitor.png');
     await visitor.close();
     console.log('proof ok');

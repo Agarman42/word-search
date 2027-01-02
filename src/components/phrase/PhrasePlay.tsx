@@ -47,6 +47,7 @@ import {
 import { nextPhrasePlay, type ClearState } from '../../lib/nextPuzzle';
 import { IconBack, LogoMark } from '../Icons';
 import { HowToButton, HowToPlay, useHowToIntro } from '../HowToPlay';
+import { loadPhrasePrefs } from '../../lib/phrase/prefs';
 import { PhraseBoard } from './PhraseBoard';
 import { PhraseComplete } from './PhraseComplete';
 import { PhraseKeyboard } from './PhraseKeyboard';
@@ -223,6 +224,7 @@ export function PhrasePlay({
   const [personalBest, setPersonalBest] = useState(false);
   const [milestoneNote, setMilestoneNote] = useState('');
   const [phraseLines, setPhraseLines] = useState<PhraseRecap[]>(started.phrases);
+  const [largeKeys] = useState(() => loadPhrasePrefs().largeKeys);
   const help = useHowToIntro('phrase');
   const pauseStartedRef = useRef<number | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -603,7 +605,7 @@ export function PhrasePlay({
   return (
     <div
       ref={rootRef}
-      className="pf-play"
+      className={`pf-play${largeKeys ? ' pf-large-keys' : ''}`}
       tabIndex={-1}
       data-pf-play
       data-pf-mode={mode}

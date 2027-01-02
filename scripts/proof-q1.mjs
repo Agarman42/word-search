@@ -104,7 +104,7 @@ async function openHome(page, dark) {
   await page.locator('[data-game-switcher]').waitFor();
   await page.waitForFunction(() => document.fonts.ready.then(() => true));
   const version = await page.locator('.version-footer').innerText();
-  if (!version.includes('2.23.0')) throw new Error(`Version footer missing 2.23.0: ${version}`);
+  if (!version.includes('2.24.0')) throw new Error(`Version footer missing 2.24.0: ${version}`);
   if (dark) {
     await page.getByRole('button', { name: 'Switch to dark background' }).click();
     await page.waitForFunction(() => document.documentElement.classList.contains('theme-dark'));

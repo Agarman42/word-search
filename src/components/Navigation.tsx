@@ -17,7 +17,7 @@ const NAV_ITEMS: { id: Screen; label: string; Icon: ComponentType<{ size?: numbe
 const PUZZLE_SCREENS: Screen[] = ['puzzles', 'categories', 'packs', 'atlas', 'weekly', 'achievements'];
 
 function resolveNavScreen(screen: Screen): Screen | null {
-  if (screen === 'plus') return null;
+  if (screen === 'plus' || screen === 'manage') return null;
   if (screen === 'home' || screen === 'stats' || screen === 'settings') return screen;
   if (screen === 'archive' || screen === 'games' || screen === 'phrase' || screen === 'crossword') return 'home';
   if (screen === 'privacy' || screen === 'terms') return 'settings';
