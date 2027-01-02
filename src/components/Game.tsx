@@ -965,7 +965,8 @@ export function Game({
           wordsFound={foundWords.size}
           wrongAttempts={wrongAttempts}
           isPerfect={wrongAttempts === 0 && !isBlitz}
-          newAchievement={newAchievement}
+          newAchievement={hintUsed ? null : newAchievement}
+          revealed={hintUsed}
           isDaily={isDaily}
           isPack={isPack}
           category={category}

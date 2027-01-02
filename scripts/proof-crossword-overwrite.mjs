@@ -219,7 +219,7 @@ async function openReview(browser, time) {
   await page.clock.resume();
   await page.locator('[data-game-switcher]').waitFor();
   const version = await page.locator('.version-footer').innerText();
-  if (!version.includes('2.21.1')) throw new Error(`Version footer missing 2.21.1: ${version}`);
+  if (!version.includes('2.22.0')) throw new Error(`Version footer missing 2.22.0: ${version}`);
   await page.locator('[data-games-crossword]').click();
   await page.locator('[data-xw-hub]').waitFor();
   return page;

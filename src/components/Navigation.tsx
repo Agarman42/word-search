@@ -16,10 +16,11 @@ const NAV_ITEMS: { id: Screen; label: string; Icon: ComponentType<{ size?: numbe
 
 const PUZZLE_SCREENS: Screen[] = ['puzzles', 'categories', 'packs', 'atlas', 'weekly', 'achievements'];
 
-function resolveNavScreen(screen: Screen): Screen {
+function resolveNavScreen(screen: Screen): Screen | null {
+  if (screen === 'plus') return null;
   if (screen === 'home' || screen === 'stats' || screen === 'settings') return screen;
   if (screen === 'archive' || screen === 'games' || screen === 'phrase' || screen === 'crossword') return 'home';
-  if (screen === 'plus' || screen === 'privacy' || screen === 'terms') return 'settings';
+  if (screen === 'privacy' || screen === 'terms') return 'settings';
   if (PUZZLE_SCREENS.includes(screen)) return 'puzzles';
   return 'home';
 }
@@ -28,15 +29,17 @@ export function Navigation({ screen, onNavigate, hide = false }: NavigationProps
   if (hide || screen === 'game') return null;
 
   const navScreen = resolveNavScreen(screen);
-  const activeIndex = NAV_ITEMS.findIndex((n) => n.id === navScreen);
+  const activeIndex = navScreen ? NAV_ITEMS.findIndex((n) => n.id === navScreen) : -1;
 
   return (
     <nav className="bottom-nav-dock">
       <div className="bottom-nav nav-4">
-        <div
-          className="nav-indicator"
-          style={{ '--nav-index': activeIndex, '--nav-count': 4 } as React.CSSProperties}
-        />
+        {activeIndex >= 0 && (
+          <div
+            className="nav-indicator"
+            style={{ '--nav-index': activeIndex, '--nav-count': 4 } as React.CSSProperties}
+          />
+        )}
         {NAV_ITEMS.map((item) => (
           <button
             key={item.id}

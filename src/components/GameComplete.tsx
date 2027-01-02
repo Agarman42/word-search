@@ -44,6 +44,7 @@ interface GameCompleteProps {
   offerPlus?: boolean;
   onOpenPlus?: () => void;
   hideHomeLink?: boolean;
+  revealed?: boolean;
 }
 
 export function GameComplete({
@@ -83,14 +84,26 @@ export function GameComplete({
   offerPlus = false,
   onOpenPlus,
   hideHomeLink = false,
+  revealed = false,
 }: GameCompleteProps) {
   const [challengeCopied, setChallengeCopied] = useState(false);
   const [resultCopied, setResultCopied] = useState(false);
-  const headline = isBlitz
-    ? wordsFound > 0
-      ? 'Blitz complete!'
-      : 'Time is up'
-    : 'You found them all!';
+  const headline = revealed
+    ? 'Revealed'
+    : isBlitz
+      ? wordsFound > 0
+        ? 'Blitz complete!'
+        : 'Time is up'
+      : 'You found them all!';
+  const eyebrow = revealed
+    ? 'Revealed'
+    : isBlitz
+      ? "Time's up"
+      : isDaily
+        ? 'Daily complete'
+        : isPack
+          ? 'Level clear'
+          : 'Puzzle solved';
 
   const handleCopyChallenge = async () => {
     if (!onCopyChallenge) return;
@@ -107,8 +120,8 @@ export function GameComplete({
   };
 
   return (
-    <div className="game-complete-overlay">
-      {!reduceMotion && (
+    <div className="game-complete-overlay" data-ws-outcome={revealed ? 'revealed' : 'solved'}>
+      {!reduceMotion && !revealed && (
         <div className="confetti" aria-hidden="true">
           {Array.from({ length: 28 }).map((_, i) => {
             const colors = confettiColors?.length
@@ -139,12 +152,22 @@ export function GameComplete({
             )}
           </div>
           <p className="complete-eyebrow">
-            {isBlitz ? "Time's up" : isDaily ? 'Daily complete' : isPack ? 'Level clear' : 'Puzzle solved'}
-            {!isDaily && modeLabel ? ` · ${modeLabel}` : ''}
+            {eyebrow}
+            {!revealed && !isDaily && modeLabel ? ` · ${modeLabel}` : ''}
           </p>
           <h2 className="complete-headline">{headline}</h2>
-          <p className="complete-message">{completionMsg}</p>
+          {!revealed && <p className="complete-message">{completionMsg}</p>}
         </div>
+
+        {!revealed && newAchievement && (
+          <div className="complete-achievement-banner">
+            <AchievementIcon id={newAchievement.id} size={24} />
+            <div>
+              <span className="complete-ach-eyebrow">New achievement</span>
+              <span className="complete-ach-title">{newAchievement.title}</span>
+            </div>
+          </div>
+        )}
 
         <div className="complete-hero-stat">
           <span className="complete-hero-value">
@@ -166,7 +189,7 @@ export function GameComplete({
           </div>
         </div>
 
-        {isPerfect && (
+        {isPerfect && !revealed && (
           <div className="complete-flawless-chip">
             <IconDiamond size={14} />
             Flawless run, zero misses
@@ -183,7 +206,7 @@ export function GameComplete({
           </div>
         )}
 
-        {isDaily && (
+        {isDaily && !revealed && (
           <div className="complete-return-card">
             {dailyStreak > 0 && (
               <p className="complete-return-streak">
@@ -197,16 +220,6 @@ export function GameComplete({
             {nextDailyIn && (
               <p className="complete-return-wait">Next daily in {nextDailyIn}</p>
             )}
-          </div>
-        )}
-
-        {newAchievement && (
-          <div className="complete-achievement-banner">
-            <AchievementIcon id={newAchievement.id} size={24} />
-            <div>
-              <span className="complete-ach-eyebrow">New achievement</span>
-              <span className="complete-ach-title">{newAchievement.title}</span>
-            </div>
           </div>
         )}
 

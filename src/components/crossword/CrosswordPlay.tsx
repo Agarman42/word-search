@@ -157,8 +157,9 @@ export function CrosswordPlay({
       const trackBest = midi || storageKey.startsWith('daily:');
       const beforeMs = beforeStats.bestDailyMs;
       const afterMs = afterStats.bestDailyMs;
-      setPersonalBest(trackBest && afterMs != null && (beforeMs == null || afterMs < beforeMs));
-      setMilestoneNote(freshMilestoneNote(beforeMiles, crosswordMilestones(nextState)));
+      const assisted = run.revealsUsed > 0;
+      setPersonalBest(!assisted && trackBest && afterMs != null && (beforeMs == null || afterMs < beforeMs));
+      setMilestoneNote(assisted ? '' : freshMilestoneNote(beforeMiles, crosswordMilestones(nextState)));
       saveCrosswordProgress(nextState);
       return;
     }
@@ -508,6 +509,7 @@ export function CrosswordPlay({
           }
           elapsedMs={play.elapsedMs}
           reveals={play.revealsUsed}
+          revealed={play.revealsUsed > 0}
           personalBest={personalBest}
           milestoneNote={milestoneNote}
           reduceMotion={reduceMotion}

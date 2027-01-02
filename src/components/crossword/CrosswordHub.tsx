@@ -9,7 +9,7 @@ import {
   loadCrosswordProgress,
   midiKey,
 } from '../../lib/crossword/storage';
-import { crosswordMilestoneLine } from '../../lib/gameMilestones';
+import { crosswordMilestoneLine, midiNoRevealBadge } from '../../lib/gameMilestones';
 import { IconBack } from '../Icons';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -26,6 +26,7 @@ interface CrosswordHubProps {
   onBack: () => void;
   onPlayDaily: () => void;
   onPlayMidi: () => void;
+  onPlayClassic: () => void;
   onOpenArchive: () => void;
   onOpenPlus: () => void;
 }
@@ -37,6 +38,7 @@ export function CrosswordHub({
   onBack,
   onPlayDaily,
   onPlayMidi,
+  onPlayClassic,
   onOpenArchive,
   onOpenPlus,
 }: CrosswordHubProps) {
@@ -48,7 +50,10 @@ export function CrosswordHub({
   const streak = crosswordDailyStreak(progress, date);
   let status = 'New puzzle';
   let action = 'Play';
-  if (clear) {
+  if (clear?.outcome === 'revealed') {
+    status = 'Revealed';
+    action = 'Play again';
+  } else if (clear) {
     status = `Solved ${formatTime(clear.timeMs)}`;
     action = 'Play again';
   } else if (active && active.letters.some(Boolean)) {
@@ -66,7 +71,10 @@ export function CrosswordHub({
   const midiActive = savedMidi && !savedMidi.done && midiPuzzle && savedMidi.revision === midiPuzzle.revision ? savedMidi : null;
   let midiStatus = saturday ? 'Saturday puzzle' : midiOpen ? 'Full set' : 'Free on Saturday';
   let midiAction = midiOpen ? (saturday ? 'Play' : 'Browse') : 'Plus';
-  if (midiFreeToday && midiClear) {
+  if (midiFreeToday && midiClear?.outcome === 'revealed') {
+    midiStatus = 'Revealed';
+    midiAction = 'Play again';
+  } else if (midiFreeToday && midiClear) {
     midiStatus = `Solved ${formatTime(midiClear.timeMs)}`;
     midiAction = 'Play again';
   } else if (midiFreeToday && midiActive && midiActive.letters.some(Boolean)) {
@@ -74,6 +82,8 @@ export function CrosswordHub({
     midiAction = 'Resume';
   }
   const midiStreak = crosswordMidiStreak(progress, date);
+  const midiClean = midiNoRevealBadge(progress);
+  const classicOpen = hasPlus || !commerceEnabled;
 
   return (
     <div className="screen xw-hub" data-xw-hub>
@@ -86,7 +96,31 @@ export function CrosswordHub({
           <p className="wheel-hub-sub">Choose a grid size.</p>
         </div>
       </header>
-      <div className="wheel-hub-grid" data-xw-sizes>
+      <div data-xw-sizes>
+      <div className="xw-size-picker" role="group" aria-label="Grid size">
+        <button
+          type="button"
+          className="btn btn-glass"
+          data-xw-size="4"
+          onClick={() => (classicOpen ? onPlayClassic() : onOpenPlus())}
+        >
+          <span>4x4</span>
+          {!classicOpen && <span className="plus-lock-chip xw-lock">Plus</span>}
+        </button>
+        <button type="button" className="btn btn-glass" data-xw-size="5" onClick={onPlayDaily}>
+          5x5
+        </button>
+        <button
+          type="button"
+          className="btn btn-glass"
+          data-xw-size="7"
+          onClick={() => (midiOpen ? onPlayMidi() : onOpenPlus())}
+        >
+          <span>7x7</span>
+          {!midiOpen && <span className="plus-lock-chip xw-lock">Plus</span>}
+        </button>
+      </div>
+      <div className="wheel-hub-grid">
         <article className="panel-card wheel-hub-card">
           <span className="games-kicker">Mini</span>
           <h2 className="wheel-hub-card-title display-font">{shortDate(date)}</h2>
@@ -99,6 +133,7 @@ export function CrosswordHub({
         <article className="panel-card wheel-hub-card">
           <span className="games-kicker">
             Midi
+            {midiClean && <span className="xw-clean-badge" data-xw-no-reveals>No reveals</span>}
             {!midiOpen && <span className="plus-lock-chip xw-lock">Plus</span>}
           </span>
           <h2 className="wheel-hub-card-title display-font">{midiFreeToday ? shortDate(date) : 'Midi'}</h2>
@@ -121,6 +156,7 @@ export function CrosswordHub({
             {midiAction}
           </button>
         </article>
+      </div>
       </div>
       <button
         type="button"

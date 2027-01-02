@@ -1,5 +1,28 @@
 export const SOLVE_TIME_LABELS = ['<1m', '1-3m', '3-5m', '5m+'] as const;
 
+export function wordSearchSolveTimes(stats: {
+  dailyResults?: Record<string, { timeMs: number }>;
+  recentGames?: { timeMs: number; usedHint?: boolean; isDaily?: boolean }[];
+}): number[] {
+  const daily = Object.values(stats.dailyResults ?? {}).map((row) => row.timeMs);
+  const other = (stats.recentGames ?? [])
+    .filter((game) => !game.usedHint && !game.isDaily)
+    .map((game) => game.timeMs);
+  return [...daily, ...other];
+}
+
+export function crosswordSolveTimes(clears: Record<string, { timeMs: number; outcome?: string }>): number[] {
+  return Object.values(clears)
+    .filter((clear) => clear.outcome !== 'revealed')
+    .map((clear) => clear.timeMs);
+}
+
+export function phraseSolveTimes(clears: Record<string, { outcome?: string; timeMs?: number }>): number[] {
+  return Object.values(clears)
+    .filter((clear) => clear.outcome !== 'failed' && typeof clear.timeMs === 'number')
+    .map((clear) => clear.timeMs as number);
+}
+
 const ONE_MIN = 60_000;
 const THREE_MIN = 180_000;
 const FIVE_MIN = 300_000;

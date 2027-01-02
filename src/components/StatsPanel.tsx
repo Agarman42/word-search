@@ -8,6 +8,7 @@ import {
   crosswordBestStreak,
   crosswordCleanSolves,
   crosswordMilestones,
+  midiNoRevealBadge,
   milestoneSummary,
   phraseBestStreak,
   phraseCleanSolves,
@@ -25,6 +26,32 @@ import {
 import { DailyCalendar } from './DailyCalendar';
 import { getPlusStatsSummary } from '../lib/plus/stats';
 import { shouldShowPlusOffer } from '../lib/plus/placement';
+import {
+  SOLVE_TIME_LABELS,
+  bucketSolveTimes,
+  crosswordSolveTimes,
+  phraseSolveTimes,
+  wordSearchSolveTimes,
+} from '../lib/solveTimes';
+
+function TimeSpread({ label, times }: { label: string; times: number[] }) {
+  const counts = bucketSolveTimes(times);
+  const peak = Math.max(...counts, 1);
+  return (
+    <div className="time-spread-game" data-time-game={label}>
+      <span className="time-spread-name">{label}</span>
+      <div className="time-bars" aria-hidden="true">
+        {SOLVE_TIME_LABELS.map((bucket, index) => (
+          <div key={bucket} className="time-bar">
+            <span className="time-bar-count">{counts[index]}</span>
+            <span className="time-bar-fill" style={{ height: `${Math.max(4, (counts[index] / peak) * 28)}px` }} />
+            <span className="time-bar-label">{bucket}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function OtherGameStats() {
   const today = todayString();
@@ -60,6 +87,9 @@ function OtherGameStats() {
             <div className="record-row"><span>Clean solves</span><span>{crosswordCleanSolves(cross)}</span></div>
             <div className="record-row"><span>Midi solved</span><span>{cross.midiStats.solved}</span></div>
             <div className="record-row"><span>Milestones</span><span>{milestoneSummary(crosswordMilestones(cross), 5)}</span></div>
+            {midiNoRevealBadge(cross) && (
+              <div className="record-row" data-xw-no-reveals><span>Midi</span><span>No reveals</span></div>
+            )}
           </div>
         </>
       )}
@@ -190,6 +220,15 @@ export function StatsPanel({
       )}
 
       <OtherGameStats />
+
+      <section className="stats-section" data-time-spread>
+        <h3>Solve times</h3>
+        <div className="time-spread">
+          <TimeSpread label="Word search" times={wordSearchSolveTimes(stats)} />
+          <TimeSpread label="Phrase Flip" times={phraseSolveTimes(loadPhraseProgress().clears)} />
+          <TimeSpread label="Crossword" times={crosswordSolveTimes(loadCrosswordProgress().clears)} />
+        </div>
+      </section>
 
       <section className="stats-section">
         <h3>Records</h3>

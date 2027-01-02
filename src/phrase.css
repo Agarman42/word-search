@@ -15,19 +15,6 @@
 
 .app[data-screen='phraseplay'] .plus-review-bar {
   margin: 6px 10px 8px;
-  gap: 8px;
-}
-
-.app[data-screen='phraseplay'] .plus-review-chip,
-.app[data-screen='phraseplay'] .review-unlock {
-  margin: 0;
-  padding: 2px 8px;
-  font-size: 0.66rem;
-  line-height: 1.2;
-}
-
-.app[data-screen='phraseplay'] .review-unlock-kicker {
-  display: none;
 }
 
 .app[data-screen='phraseplay'] .version-footer {
