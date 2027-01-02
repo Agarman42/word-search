@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkAchievements, createDefaultAchievements } from './achievements';
+import { shareTextForHomeDaily } from './share';
 import {
   SCHEMA_VERSION,
   STORAGE_BACKUP_KEY,
@@ -102,6 +103,7 @@ describe('storage resilience', () => {
     expect(daily.totalPuzzlesCompleted).toBe(2);
     expect(daily.completedDailyDates).toContain('2026-12-29');
     expect(daily.dailyResults?.['2026-12-29']?.timeMs).toBe(18000);
+    expect(daily.dailyResults?.['2026-12-29']?.usedHint).toBe(true);
 
     const unlocked = checkAchievements(
       createDefaultAchievements(),
@@ -110,8 +112,22 @@ describe('storage resilience', () => {
     );
     expect(unlocked.find((item) => item.id === 'hint_used')?.unlockedAt).toBeTruthy();
     expect(unlocked.find((item) => item.id === 'first_puzzle')?.unlockedAt).toBeTruthy();
-    expect(unlocked.find((item) => item.id === 'perfect')?.unlockedAt).toBeTruthy();
+    expect(unlocked.find((item) => item.id === 'perfect')?.unlockedAt ?? null).toBeNull();
     expect(unlocked.find((item) => item.id === 'speed_5')?.unlockedAt).toBeTruthy();
+
+    const kept = checkAchievements(
+      unlocked.map((item) => (item.id === 'perfect' ? { ...item, unlockedAt: 50 } : item)),
+      daily,
+      dailyRecord({ usedHint: true, mode: 'timed', timeMs: 20000, wrongAttempts: 0 }),
+    );
+    expect(kept.find((item) => item.id === 'perfect')?.unlockedAt).toBe(50);
+
+    const clean = checkAchievements(
+      createDefaultAchievements(),
+      daily,
+      dailyRecord({ mode: 'timed', timeMs: 20000, wrongAttempts: 0 }),
+    );
+    expect(clean.find((item) => item.id === 'perfect')?.unlockedAt).toBeTruthy();
   });
 
   it('does not count a full reveal as a solve or personal best', () => {
@@ -142,6 +158,95 @@ describe('storage resilience', () => {
     expect(achievements.find((item) => item.id === 'perfect')?.unlockedAt ?? null).toBeNull();
     expect(achievements.find((item) => item.id === 'speed_2')?.unlockedAt ?? null).toBeNull();
     expect(achievements.find((item) => item.id === 'first_puzzle')?.unlockedAt ?? null).toBeNull();
+  });
+
+  it('shares a hinted daily from Home after reload and keeps a clean daily flawless', () => {
+    const empty = loadAppState();
+    let stats = recordGameCompletion(empty.stats, dailyRecord({
+      id: 'clean',
+      dailyDate: '2026-12-28',
+      completedAt: Date.parse('2026-12-28T18:00:00'),
+      wrongAttempts: 0,
+      timeMs: 30000,
+    }));
+    stats = recordGameCompletion(stats, dailyRecord({
+      id: 'hinted',
+      usedHint: true,
+      wrongAttempts: 0,
+      timeMs: 40000,
+    }));
+    expect(stats.dailyResults?.['2026-12-29']?.usedHint).toBe(true);
+    expect(stats.dailyResults?.['2026-12-29']?.revealed).toBe(false);
+    expect(stats.dailyResults?.['2026-12-28']?.usedHint).toBe(false);
+
+    saveAppState({ ...empty, stats });
+    const reloaded = loadAppState().stats;
+    const hintedText = shareTextForHomeDaily('2026-12-29', reloaded, 4);
+    const cleanText = shareTextForHomeDaily('2026-12-28', reloaded, 3, '2026-12-29');
+    expect(hintedText).toContain('0 misses');
+    expect(hintedText?.toLowerCase()).not.toContain('flawless');
+    expect(hintedText?.toLowerCase()).not.toContain('perfect');
+    expect(hintedText).not.toContain('💎');
+    expect(cleanText).toContain('flawless');
+    expect(cleanText).toContain('💎');
+  });
+
+  it('backfills a hint onto an older daily result and Home copy uses it', () => {
+    const completedAt = Date.parse('2026-12-29T18:00:00');
+    store.set(
+      STORAGE_KEY,
+      JSON.stringify({
+        schemaVersion: 3,
+        settings: {},
+        achievements: [],
+        stats: {
+          completedDailyDates: ['2026-12-29'],
+          dailyResults: {
+            '2026-12-29': {
+              timeMs: 40000,
+              wrongAttempts: 0,
+              completedAt,
+              wordLengths: [7, 6],
+              dailyNumber: 363,
+            },
+          },
+          recentGames: [dailyRecord({
+            usedHint: true,
+            wrongAttempts: 0,
+            timeMs: 40000,
+            completedAt,
+            wordLengths: [7, 6],
+          })],
+        },
+      }),
+    );
+
+    const reloaded = loadAppState().stats;
+    expect(reloaded.dailyResults?.['2026-12-29']?.timeMs).toBe(40000);
+    expect(reloaded.dailyResults?.['2026-12-29']?.usedHint).toBe(true);
+    const text = shareTextForHomeDaily('2026-12-29', reloaded, 2);
+    expect(text).toContain('0 misses');
+    expect(text).not.toContain('💎');
+
+    const unsaved = shareTextForHomeDaily('2026-12-29', {
+      dailyResults: {
+        '2026-12-29': {
+          timeMs: 40000,
+          wrongAttempts: 0,
+          completedAt,
+          wordLengths: [7, 6],
+          dailyNumber: 363,
+        },
+      },
+      recentGames: [dailyRecord({
+        usedHint: true,
+        wrongAttempts: 0,
+        timeMs: 40000,
+        completedAt,
+      })],
+    }, 2);
+    expect(unsaved).not.toContain('💎');
+    expect(unsaved?.toLowerCase()).not.toContain('flawless');
   });
 
   it('records the first daily result and keeps it on replay', () => {

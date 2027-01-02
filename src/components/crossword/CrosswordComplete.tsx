@@ -1,5 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { formatTime } from '../../lib/gameLogic';
+import { revealLabel } from '../../lib/microcopy';
 import { copyToClipboard } from '../../lib/share';
 import { crosswordClassicStreak, crosswordDailyStreak, crosswordMidiStreak, loadCrosswordProgress } from '../../lib/crossword/storage';
 import { IconTrophy } from '../Icons';
@@ -67,7 +68,7 @@ export function CrosswordComplete({ date, label, kind, elapsedMs, reveals, revea
             )}
             <div className="complete-stat-pill">
               <span className="complete-stat-pill-val">{reveals}</span>
-              <span className="complete-stat-pill-lbl">Reveals</span>
+              <span className="complete-stat-pill-lbl">{revealLabel(reveals)}</span>
             </div>
           </div>
           {!revealed && personalBest && <p className="finish-note" data-xw-best>New personal best</p>}

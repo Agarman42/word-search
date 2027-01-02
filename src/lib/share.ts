@@ -1,8 +1,10 @@
-import type { CategoryId, ChallengeParams, GameRecord, PuzzleOptions } from '../types';
+import type { CategoryId, ChallengeParams, DailyResult, GameRecord, PuzzleOptions } from '../types';
 import { getDailyNumber } from './daily';
+import { backfillDailyResultFlags } from './dailyCompletion';
 import { APP_NAME } from './brand';
 import { encodeChallengePayload } from './challenge';
 import { formatTime } from './gameLogic';
+import { isFlawlessResult } from './microcopy';
 import { buildShareEmojiGrid } from './shareGrid';
 
 export interface ShareTextExtras {
@@ -15,12 +17,12 @@ export function generateShareText(
   dailyNumber?: number,
   extras: ShareTextExtras = {},
 ): string {
-  const emoji = record.wrongAttempts === 0 ? '💎' : '✦';
+  const clean = isFlawlessResult(record);
+  const emoji = clean ? '💎' : '✦';
   const time = formatTime(record.timeMs);
-  const mistakes =
-    record.wrongAttempts === 0
-      ? 'flawless'
-      : `${record.wrongAttempts} miss${record.wrongAttempts > 1 ? 'es' : ''}`;
+  const mistakes = clean
+    ? 'flawless'
+    : `${record.wrongAttempts} miss${record.wrongAttempts === 1 ? '' : 'es'}`;
   const grid = extras.wordLengths?.length ? `${buildShareEmojiGrid(extras.wordLengths)}\n` : '';
   const streak =
     extras.streak && extras.streak > 0 ? ` · ${extras.streak}-day streak` : '';
@@ -35,7 +37,14 @@ export function generateShareText(
 
 export function generateDailyShareText(
   dateStr: string,
-  result: { timeMs: number; wrongAttempts: number; wordLengths?: number[]; dailyNumber?: number },
+  result: {
+    timeMs: number;
+    wrongAttempts: number;
+    wordLengths?: number[];
+    dailyNumber?: number;
+    usedHint?: boolean;
+    revealed?: boolean;
+  },
   streak = 0,
 ): string {
   const record: GameRecord = {
@@ -49,11 +58,31 @@ export function generateDailyShareText(
     completedAt: Date.now(),
     isDaily: true,
     dailyDate: dateStr,
+    ...(result.usedHint ? { usedHint: true } : {}),
+    ...(result.revealed ? { revealed: true } : {}),
   };
   return generateShareText(record, result.dailyNumber ?? getDailyNumber(dateStr), {
     streak,
     wordLengths: result.wordLengths,
   });
+}
+
+/** Home Copy result. A current-day result with no stored flag can still use its recent game. */
+export function shareTextForHomeDaily(
+  dateStr: string,
+  stats: {
+    dailyResults?: Partial<Record<string, DailyResult | undefined>>;
+    recentGames?: GameRecord[];
+  },
+  streak = 0,
+  today = dateStr,
+): string | null {
+  const stored = stats.dailyResults?.[dateStr];
+  if (!stored) return null;
+  const result = dateStr === today
+    ? backfillDailyResultFlags(dateStr, stored, stats.recentGames)
+    : stored;
+  return generateDailyShareText(dateStr, result, streak);
 }
 
 export function generateChallengeUrl(

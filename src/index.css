@@ -18,7 +18,7 @@
   --accent-gradient-to: #4c1d95;
   --accent-gradient: linear-gradient(135deg, var(--accent-gradient-from), var(--accent-gradient-to));
   --on-accent: #ffffff;
-  --scroll-pad: calc(64px + 24px + var(--version-height) + var(--dock-offset) + env(safe-area-inset-bottom, 0px));
+  --scroll-pad: calc(var(--nav-height) + var(--version-height) + 48px + var(--safe-bottom));
   --cyan: #22d3ee;
   --success: #34d399;
   --error: #f87171;
@@ -37,7 +37,7 @@
   --dock-offset: 16px;
   --version-height: 26px;
   --chrome-bottom: calc(
-    var(--nav-height) + var(--dock-offset) + var(--version-height) + var(--safe-bottom)
+    var(--nav-height) + var(--version-height) + 32px + var(--safe-bottom)
   );
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
@@ -1300,12 +1300,12 @@ html.theme-dark .game-complete-overlay {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: linear-gradient(135deg, #7c3aed, #0891b2);
-  box-shadow: 0 8px 24px rgba(124, 58, 237, 0.35);
+  background: var(--accent-gradient);
+  box-shadow: 0 8px 24px var(--accent-glow);
   animation: completeRingPop 0.5s var(--ease-spring) 0.1s both;
 }
 
-.complete-check-icon { color: #fff; }
+.complete-check-icon { color: var(--on-accent); }
 
 @keyframes completeRingPop {
   from { transform: scale(0.5); opacity: 0; }
@@ -1514,7 +1514,7 @@ html.theme-dark .complete-achievement-banner {
 .difficulty-grid .mode-btn {
   width: 100%;
   height: 100%;
-  min-height: 44px;
+  min-height: 82px;
   box-sizing: border-box;
 }
 
@@ -1565,6 +1565,7 @@ html.theme-dark .complete-achievement-banner {
 
 .mode-label { font-weight: 600; font-size: 0.92rem; }
 .mode-desc { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+.mode-btn.active .mode-desc { color: #4a453c; }
 
 .toggle-row {
   display: flex;
@@ -1762,7 +1763,7 @@ html.theme-dark .complete-achievement-banner {
   background: rgba(52, 211, 153, 0.05);
 }
 
-.achievement-card.locked { opacity: 0.5; }
+.achievement-card.locked { opacity: 0.82; }
 
 .achievement-icon {
   font-size: 1.4rem;
@@ -1778,13 +1779,24 @@ html.theme-dark .complete-achievement-banner {
 
 .bottom-nav-dock {
   position: fixed;
-  /* Sit above the version stamp at the very bottom */
-  bottom: calc(var(--version-height) + var(--dock-offset) + var(--safe-bottom));
+  bottom: 0;
   left: 50%;
   transform: translateX(-50%);
-  width: calc(100% - 32px);
-  max-width: 488px;
+  width: 100%;
+  max-width: 520px;
   z-index: 50;
+  pointer-events: none;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: calc(16px + var(--version-height) + 8px) 16px calc(8px + var(--safe-bottom));
+  background: linear-gradient(to bottom, transparent 0, var(--bg) 16px, var(--bg) 100%);
+}
+
+.bottom-nav-dock .bottom-nav {
+  pointer-events: auto;
+  width: 100%;
 }
 
 .bottom-nav {
@@ -1865,13 +1877,17 @@ html.theme-dark .complete-achievement-banner {
   user-select: none;
 }
 
-/* Version sits at the very bottom of the screen (below tab bar) */
-.app:not([data-screen='game']) .version-footer {
-  bottom: calc(var(--safe-bottom) + 4px);
+/* Version sits in the opaque band, above the nav. Play screens pin it to the bottom. */
+.app:not([data-screen='game']):not([data-screen='phraseplay']):not([data-screen='crosswordplay']) .version-footer {
+  bottom: calc(var(--nav-height) + 16px + var(--safe-bottom));
+  z-index: 51;
 }
 
-.app[data-screen='game'] .version-footer {
+.app[data-screen='game'] .version-footer,
+.app[data-screen='phraseplay'] .version-footer,
+.app[data-screen='crosswordplay'] .version-footer {
   bottom: calc(var(--safe-bottom) + 4px);
+  z-index: 51;
 }
 
 .version-brand {
@@ -5398,7 +5414,9 @@ a:focus:not(:focus-visible) {
 .share-card-visual { max-width: 360px; }
 
 .share-visual-card {
-  background: linear-gradient(145deg, #1e1b4b, #312e81);
+  background:
+    radial-gradient(circle at 80% 0%, color-mix(in srgb, var(--accent) 48%, transparent), transparent 42%),
+    linear-gradient(160deg, #140f24, color-mix(in srgb, var(--accent) 42%, #140f24) 70%, color-mix(in srgb, var(--accent) 68%, #140f24));
   border-radius: var(--radius-lg);
   padding: 16px;
   color: #f8fafc;
@@ -5434,7 +5452,7 @@ a:focus:not(:focus-visible) {
 }
 
 .share-grid-cell.highlight {
-  background: linear-gradient(135deg, #7c3aed, #22d3ee);
+  background: var(--accent-gradient);
 }
 
 .share-visual-stats {
@@ -5445,8 +5463,14 @@ a:focus:not(:focus-visible) {
 
 .share-visual-stat { text-align: center; }
 .share-visual-val { display: block; font-weight: 800; font-size: 1.1rem; }
-.share-visual-lbl { font-size: 0.65rem; opacity: 0.75; text-transform: uppercase; }
-.share-streak-val { display: inline-flex; align-items: center; gap: 4px; }
+.share-visual-lbl { display: block; font-size: 0.65rem; opacity: 0.75; text-transform: uppercase; }
+.share-streak-val {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+}
 
 .share-visual-badge {
   margin-top: 10px;
@@ -6131,8 +6155,9 @@ html.theme-dark .game-progress-bar { background: rgba(255, 255, 255, 0.08); }
 
 .share-visual-card {
   background:
-    radial-gradient(circle at 80% 0%, rgba(167, 139, 250, 0.45), transparent 42%),
-    linear-gradient(160deg, #1c1433, #2e1064 70%, #5b21b6);
+    radial-gradient(circle at 80% 0%, color-mix(in srgb, var(--accent) 48%, transparent), transparent 42%),
+    linear-gradient(160deg, #140f24, color-mix(in srgb, var(--accent) 42%, #140f24) 70%, color-mix(in srgb, var(--accent) 68%, #140f24));
+  color: #f8fafc;
 }
 
 html.theme-dark .share-visual-card {
@@ -6394,8 +6419,18 @@ html.theme-dark .home-mode-chip {
   line-height: 1.45;
 }
 
+.setting-options.word-length-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: stretch;
+}
+
 .word-length-options .mode-btn {
-  min-width: calc(50% - 4px);
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 82px;
+  box-sizing: border-box;
 }
 
 @media (min-width: 600px) {
@@ -6836,6 +6871,16 @@ html.theme-dark .bottom-nav {
   color: var(--accent);
 }
 
+html:not(.theme-dark) .bottom-nav .nav-item.active,
+html:not(.theme-dark) .bottom-nav .nav-item.active .nav-label {
+  color: #6d28d9;
+}
+
+html.theme-dark .bottom-nav .nav-item.active,
+html.theme-dark .bottom-nav .nav-item.active .nav-label {
+  color: var(--accent);
+}
+
 .nav-label {
   font-size: 0.68rem;
   white-space: nowrap;
@@ -7016,6 +7061,10 @@ html.theme-dark .option-btn.active {
   border-color: var(--accent);
 }
 
+html.theme-dark .mode-btn.active .mode-desc {
+  color: #c8c4d4;
+}
+
 @media (min-width: 600px) {
   .home-shell { max-width: 720px; }
   .category-poster-grid { grid-template-columns: repeat(3, 1fr); }
@@ -7070,7 +7119,12 @@ html.theme-dark .option-btn.active {
   }
 
   .bottom-nav-dock {
+    max-width: 1180px;
+  }
+
+  .bottom-nav-dock .bottom-nav {
     max-width: min(720px, calc(100% - 32px));
+    margin-inline: auto;
   }
 
   .atlas-map { height: 340px; }
@@ -8593,4 +8647,94 @@ html.theme-dark .grid-cell.found .found-mark {
   min-height: 36px;
   padding: 4px 10px;
   margin-top: 0;
+}
+
+/* v2.23 quality: opaque nav band, 44px targets, equal settings cards, completion gap */
+.ws-finish .game-complete-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ws-finish .complete-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.ws-finish .complete-return-card {
+  margin: 4px 16px 16px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+}
+
+.ws-finish .complete-actions {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 3;
+  background: var(--card-bg);
+  border-top: 1px solid var(--border);
+  padding: 12px 14px 14px;
+}
+
+.announce-dismiss,
+.seasonal-dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+.seasonal-announce .btn-sm,
+.announcement-card .btn-sm {
+  min-height: 44px !important;
+  padding-top: 12px !important;
+  padding-bottom: 12px !important;
+  box-sizing: border-box;
+}
+
+.word-peek-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+}
+
+.stats-game-filter {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.stats-game-filter-btn {
+  min-height: 44px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  font-family: var(--font);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stats-game-filter-btn.is-on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--card-bg));
+  color: var(--text);
+}
+
+@media (min-width: 720px) {
+  .stats-game-filter {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }

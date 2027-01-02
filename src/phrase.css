@@ -542,6 +542,37 @@ html.theme-dark .pf-status.is-nudge {
   padding: 10px 16px 14px;
 }
 
+.pf-phrase-list {
+  list-style: none;
+  margin: 0 16px 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+.pf-phrase-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.pf-phrase-text {
+  font-weight: 700;
+}
+
+.pf-phrase-letters {
+  flex: 0 0 auto;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
 @media (min-height: 800px) {
   .pf-key-row {
     height: 48px;

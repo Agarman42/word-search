@@ -122,7 +122,7 @@ async function openHome(page, dark) {
   await page.locator('[data-game-switcher]').waitFor();
   await page.waitForFunction(() => document.fonts.ready.then(() => true));
   const version = await page.locator('.version-footer').innerText();
-  if (!version.includes('2.22.0')) throw new Error(`Version footer missing 2.22.0: ${version}`);
+  if (!version.includes('2.23.0')) throw new Error(`Version footer missing 2.23.0: ${version}`);
   if (dark) {
     await page.getByRole('button', { name: 'Switch to dark background' }).click();
     await page.waitForFunction(() => document.documentElement.classList.contains('theme-dark'));
@@ -623,7 +623,7 @@ async function flow(browser, { name, viewport, dark }) {
   const playBar = await reviewBar(page);
   const blocked = await page.evaluate(() => {
     const cell = document.querySelector('.xw-cell.is-black');
-    const open = document.querySelector('.xw-cell:not(.is-black)');
+    const open = document.querySelector('.xw-cell:not(.is-black):not(.is-selected):not(.is-word):not(.is-check)');
     if (!cell || !open) return null;
     const bg = getComputedStyle(cell).backgroundColor;
     const openBg = getComputedStyle(open).backgroundColor;
@@ -631,7 +631,8 @@ async function flow(browser, { name, viewport, dark }) {
   });
   console.log(name, 'blocked', JSON.stringify(blocked));
   if (!blocked || blocked.count < 1) throw new Error(`${name} crossword has no blocked cells`);
-  if (dark && blocked.bg !== 'rgb(10, 10, 12)') throw new Error(`${name} blocked cell is ${blocked.bg}`);
+  if (dark && blocked.bg !== 'rgb(5, 5, 7)') throw new Error(`${name} blocked cell is ${blocked.bg}`);
+  if (dark && blocked.openBg !== 'rgb(52, 50, 66)') throw new Error(`${name} open cell is ${blocked.openBg}`);
   await shot(page, `${name}-xw-grid.png`);
 
   await page.locator('[data-xw-reveal]').click();
