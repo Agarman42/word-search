@@ -17,7 +17,7 @@ Grid: `#SON# / ACTOR / RATIO / CREST / #FRY#`
 | Down | 2 | OTTER | River acrobat with whiskers |
 | Down | 3 | NOISY | Library's least welcome sound |
 | Down | 4 | ARC | Curve a rainbow draws |
-| Down | 5 | ROT | Spoil, as fruit |
+| Down | 5 | ROT | A forgotten peach's week on the counter |
 
 ## 002 (5x5)
 
@@ -50,7 +50,7 @@ Grid: `#DEW# / BELOW / ALIKE / DATED / #YEN#`
 | Down | 1 | DELAY | Push the meeting to later |
 | Down | 2 | ELITE | Cream of the crop |
 | Down | 3 | WOKEN | Pulled out of a dream |
-| Down | 4 | BAD | Spoiled, as milk |
+| Down | 4 | BAD | What the sniff test catches in the fridge |
 | Down | 5 | WED | Tie the knot |
 
 ## 004 (5x5)
@@ -81,11 +81,11 @@ Grid: `#RAM# / CAMEL / APPLE / PILOT / #DEN#`
 | Across | 6 | APPLE | Granny Smith, for one |
 | Across | 7 | PILOT | Person in the cockpit |
 | Across | 8 | DEN | Study, or a lair |
-| Down | 1 | RAPID | Breakneck |
+| Down | 1 | RAPID | The pace of a closing subway door |
 | Down | 2 | AMPLE | Plenty and then some |
 | Down | 3 | MELON | Honeydew, for one |
 | Down | 4 | CAP | Baseball topper |
-| Down | 5 | LET | Give the go-ahead |
+| Down | 5 | LET | Green light for the plan |
 
 ## 006 (5x5)
 
@@ -98,7 +98,7 @@ Grid: `#USE# / FLORA / ATLAS / TRASH / #ARE#`
 | Across | 6 | ATLAS | Heavy book that opens onto countries |
 | Across | 7 | TRASH | Tuesday morning's bin by the curb |
 | Across | 8 | ARE | We ___ family |
-| Down | 1 | ULTRA | Beyond extreme |
+| Down | 1 | ULTRA | Past high, on a fan dial |
 | Down | 2 | SOLAR | Powered by the panels on the roof |
 | Down | 3 | ERASE | Pencil end's job |
 | Down | 4 | FAT | What makes butter rich |
@@ -112,13 +112,13 @@ Grid: `#COD# / LOWER / OUNCE / TREAD / #TRY#`
 | --- | --- | --- | --- |
 | Across | 1 | COD | Fish in fish and chips |
 | Across | 4 | LOWER | The shelf a toddler can reach |
-| Across | 6 | OUNCE | Sixteenth of a pound |
+| Across | 6 | OUNCE | Unit on a postage scale |
 | Across | 7 | TREAD | Pattern on a sneaker sole |
 | Across | 8 | TRY | First attempt off the high dive |
 | Down | 1 | COURT | Room where the judge sits |
 | Down | 2 | OWNER | Name on the deed |
 | Down | 3 | DECAY | A forgotten banana's sad fate |
-| Down | 4 | LOT | Place to park |
+| Down | 4 | LOT | Where you leave the car at the mall |
 | Down | 5 | RED | Stop-sign color |
 
 ## 008 (5x5)
@@ -134,7 +134,7 @@ Grid: `#TAD# / THREE / ORGAN / WOULD / #WET#`
 | Across | 8 | WET | Fresh from the rain |
 | Down | 1 | THROW | Send the ball over to first |
 | Down | 2 | ARGUE | Have it out |
-| Down | 3 | DEALT | Handed out, as cards |
+| Down | 3 | DEALT | Passed around the card table |
 | Down | 4 | TOW | Drag a broken car |
 | Down | 5 | END | Where a story stops |
 
@@ -153,7 +153,7 @@ Grid: `#FRET / ALIVE / LOVER / SWARM / ONLY#`
 | Down | 2 | RIVAL | The other finalist |
 | Down | 3 | EVERY | The whole class, nobody absent |
 | Down | 4 | TERM | Semester, for one |
-| Down | 5 | ALSO | On top of that |
+| Down | 5 | ALSO | Fries as well, if the kitchen is still open |
 
 ## 010 (5x5)
 
@@ -161,12 +161,12 @@ Grid: `#WHAT / CHILI / LINEN / ANGRY / MEET#`
 
 | Dir | # | Answer | Clue |
 | --- | --- | --- | --- |
-| Across | 1 | WHAT | Asked in confusion |
+| Across | 1 | WHAT | The word after a blank stare |
 | Across | 5 | CHILI | Spicy bean stew |
 | Across | 6 | LINEN | White cloth under the dinner plates |
 | Across | 7 | ANGRY | Hopping mad |
 | Across | 8 | MEET | Bump into a friend at the store |
-| Down | 1 | WHINE | Thin complaining cry |
+| Down | 1 | WHINE | The sound from the back seat |
 | Down | 2 | HINGE | What lets a door swing |
 | Down | 3 | ALERT | On your toes before the jump scare |
 | Down | 4 | TINY | Ant-sized |
@@ -186,7 +186,7 @@ Grid: `#PEEL / CRAVE / RISEN / AMEND / BELT#`
 | Down | 1 | PRIME | Amazon's fast-shipping club |
 | Down | 2 | EASEL | Tripod a painter uses |
 | Down | 3 | EVENT | Starred day on the calendar |
-| Down | 4 | LEND | Loan a friend money |
+| Down | 4 | LEND | Let a friend borrow a few bucks |
 | Down | 5 | CRAB | Sideways walker |
 
 ## 012 (5x5)
@@ -220,8 +220,8 @@ Grid: `#PASS / FINAL / ANGLE / STEAD / TOLD#`
 | Down | 1 | PINTO | Horse that looks paint-splattered |
 | Down | 2 | ANGEL | Halo wearer |
 | Down | 3 | SALAD | Bowl of mixed greens |
-| Down | 4 | SLED | Snow vehicle on runners |
-| Down | 5 | FAST | Quicker than quick |
+| Down | 4 | SLED | What you sit on heading down the snowy hill |
+| Down | 5 | FAST | The pace a pizza promise brags about |
 
 ## 014 (5x5)
 
@@ -233,11 +233,11 @@ Grid: `#HUSH / FENCE / ORDER / ROUND / KNEE#`
 | Across | 5 | FENCE | Yard barrier, or a sword sport |
 | Across | 6 | ORDER | Command, or a sequence |
 | Across | 7 | ROUND | Stretch between the boxing bells |
-| Across | 8 | KNEE | Joint above the shin |
+| Across | 8 | KNEE | The joint a bandage covers after a fall |
 | Down | 1 | HERON | Patient fisher in the reeds |
 | Down | 2 | UNDUE | Praise that goes over the top |
 | Down | 3 | SCENE | The shot everyone quotes |
-| Down | 4 | HERD | Group of cattle |
+| Down | 4 | HERD | Cattle moving as one crowd |
 | Down | 5 | FORK | Road split, or an eating tool |
 
 ## 015 (5x5)
@@ -248,7 +248,7 @@ Grid: `#VEST / SINCE / ULTRA / CLEAR / HARP#`
 | --- | --- | --- | --- |
 | Across | 1 | VEST | Layer under the suit coat |
 | Across | 5 | SINCE | "___ you asked so nicely" |
-| Across | 6 | ULTRA | Beyond extreme |
+| Across | 6 | ULTRA | Past high, on a fan dial |
 | Across | 7 | CLEAR | Like a clean window |
 | Across | 8 | HARP | Angel's instrument |
 | Down | 1 | VILLA | Grand country house |
@@ -263,7 +263,7 @@ Grid: `#SLAB / STAGE / TOTAL / UNTIL / BEEN#`
 
 | Dir | # | Answer | Clue |
 | --- | --- | --- | --- |
-| Across | 1 | SLAB | Thick slice of stone |
+| Across | 1 | SLAB | The patio stone you just set down |
 | Across | 5 | STAGE | Spot where the actor bows |
 | Across | 6 | TOTAL | Bottom line on a bill |
 | Across | 7 | UNTIL | Stay ___ the credits finish |
@@ -288,7 +288,7 @@ Grid: `#TUB# / RISEN / IMAGE / DIGIT / #DEN#`
 | Down | 1 | TIMID | Shy as a mouse |
 | Down | 2 | USAGE | How often an app gets opened |
 | Down | 3 | BEGIN | "___ the show, folks" |
-| Down | 4 | RID | Free from pests |
+| Down | 4 | RID | What the exterminator promises |
 | Down | 5 | NET | Mesh a soccer ball hits |
 
 ## 018 (5x5)
@@ -314,7 +314,7 @@ Grid: `#KIT# / ANGER / RELAY / CLOSE / #TOE#`
 
 | Dir | # | Answer | Clue |
 | --- | --- | --- | --- |
-| Across | 1 | KIT | What's in a toolbox |
+| Across | 1 | KIT | Everything the toolbox came with |
 | Across | 4 | ANGER | What a slow breath cools |
 | Across | 6 | RELAY | Race that hands off a baton |
 | Across | 7 | CLOSE | Just around the corner |
@@ -331,7 +331,7 @@ Grid: `#PUT# / FINAL / ALIKE / NOTED / #TEN#`
 
 | Dir | # | Answer | Clue |
 | --- | --- | --- | --- |
-| Across | 1 | PUT | Set on the table |
+| Across | 1 | PUT | Place it down for dinner |
 | Across | 4 | FINAL | Last game of the season |
 | Across | 6 | ALIKE | Like two peas in a pod |
 | Across | 7 | NOTED | Worth a scribble in the margin |
@@ -355,7 +355,7 @@ Grid: `#SAW# / HUMID / UPPER / BELLY / #RED#`
 | Across | 8 | RED | Stop-sign color |
 | Down | 1 | SUPER | Shout after a slam dunk |
 | Down | 2 | AMPLE | Plenty and then some |
-| Down | 3 | WIELD | Swing, as a sword |
+| Down | 3 | WIELD | Swing the foam sword |
 | Down | 4 | HUB | Where spokes meet |
 | Down | 5 | DRY | How the desert feels at noon |
 
@@ -365,7 +365,7 @@ Grid: `#POST / LATTE / USHER / STEAM / HARD#`
 
 | Dir | # | Answer | Clue |
 | --- | --- | --- | --- |
-| Across | 1 | POST | Mail, as a letter |
+| Across | 1 | POST | Drop it in the blue mailbox |
 | Across | 5 | LATTE | Foamy coffee drink |
 | Across | 6 | USHER | Shows guests to seats |
 | Across | 7 | STEAM | Cloud from a whistling kettle |
@@ -383,7 +383,7 @@ Grid: `#PATH / NICHE / ENTER / STORE / TORE#`
 | Dir | # | Answer | Clue |
 | --- | --- | --- | --- |
 | Across | 1 | PATH | Trail under your boots |
-| Across | 5 | NICHE | Cozy wall recess |
+| Across | 5 | NICHE | Little shelf tucked in the wall |
 | Across | 6 | ENTER | Label on the keyboard's return key |
 | Across | 7 | STORE | Grocery, for one |
 | Across | 8 | TORE | What the wrapping paper did |
@@ -405,10 +405,10 @@ Grid: `#TUNA / COLOR / ATTIC / MARSH / PLAY#`
 | Across | 7 | MARSH | Squishy frog neighborhood |
 | Across | 8 | PLAY | Hamlet, for one |
 | Down | 1 | TOTAL | Bottom line on a bill |
-| Down | 2 | ULTRA | Beyond extreme |
+| Down | 2 | ULTRA | Past high, on a fan dial |
 | Down | 3 | NOISY | Library's least welcome sound |
 | Down | 4 | ARCH | Curve over a doorway |
-| Down | 5 | CAMP | Outdoor stay in tents |
+| Down | 5 | CAMP | A weekend of tents and s'mores |
 
 ## 025 (5x5)
 
@@ -421,7 +421,7 @@ Grid: `#SWAM / LLAMA / EAGER / STONE / SEND#`
 | Across | 6 | EAGER | Raring to go |
 | Across | 7 | STONE | Rock you can skip |
 | Across | 8 | SEND | Put in the mail |
-| Down | 1 | SLATE | Gray roofing rock |
+| Down | 1 | SLATE | Gray rock on an old roof |
 | Down | 2 | WAGON | Pioneer family's rolling home |
 | Down | 3 | AMEND | Fix the essay before you turn it in |
 | Down | 4 | MARE | Mom in the horse pasture |
@@ -450,7 +450,7 @@ Grid: `#SWAP / SCENE / LODGE / ANGER / PEEL#`
 
 | Dir | # | Answer | Clue |
 | --- | --- | --- | --- |
-| Across | 1 | SWAP | Trade one for another |
+| Across | 1 | SWAP | Your cookie for my brownie |
 | Across | 5 | SCENE | The shot everyone quotes |
 | Across | 6 | LODGE | Beaver's home, or an inn |
 | Across | 7 | ANGER | What a slow breath cools |
@@ -473,7 +473,7 @@ Grid: `#FED# / ALARM / RATIO / CREEP / #END#`
 | Across | 7 | CREEP | How you pass a sleeping baby |
 | Across | 8 | END | Where a story stops |
 | Down | 1 | FLARE | Roadside signal flame |
-| Down | 2 | EATEN | Polished off |
+| Down | 2 | EATEN | What the clean plate is saying |
 | Down | 3 | DRIED | Hung on the line |
 | Down | 4 | ARC | Curve a rainbow draws |
 | Down | 5 | MOP | Long-handled floor cleaner |
@@ -492,7 +492,7 @@ Grid: `#SPA# / STINK / HINGE / ENTRY / #TOY#`
 | Down | 1 | STINT | A summer job at the town pool |
 | Down | 2 | PINTO | Horse that looks paint-splattered |
 | Down | 3 | ANGRY | Hopping mad |
-| Down | 4 | SHE | Pronoun beside him |
+| Down | 4 | SHE | ___ blew out the candles |
 | Down | 5 | KEY | What the doormat is hiding |
 
 ## 030 (5x5)
@@ -506,7 +506,7 @@ Grid: `#MET# / BOARD / ANGER / RELAY / #YET#`
 | Across | 6 | ANGER | What a slow breath cools |
 | Across | 7 | RELAY | Race that hands off a baton |
 | Across | 8 | YET | Still on the way, as in "not ___" |
-| Down | 1 | MONEY | Bills and coins |
+| Down | 1 | MONEY | What the piggy bank is saving |
 | Down | 2 | EAGLE | Bird on the back of a quarter |
 | Down | 3 | TREAT | Cookie for good behavior |
 | Down | 4 | BAR | Long chocolate candy |
@@ -527,7 +527,7 @@ Grid: `#DASH / FORCE / ANGEL / SOUND / TREE#`
 | Down | 2 | ARGUE | Have it out |
 | Down | 3 | SCENE | The shot everyone quotes |
 | Down | 4 | HELD | Grip on a balloon string |
-| Down | 5 | FAST | Quicker than quick |
+| Down | 5 | FAST | The pace a pizza promise brags about |
 
 ## 032 (5x5)
 
@@ -593,8 +593,8 @@ Grid: `#ODD# / AWARD / INNER / DECAY / #RED#`
 | Across | 8 | RED | Stop-sign color |
 | Down | 1 | OWNER | Name on the deed |
 | Down | 2 | DANCE | Waltz, for one |
-| Down | 3 | DREAD | A sense of doom |
-| Down | 4 | AID | Help in a crisis |
+| Down | 3 | DREAD | The feeling before a pop quiz |
+| Down | 4 | AID | What the Red Cross brings |
 | Down | 5 | DRY | How the desert feels at noon |
 
 ## 036 (5x5)
@@ -610,7 +610,7 @@ Grid: `#PAW# / MERIT / EAGER / TRULY / #LED#`
 | Across | 8 | LED | Went first with the flashlight |
 | Down | 1 | PEARL | Gem from an oyster |
 | Down | 2 | ARGUE | Have it out |
-| Down | 3 | WIELD | Swing, as a sword |
+| Down | 3 | WIELD | Swing the foam sword |
 | Down | 4 | MET | Ran into by the bananas |
 | Down | 5 | TRY | First attempt off the high dive |
 
@@ -656,14 +656,14 @@ Grid: `#COD# / TOWEL / OUNCE / PLEAT / #DRY#`
 | --- | --- | --- | --- |
 | Across | 1 | COD | Fish in fish and chips |
 | Across | 4 | TOWEL | What you grab after a shower |
-| Across | 6 | OUNCE | Sixteenth of a pound |
-| Across | 7 | PLEAT | Fold in a skirt |
+| Across | 6 | OUNCE | Unit on a postage scale |
+| Across | 7 | PLEAT | The fold a skirt shows off |
 | Across | 8 | DRY | How the desert feels at noon |
 | Down | 1 | COULD | "___ you pass the salt?" |
 | Down | 2 | OWNER | Name on the deed |
 | Down | 3 | DECAY | A forgotten banana's sad fate |
 | Down | 4 | TOP | Toy you spin on the table |
-| Down | 5 | LET | Give the go-ahead |
+| Down | 5 | LET | Green light for the plan |
 
 ## 040 (5x5)
 
@@ -676,7 +676,7 @@ Grid: `#RUB# / PAPER / APPLE / YIELD / #DRY#`
 | Across | 6 | APPLE | Granny Smith, for one |
 | Across | 7 | YIELD | Merge sign's order |
 | Across | 8 | DRY | How the desert feels at noon |
-| Down | 1 | RAPID | Breakneck |
+| Down | 1 | RAPID | The pace of a closing subway door |
 | Down | 2 | UPPER | The bunk that needs a ladder |
 | Down | 3 | BELLY | Where a navel sits |
 | Down | 4 | PAY | What the dinner check is asking for |
@@ -688,7 +688,7 @@ Grid: `#LET# / BOARD / ANGER / DELAY / #RED#`
 
 | Dir | # | Answer | Clue |
 | --- | --- | --- | --- |
-| Across | 1 | LET | Give the go-ahead |
+| Across | 1 | LET | Green light for the plan |
 | Across | 4 | BOARD | Plank, or embark |
 | Across | 6 | ANGER | What a slow breath cools |
 | Across | 7 | DELAY | Push the meeting to later |
@@ -696,7 +696,7 @@ Grid: `#LET# / BOARD / ANGER / DELAY / #RED#`
 | Down | 1 | LONER | Happy at a table for one |
 | Down | 2 | EAGLE | Bird on the back of a quarter |
 | Down | 3 | TREAD | Pattern on a sneaker sole |
-| Down | 4 | BAD | Spoiled, as milk |
+| Down | 4 | BAD | What the sniff test catches in the fridge |
 | Down | 5 | DRY | How the desert feels at noon |
 
 ## 042 (4x4)
@@ -705,11 +705,11 @@ Grid: `ALSO / MAID / INTO / DEER`
 
 | Dir | # | Answer | Clue |
 | --- | --- | --- | --- |
-| Across | 1 | ALSO | On top of that |
+| Across | 1 | ALSO | Fries as well, if the kitchen is still open |
 | Across | 5 | MAID | Hotel room cleaner |
 | Across | 6 | INTO | Dive ___ the deep end |
 | Across | 7 | DEER | The one caught in headlights |
-| Down | 1 | AMID | In the thick of |
+| Down | 1 | AMID | Right in the middle of the parade |
 | Down | 2 | LANE | Strip a bowler aims down |
 | Down | 3 | SITE | Where a house goes up |
 | Down | 4 | ODOR | What a nose notices |
@@ -721,7 +721,7 @@ Grid: `BACK / OBOE / SLIP / SENT`
 | Dir | # | Answer | Clue |
 | --- | --- | --- | --- |
 | Across | 1 | BACK | The side a chair does not face |
-| Across | 5 | OBOE | Slim double-reed instrument |
+| Across | 5 | OBOE | The slim reed instrument in the orchestra |
 | Across | 6 | SLIP | Banana-peel moment |
 | Across | 7 | SENT | What the stamped letter became |
 | Down | 1 | BOSS | Person who writes the schedule |
@@ -754,10 +754,10 @@ Grid: `CLAW / RAGE / EVER / WADE`
 | Across | 5 | RAGE | Blowup behind the wheel |
 | Across | 6 | EVER | "Best ___", on a trophy |
 | Across | 7 | WADE | Step into the creek, shoes and all |
-| Down | 1 | CREW | Staff of a ship |
-| Down | 2 | LAVA | Molten volcanic rock |
+| Down | 1 | CREW | Who keeps a ship running |
+| Down | 2 | LAVA | What a volcano pours down the slope |
 | Down | 3 | AGED | Like cheddar left to celebrate |
-| Down | 4 | WERE | Was, for many |
+| Down | 4 | WERE | Was, for the whole class photo |
 
 ## 046 (4x4)
 
@@ -766,7 +766,7 @@ Grid: `COLT / OVER / MANE / ELSE`
 | Dir | # | Answer | Clue |
 | --- | --- | --- | --- |
 | Across | 1 | COLT | Foal with a football team |
-| Across | 5 | OVER | Finished, as a game |
+| Across | 5 | OVER | Game ___, once the buzzer sounds |
 | Across | 6 | MANE | Hair on a lion's neck |
 | Across | 7 | ELSE | "Or what ___" |
 | Down | 1 | COME | Invite that means the door is open |
@@ -787,7 +787,7 @@ Grid: `DECK / ICON / SHOE / HOLE`
 | Down | 1 | DISH | What the casserole arrives in |
 | Down | 2 | ECHO | Canyon comeback |
 | Down | 3 | COOL | Hip, or chilly |
-| Down | 4 | KNEE | Joint above the shin |
+| Down | 4 | KNEE | The joint a bandage covers after a fall |
 
 ## 048 (4x4)
 
@@ -829,9 +829,9 @@ Grid: `SHIP / LORE / EPIC / DESK`
 | Across | 5 | LORE | Campfire stories passed down |
 | Across | 6 | EPIC | Story people still quote |
 | Across | 7 | DESK | Homework headquarters |
-| Down | 1 | SLED | Snow vehicle on runners |
+| Down | 1 | SLED | What you sit on heading down the snowy hill |
 | Down | 2 | HOPE | What Pandora kept |
-| Down | 3 | IRIS | Colored ring of the eye |
+| Down | 3 | IRIS | The colored ring a camera flash catches |
 | Down | 4 | PECK | Bird's little strike |
 
 ## 051 (4x4)
@@ -859,10 +859,10 @@ Grid: `FAIR / ACRE / SHOE / TEND`
 | Across | 5 | ACRE | How a farmer sizes a field |
 | Across | 6 | SHOE | Sneaker, for one |
 | Across | 7 | TEND | Look after a garden |
-| Down | 1 | FAST | Quicker than quick |
+| Down | 1 | FAST | The pace a pizza promise brags about |
 | Down | 2 | ACHE | The throb after a stubbed toe |
 | Down | 3 | IRON | What the shirt fears before pictures |
-| Down | 4 | REED | Tall marsh grass |
+| Down | 4 | REED | The tall grass a marsh hides |
 
 ## 053 (4x4)
 
@@ -874,7 +874,7 @@ Grid: `SEAT / HARE / USER / TEAM`
 | Across | 5 | HARE | Rabbit's speedy cousin |
 | Across | 6 | USER | The one typing on the laptop |
 | Across | 7 | TEAM | Players in one jersey |
-| Down | 1 | SHUT | Slammed, as a door |
+| Down | 1 | SHUT | What you do to the door after the last guest |
 | Down | 2 | EASE | What a friend does with a heavy box |
 | Down | 3 | AREA | Space a rug covers |
 | Down | 4 | TERM | Semester, for one |
@@ -887,8 +887,8 @@ Grid: `CLIP / RIDE / OVER / WEAK`
 | --- | --- | --- | --- |
 | Across | 1 | CLIP | Grip on a stack of papers |
 | Across | 5 | RIDE | Ferris wheel, for one |
-| Across | 6 | OVER | Finished, as a game |
-| Across | 7 | WEAK | Flimsy, as an excuse |
+| Across | 6 | OVER | Game ___, once the buzzer sounds |
+| Across | 7 | WEAK | The excuse that fooled nobody |
 | Down | 1 | CROW | Barnyard alarm at sunrise |
 | Down | 2 | LIVE | Still out on the dance floor |
 | Down | 3 | IDEA | Light-bulb moment |
@@ -902,7 +902,7 @@ Grid: `STEP / WALL / ALSO / MEET`
 | --- | --- | --- | --- |
 | Across | 1 | STEP | One stair, or a dance move |
 | Across | 5 | WALL | What a poster hangs on |
-| Across | 6 | ALSO | On top of that |
+| Across | 6 | ALSO | Fries as well, if the kitchen is still open |
 | Across | 7 | MEET | Bump into a friend at the store |
 | Down | 1 | SWAM | Did the crawl, say |
 | Down | 2 | TALE | Bedtime story |
@@ -935,7 +935,7 @@ Grid: `TRAP / ROBE / IDLE / MEEK`
 | Across | 6 | IDLE | Engine running in neutral |
 | Across | 7 | MEEK | The quiet one in the group photo |
 | Down | 1 | TRIM | What the barber snips off the ends |
-| Down | 2 | RODE | Traveled by horse |
+| Down | 2 | RODE | Got there on horseback |
 | Down | 3 | ABLE | Ready when the coach calls your name |
 | Down | 4 | PEEK | Look you promised not to take |
 
@@ -976,13 +976,13 @@ Grid: `SHOP / LAVA / OVER / TENT`
 | Dir | # | Answer | Clue |
 | --- | --- | --- | --- |
 | Across | 1 | SHOP | Where a cashier works |
-| Across | 5 | LAVA | Molten volcanic rock |
-| Across | 6 | OVER | Finished, as a game |
+| Across | 5 | LAVA | What a volcano pours down the slope |
+| Across | 6 | OVER | Game ___, once the buzzer sounds |
 | Across | 7 | TENT | Sleepover house in the yard |
 | Down | 1 | SLOT | Where the coin disappears |
 | Down | 2 | HAVE | What a piggy bank does with coins |
 | Down | 3 | OVEN | Where the cookies vanish |
-| Down | 4 | PART | Role in a play |
+| Down | 4 | PART | The lines you memorized for the play |
 
 ## 061 (4x4)
 
@@ -992,7 +992,7 @@ Grid: `GIFT / ODOR / WERE / NAME`
 | --- | --- | --- | --- |
 | Across | 1 | GIFT | Box waiting under a bow |
 | Across | 5 | ODOR | What a nose notices |
-| Across | 6 | WERE | Was, for many |
+| Across | 6 | WERE | Was, for the whole class photo |
 | Across | 7 | NAME | What you answer to |
 | Down | 1 | GOWN | What the graduate walks in |
 | Down | 2 | IDEA | Light-bulb moment |
@@ -1012,7 +1012,7 @@ Grid: `MASK / ICON / LINE / EDGE`
 | Down | 1 | MILE | Four laps around a track |
 | Down | 2 | ACID | What makes lemons bite |
 | Down | 3 | SONG | What the birthday crowd sings |
-| Down | 4 | KNEE | Joint above the shin |
+| Down | 4 | KNEE | The joint a bandage covers after a fall |
 
 ## 063 (4x4)
 
@@ -1036,10 +1036,10 @@ Grid: `DARK / OBOE / ELSE / SEEN`
 | Dir | # | Answer | Clue |
 | --- | --- | --- | --- |
 | Across | 1 | DARK | Like a moonless night |
-| Across | 5 | OBOE | Slim double-reed instrument |
+| Across | 5 | OBOE | The slim reed instrument in the orchestra |
 | Across | 6 | ELSE | "Or what ___" |
 | Across | 7 | SEEN | Spotted across the cafeteria |
-| Down | 1 | DOES | Bucks' mates |
+| Down | 1 | DOES | Who shares the meadow with the bucks |
 | Down | 2 | ABLE | Ready when the coach calls your name |
 | Down | 3 | ROSE | Came up, or a bloom |
 | Down | 4 | KEEN | Eager before the doors open |
@@ -1089,7 +1089,7 @@ Grid: `#ALAS## / SLEPT## / CONTACT / AND#TEA / MEETING / ##ROOTS / ##SONS#`
 | Across | 14 | SONS | Brothers Mom rounds up for the picture |
 | Down | 1 | ALONE | The only one home |
 | Down | 2 | LENDERS | Banks waiting on a payment |
-| Down | 3 | APT | Spot on, as a remark |
+| Down | 3 | APT | The remark everyone at the table nodded at |
 | Down | 4 | STATION | Where the 8:15 rolls in |
 | Down | 5 | SCAM | Text that says you won a prize |
 | Down | 7 | CENTS | Pennies in a handful |
@@ -1110,8 +1110,8 @@ Grid: `##FOOL# / ##RURAL / FLORIDA / RAN#GET / OUTLINE / GRAIN## / #ALPS##`
 | Across | 11 | OUTLINE | Sketch before the essay |
 | Across | 13 | GRAIN | What a mill turns into flour |
 | Across | 14 | ALPS | Ski range in Europe |
-| Down | 1 | FRONTAL | Head-on, as a crash |
-| Down | 2 | OUR | Pronoun for the whole family |
+| Down | 1 | FRONTAL | A crash you see coming straight ahead |
+| Down | 2 | OUR | ___ turn to pick the Friday movie |
 | Down | 3 | ORIGINS | Where a family tree starts |
 | Down | 4 | LADEN | Weighed down with packages |
 | Down | 6 | LATE | Arrived after the start |
@@ -1186,7 +1186,7 @@ Grid: `##MADE# / ##ACIDS / VINTAGE / ADD#PAT / LEADERS / EATER## / #LENS##`
 | Across | 13 | EATER | Someone going back for thirds |
 | Across | 14 | LENS | What a photographer squints through |
 | Down | 1 | MANDATE | A must-do handed down from the boss |
-| Down | 2 | ACT | Chunk of a play |
+| Down | 2 | ACT | One curtain drop during the school play |
 | Down | 3 | DIAPERS | Changing-table essentials |
 | Down | 4 | EDGAR | Poet ___ Allan Poe |
 | Down | 6 | SETS | Matching groups on the shelf |
@@ -1229,8 +1229,8 @@ Grid: `##SEED# / ##TAPES / AMERICA / CAR#SOY / EDITORS / SALAD## / #MERE##`
 
 | Dir | # | Answer | Clue |
 | --- | --- | --- | --- |
-| Across | 1 | SEED | What a gardener plants |
-| Across | 5 | TAPES | Cassette recordings |
+| Across | 1 | SEED | The start of a sunflower |
+| Across | 5 | TAPES | Old recordings in a plastic case |
 | Across | 7 | AMERICA | "God Bless ___" |
 | Across | 9 | CAR | What a garage keeps |
 | Across | 10 | SOY | Bean behind tofu |
@@ -1243,7 +1243,7 @@ Grid: `##SEED# / ##TAPES / AMERICA / CAR#SOY / EDITORS / SALAD## / #MERE##`
 | Down | 4 | DECOR | The look of a living room |
 | Down | 6 | SAYS | What a speech bubble does |
 | Down | 7 | ACES | Cards above the kings |
-| Down | 8 | MADAM | Polite form of ma'am |
+| Down | 8 | MADAM | A formal hello for a lady |
 | Down | 12 | TAR | Summer smell of fresh roadwork |
 
 ## 073 (7x7)
@@ -1259,7 +1259,7 @@ Grid: `HAS#SPA / OIL#TIN / PRIVACY / ##DAN## / BLINDED / YEN#BRA / EGG#YAM`
 | Across | 9 | PRIVACY | What a closed door protects |
 | Across | 11 | DAN | Da Vinci Code author ___ Brown |
 | Across | 12 | BLINDED | Dazzled by a camera flash |
-| Across | 16 | YEN | Money used in Tokyo |
+| Across | 16 | YEN | What a Tokyo ATM hands you |
 | Across | 17 | BRA | Strapped top under a shirt |
 | Across | 18 | EGG | What you crack for a scramble |
 | Across | 19 | YAM | Orange side at Thanksgiving |
@@ -1281,13 +1281,13 @@ Grid: `#THUS## / CHEST## / RELEASE / ARM#RED / BEEPING / ##TENSE / ##SAGE#`
 
 | Dir | # | Answer | Clue |
 | --- | --- | --- | --- |
-| Across | 1 | THUS | Therefore, the way a story says it |
+| Across | 1 | THUS | Storybook word before the lesson lands |
 | Across | 5 | CHEST | Treasure ___ |
 | Across | 6 | RELEASE | Let a bird out of a cage |
 | Across | 9 | ARM | What the sling is holding |
 | Across | 10 | RED | Shade of ketchup |
 | Across | 11 | BEEPING | Alarm clock's nagging sound |
-| Across | 13 | TENSE | Wound tight, as nerves |
+| Across | 13 | TENSE | Jitters before the names are called |
 | Across | 14 | SAGE | Herb rubbed on a turkey |
 | Down | 1 | THERE | The spot across the room |
 | Down | 2 | HELMETS | Hard hats for cyclists |
@@ -1307,15 +1307,15 @@ Grid: `##ITEM# / ##MOVIE / WAITING / APT#DOG / TRADERS / TITAN## / #LENT##`
 | Across | 1 | ITEM | Line on a grocery list |
 | Across | 5 | MOVIE | Story on a cinema screen |
 | Across | 7 | WAITING | Still standing in a line |
-| Across | 9 | APT | Spot on, as a remark |
+| Across | 9 | APT | The remark everyone at the table nodded at |
 | Across | 10 | DOG | Cat's classic rival |
 | Across | 11 | TRADERS | Folks shouting on the exchange floor |
-| Across | 13 | TITAN | Giant from myth |
+| Across | 13 | TITAN | Giant from an old Greek story |
 | Across | 14 | LENT | Season before Easter |
 | Down | 1 | IMITATE | Do an impression |
 | Down | 2 | TOT | Sippy-cup regular |
 | Down | 3 | EVIDENT | Clear as day |
-| Down | 4 | MINOR | Not old enough to vote |
+| Down | 4 | MINOR | The one holding a learner's permit |
 | Down | 6 | EGGS | A dozen in a carton |
 | Down | 7 | WATT | Power unit printed on a bulb |
 | Down | 8 | APRIL | Month of showers, in the rhyme |
@@ -1370,7 +1370,7 @@ Grid: `#PARA## / TIMER## / SENDING / ACE#ZOO / RESTORE / ##TENTS / ##YEAH#`
 | Down | 4 | ARIZONA | Grand Canyon state |
 | Down | 5 | TSAR | Crown from old St. Petersburg |
 | Down | 7 | NORTH | Direction at the top of a map |
-| Down | 8 | GOES | Departs, as the 8:15 |
+| Down | 8 | GOES | The 8:15, once it pulls away |
 | Down | 12 | TEE | Ball's wooden perch in golf |
 
 ## 078 (7x7)
@@ -1385,7 +1385,7 @@ Grid: `##PACT# / ##ADORE / HANDLED / ARC#LAG / REALITY / TAKEN## / #SEES##`
 | Across | 9 | ARC | Path of a jump shot |
 | Across | 10 | LAG | Annoying delay on a video call |
 | Across | 11 | REALITY | Life outside a daydream |
-| Across | 13 | TAKEN | Spoken for, as the last cookie |
+| Across | 13 | TAKEN | The last cookie, already spoken for |
 | Across | 14 | SEES | Notices the ice cream truck |
 | Down | 1 | PANCAKE | Breakfast cake on a griddle |
 | Down | 2 | ADD | Plus sign's job |
@@ -1488,7 +1488,7 @@ Grid: `TOM#AWE / ANA#BAY / BECAUSE / ##HIS## / SPIRITS / IAN#VIA / RYE#END`
 | Across | 7 | ANA | Santa ___ winds |
 | Across | 8 | BAY | A harbor's calm pocket |
 | Across | 9 | BECAUSE | Word that starts an excuse |
-| Across | 11 | HIS | Pronoun on Dad's coffee mug |
+| Across | 11 | HIS | Dad's coffee mug has ___ name on it |
 | Across | 12 | SPIRITS | Ghosts in a haunted house |
 | Across | 16 | IAN | ___ McKellen, Gandalf's actor |
 | Across | 17 | VIA | "___ Chicago, on a ticket" |
@@ -1497,7 +1497,7 @@ Grid: `TOM#AWE / ANA#BAY / BECAUSE / ##HIS## / SPIRITS / IAN#VIA / RYE#END`
 | Down | 1 | TAB | Bill you have not paid yet |
 | Down | 2 | ONE | A single candle on the cake |
 | Down | 3 | MACHINE | Washing ___ |
-| Down | 4 | ABUSIVE | Cruel, as a bully |
+| Down | 4 | ABUSIVE | Mean, the way a taunt lands on the playground |
 | Down | 5 | WAS | Is, in yesterday's story |
 | Down | 6 | EYE | What a wink shuts |
 | Down | 10 | AIR | The puff that rounds out a balloon |
@@ -1512,7 +1512,7 @@ Grid: `BAD#ANY / ALI#TOE / RESULTS / ##ERA## / SHANNON / HAS#TWO / EYE#AND`
 
 | Dir | # | Answer | Clue |
 | --- | --- | --- | --- |
-| Across | 1 | BAD | On the villain's side |
+| Across | 1 | BAD | The side that boos the hero |
 | Across | 4 | ANY | Whatever you grab from the jar |
 | Across | 7 | ALI | Boxer Muhammad ___ |
 | Across | 8 | TOE | Little piggy of the nursery rhyme |
@@ -1530,7 +1530,7 @@ Grid: `BAD#ANY / ALI#TOE / RESULTS / ##ERA## / SHANNON / HAS#TWO / EYE#AND`
 | Down | 5 | NOT | "___ today" |
 | Down | 6 | YES | Thumbs-up answer |
 | Down | 10 | URN | Tall vase for flowers |
-| Down | 12 | SHE | Pronoun on a Mother's Day card |
+| Down | 12 | SHE | A Mother's Day card addressed to ___ |
 | Down | 13 | HAY | Bale in a barn |
 | Down | 14 | OWN | Have your name on the deed |
 | Down | 15 | NOD | Yes, without a word |
@@ -1546,7 +1546,7 @@ Grid: `TIM#WEB / ACE#RYE / BETWEEN / ##HIS## / SHATTER / PIN#LEE / ATE#ELF`
 | Across | 7 | ACE | Card that beats a king |
 | Across | 8 | RYE | Dark bread at a deli |
 | Across | 9 | BETWEEN | Where the filling sits in a sandwich |
-| Across | 11 | HIS | Pronoun on Dad's coffee mug |
+| Across | 11 | HIS | Dad's coffee mug has ___ name on it |
 | Across | 12 | SHATTER | What a dropped glass does |
 | Across | 16 | PIN | What keeps a corsage in place |
 | Across | 17 | LEE | Director Spike ___ |
@@ -1558,7 +1558,7 @@ Grid: `TIM#WEB / ACE#RYE / BETWEEN / ##HIS## / SHATTER / PIN#LEE / ATE#ELF`
 | Down | 4 | WRESTLE | Grapple on a mat |
 | Down | 5 | EYE | What a wink shuts |
 | Down | 6 | BEN | Big ___ in London |
-| Down | 10 | WIT | Quick clever humor |
+| Down | 10 | WIT | A comeback that makes the table laugh |
 | Down | 12 | SPA | Where the robe and cucumbers come out |
 | Down | 13 | HIT | Song the whole crowd knows |
 | Down | 14 | EEL | Sushi trying to leave the plate |
@@ -1647,7 +1647,7 @@ Grid: `RUT#SPY / ASH#HUE / PERCENT / ##OAR## / SPANISH / KIT#FEE / ITS#FAN`
 | Down | 6 | YET | Still waiting on the sequel |
 | Down | 10 | CAN | Tin of soup |
 | Down | 12 | SKI | Slide on long snow boards |
-| Down | 13 | PIT | Hard center of a peach |
+| Down | 13 | PIT | What you leave on the plate after a peach |
 | Down | 14 | SEA | Where a whale lives |
 | Down | 15 | HEN | Who supplied the breakfast egg |
 
@@ -1672,7 +1672,7 @@ Grid: `ODD#TOT / FUR#SUE / FEATURE / ##FAN## / ATTRACT / SEE#MOO / HAD#INN`
 | Down | 2 | DUE | Expected back at the library |
 | Down | 3 | DRAFTED | Picked by a sports team |
 | Down | 4 | TSUNAMI | Towering wave from the ocean |
-| Down | 5 | OUR | Pronoun for the whole family |
+| Down | 5 | OUR | ___ turn to pick the Friday movie |
 | Down | 6 | TEE | Ball's wooden perch in golf |
 | Down | 10 | TAR | Summer smell of fresh roadwork |
 | Down | 12 | ASH | Gray dust a campfire leaves behind |
