@@ -14,7 +14,7 @@
 }
 
 .app[data-screen='crosswordplay'] .plus-review-bar {
-  margin: 2px 10px 0;
+  margin: 2px 10px 8px;
   gap: 6px;
 }
 
@@ -78,11 +78,29 @@
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  justify-content: space-evenly;
+  justify-content: flex-start;
+  gap: 6px;
   align-items: stretch;
   padding: 0 12px;
   overflow: hidden;
   touch-action: manipulation;
+}
+
+.xw-hub .wheel-hub-card .games-kicker,
+.xw-archive-launch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.xw-archive-launch {
+  width: 100%;
+  justify-content: center;
+  min-height: 48px;
+}
+
+.xw-hub > .games-kicker {
+  margin: 2px 0 0;
 }
 
 .xw-top,
@@ -147,16 +165,18 @@
 }
 
 .xw-board {
+  flex: 1 1 auto;
   display: flex;
   justify-content: center;
   align-items: center;
   min-height: 0;
+  container-type: size;
 }
 
 .xw-grid {
-  width: min(100%, calc(100dvh - 392px), 420px);
+  width: min(100cqw, 100cqh, 420px);
+  height: min(100cqw, 100cqh, 420px);
   aspect-ratio: 1;
-  height: auto;
   display: grid;
   grid-template-rows: repeat(var(--n), minmax(0, 1fr));
   gap: 3px;
@@ -186,13 +206,47 @@
 }
 
 .xw-cell.is-black {
-  background: #221e18;
-  box-shadow: none;
+  background: #1b1714;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px #1b1714;
   cursor: default;
 }
 
-html.theme-dark .xw-cell.is-black {
-  background: #05050a;
+.xw-play[data-xw-size='7'] .xw-grid,
+.xw-play[data-xw-size='7'] .xw-row {
+  gap: 2px;
+}
+
+.xw-finish .complete-hero {
+  position: relative;
+}
+
+.xw-finish .wheel-burst {
+  top: 28px;
+  z-index: 1;
+}
+
+.xw-finish .wheel-burst-bit {
+  animation-name: xwBurst;
+}
+
+.xw-finish .complete-check-ring,
+.xw-finish .complete-eyebrow,
+.xw-finish .complete-headline,
+.xw-finish .complete-hero-stat {
+  position: relative;
+  z-index: 2;
+}
+
+@keyframes xwBurst {
+  0% { transform: rotate(calc(var(--i) * 22.5deg)) translateY(4px) scale(0.4); opacity: 0; }
+  18% { opacity: 1; }
+  100% { transform: rotate(calc(var(--i) * 22.5deg)) translateY(32px) scale(1); opacity: 0; }
+}
+
+.xw-play[data-xw-size='7'] .xw-num {
+  font-size: 0.48rem;
+  left: 2px;
 }
 
 .xw-cell.is-word {
@@ -225,6 +279,12 @@ html.theme-dark .xw-cell.is-selected {
 
 html.theme-dark .xw-cell.is-check {
   background: #5c3d16;
+}
+
+/* Stone fill stays obvious beside dark paper (#12121a) and purple highlights. */
+html.theme-dark .xw-cell.is-black {
+  background: #d5d0c6;
+  box-shadow: inset 0 0 0 1px #9c968b;
 }
 
 .xw-cell.is-revealed .xw-letter {
@@ -489,19 +549,11 @@ html.theme-dark .xw-clue.is-down .xw-clue-kicker {
   .xw-key-row {
     height: 48px;
   }
-
-  .xw-grid {
-    width: min(100%, calc(100dvh - 420px), 420px);
-  }
 }
 
 @media (min-width: 800px) {
   .xw-keys {
     display: none;
-  }
-
-  .xw-grid {
-    width: min(100%, 420px);
   }
 }
 

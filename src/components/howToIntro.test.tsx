@@ -108,7 +108,7 @@ describe('how to play first open', () => {
     const today = todayString();
     const crossword = render(
       <CrosswordPlay
-        date={today}
+        selection={{ kind: 'mini', date: today }}
         today={today}
         hasPlus={false}
         commerceEnabled
@@ -151,6 +151,31 @@ describe('how to play first open', () => {
     fireEvent.click(search.getByRole('button', { name: 'How to play' }));
     expect(search.getByRole('dialog').textContent).toContain('Swipe a line');
   });
+  it('shows the shared crossword card with 7x7 details for Midi', () => {
+    const today = '2027-01-02';
+    const midi = render(
+      <CrosswordPlay
+        selection={{ kind: 'midi', date: today }}
+        today={today}
+        hasPlus={false}
+        commerceEnabled
+        onBack={() => undefined}
+        onArchive={() => undefined}
+        onHome={() => undefined}
+        onOpenPlus={() => undefined}
+      />,
+    );
+    const dialog = midi.getByRole('dialog', { name: 'How to play' });
+    expect(dialog.textContent).toContain('5x5');
+    expect(dialog.textContent).toContain('7x7 Midi');
+    fireEvent.keyDown(window, { key: 'a' });
+    expect(midi.container.querySelector('.xw-letter')?.textContent ?? '').toBe('');
+    fireEvent.click(midi.getByRole('button', { name: 'Got it' }));
+    expect(midi.queryByRole('dialog')).toBeNull();
+    fireEvent.click(midi.getByRole('button', { name: 'How to play' }));
+    expect(midi.getByRole('dialog').textContent).toContain('every 7x7 Midi');
+  });
+
 });
 
 describe('review unlock control', () => {

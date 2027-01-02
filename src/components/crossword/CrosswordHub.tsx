@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { formatDuration, formatTime } from '../../lib/gameLogic';
-import { puzzleForDate } from '../../lib/crossword/select';
-import { crosswordDailyStreak, dailyKey, loadCrosswordProgress } from '../../lib/crossword/storage';
+import { isSaturday, midiForDate, puzzleForDate } from '../../lib/crossword/select';
+import { MIDI_PUZZLES } from '../../lib/crossword/puzzles';
+import {
+  crosswordDailyStreak,
+  crosswordMidiStreak,
+  dailyKey,
+  loadCrosswordProgress,
+  midiKey,
+} from '../../lib/crossword/storage';
 import { IconBack } from '../Icons';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -17,6 +24,7 @@ interface CrosswordHubProps {
   commerceEnabled: boolean;
   onBack: () => void;
   onPlayDaily: () => void;
+  onPlayMidi: () => void;
   onOpenArchive: () => void;
   onOpenPlus: () => void;
 }
@@ -27,13 +35,15 @@ export function CrosswordHub({
   commerceEnabled,
   onBack,
   onPlayDaily,
+  onPlayMidi,
   onOpenArchive,
   onOpenPlus,
 }: CrosswordHubProps) {
   const [progress] = useState(() => loadCrosswordProgress());
   const puzzle = puzzleForDate(date);
   const clear = progress.clears[dailyKey(date)];
-  const active = progress.active?.key === dailyKey(date) ? progress.active : null;
+  const savedMini = progress.actives[puzzle.id];
+  const active = savedMini && !savedMini.done && savedMini.revision === puzzle.revision ? savedMini : null;
   const streak = crosswordDailyStreak(progress, date);
   let status = 'New puzzle';
   let action = 'Play';
@@ -45,6 +55,25 @@ export function CrosswordHub({
     action = 'Resume';
   }
 
+  const saturday = isSaturday(date);
+  const midiUnlocked = hasPlus || !commerceEnabled;
+  const midiFreeToday = saturday && MIDI_PUZZLES.length > 0;
+  const midiOpen = midiFreeToday || midiUnlocked;
+  const midiPuzzle = MIDI_PUZZLES.length > 0 ? midiForDate(date) : null;
+  const midiClear = progress.clears[midiKey(date)];
+  const savedMidi = midiPuzzle ? progress.actives[midiPuzzle.id] : undefined;
+  const midiActive = savedMidi && !savedMidi.done && midiPuzzle && savedMidi.revision === midiPuzzle.revision ? savedMidi : null;
+  let midiStatus = saturday ? 'Saturday puzzle' : midiOpen ? 'Full set' : 'Free on Saturday';
+  let midiAction = midiOpen ? (saturday ? 'Play' : 'Browse') : 'Plus';
+  if (midiFreeToday && midiClear) {
+    midiStatus = `Solved ${formatTime(midiClear.timeMs)}`;
+    midiAction = 'Play again';
+  } else if (midiFreeToday && midiActive && midiActive.letters.some(Boolean)) {
+    midiStatus = 'In progress';
+    midiAction = 'Resume';
+  }
+  const midiStreak = crosswordMidiStreak(progress, date);
+
   return (
     <div className="screen xw-hub" data-xw-hub>
       <header className="wheel-hub-bar">
@@ -53,12 +82,12 @@ export function CrosswordHub({
         </button>
         <div>
           <h1 className="wheel-hub-title display-font">Mini Crossword</h1>
-          <p className="wheel-hub-sub">A small grid. Fair clues.</p>
+          <p className="wheel-hub-sub">Choose a grid size.</p>
         </div>
       </header>
-      <div className="wheel-hub-grid">
+      <div className="wheel-hub-grid" data-xw-sizes>
         <article className="panel-card wheel-hub-card">
-          <span className="games-kicker">Today</span>
+          <span className="games-kicker">Mini</span>
           <h2 className="wheel-hub-card-title display-font">{shortDate(date)}</h2>
           <p className="wheel-hub-meta">{puzzle.size} by {puzzle.size}</p>
           <p className="wheel-hub-status">{status}</p>
@@ -67,20 +96,41 @@ export function CrosswordHub({
           </button>
         </article>
         <article className="panel-card wheel-hub-card">
-          <span className="games-kicker">Archive</span>
-          <h2 className="wheel-hub-card-title display-font">{hasPlus || !commerceEnabled ? 'Open' : 'Plus'}</h2>
-          <p className="wheel-hub-meta">Earlier dailies</p>
-          <p className="wheel-hub-status">{hasPlus ? 'Full archive' : 'Today stays free'}</p>
+          <span className="games-kicker">
+            Midi
+            {!midiOpen && <span className="plus-lock-chip xw-lock">Plus</span>}
+          </span>
+          <h2 className="wheel-hub-card-title display-font">{midiFreeToday ? shortDate(date) : 'Midi'}</h2>
+          <p className="wheel-hub-meta">7 by 7</p>
+          <p className="wheel-hub-status">{midiStatus}</p>
           <button
             type="button"
             className="btn btn-primary wheel-action"
-            data-xw-archive-open
-            onClick={() => (hasPlus || !commerceEnabled ? onOpenArchive() : onOpenPlus())}
+            data-xw-play-midi
+            data-xw-midi-locked={midiOpen ? '0' : '1'}
+            onClick={() => {
+              if (!midiOpen) {
+                onOpenPlus();
+                return;
+              }
+              if (saturday) onPlayMidi();
+              else onOpenArchive();
+            }}
           >
-            {hasPlus || !commerceEnabled ? 'Browse' : 'Plus'}
+            {midiAction}
           </button>
         </article>
       </div>
+      <button
+        type="button"
+        className="btn btn-glass xw-archive-launch"
+        data-xw-archive-open
+        onClick={() => (hasPlus || !commerceEnabled ? onOpenArchive() : onOpenPlus())}
+      >
+        Archive
+        {!(hasPlus || !commerceEnabled) && <span className="plus-lock-chip xw-lock">Plus</span>}
+      </button>
+      <p className="games-kicker">Mini</p>
       <div className="wheel-stat-grid" aria-label="Mini crossword stats">
         <div className="panel-card wheel-stat">
           <span className="wheel-stat-val">{progress.stats.solved}</span>
@@ -99,13 +149,25 @@ export function CrosswordHub({
           <span className="wheel-stat-lbl">Play time</span>
         </div>
       </div>
-      {commerceEnabled && !hasPlus && (
-        <button type="button" className="plus-lock-card panel-card" onClick={onOpenPlus}>
-          <span className="plus-lock-kicker">Plus</span>
-          <span className="plus-lock-title">Archive and unlimited reveals</span>
-          <span className="plus-lock-copy">Today's mini stays free. Two reveals on the house.</span>
-        </button>
-      )}
+      <p className="games-kicker">Midi</p>
+      <div className="wheel-stat-grid" aria-label="Midi crossword stats">
+        <div className="panel-card wheel-stat">
+          <span className="wheel-stat-val">{progress.midiStats.solved}</span>
+          <span className="wheel-stat-lbl">Solved</span>
+        </div>
+        <div className="panel-card wheel-stat">
+          <span className="wheel-stat-val">{midiStreak}</span>
+          <span className="wheel-stat-lbl">Streak</span>
+        </div>
+        <div className="panel-card wheel-stat">
+          <span className="wheel-stat-val">{progress.midiStats.bestDailyMs == null ? 'None' : formatTime(progress.midiStats.bestDailyMs)}</span>
+          <span className="wheel-stat-lbl">Best</span>
+        </div>
+        <div className="panel-card wheel-stat">
+          <span className="wheel-stat-val">{formatDuration(progress.midiStats.totalTimeMs)}</span>
+          <span className="wheel-stat-lbl">Play time</span>
+        </div>
+      </div>
     </div>
   );
 }

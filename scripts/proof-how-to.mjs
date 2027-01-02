@@ -88,7 +88,7 @@ async function openReview(page) {
   await page.locator('[data-game-switcher]').waitFor();
   await page.waitForFunction(() => document.fonts.ready.then(() => true));
   const version = await page.locator('.version-footer').innerText();
-  if (!version.includes('2.18.1')) throw new Error(`Version footer missing 2.18.1: ${version}`);
+  if (!version.includes('2.19.1')) throw new Error(`Version footer missing 2.19.1: ${version}`);
   const toggle = page.locator('[data-review-unlock]');
   if ((await toggle.count()) !== 1) throw new Error('Review unlock toggle missing in review mode');
   const label = (await toggle.innerText()).toLowerCase();
@@ -358,7 +358,7 @@ async function visitorFlow(browser) {
       throw new Error(`Stored unlock leaked outside review mode: ${JSON.stringify(leaked)}`);
     }
     const version = await page.locator('.version-footer').innerText();
-    if (!version.includes('2.18.1')) throw new Error(`Visitor version missing 2.18.1: ${version}`);
+    if (!version.includes('2.19.1')) throw new Error(`Visitor version missing 2.19.1: ${version}`);
   } finally {
     await context.close();
   }

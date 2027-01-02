@@ -23,11 +23,14 @@ export interface BuiltPuzzle {
   size: number;
   grid: string[][];
   entries: CrosswordEntry[];
+  /** Bumped when the answer grid changes so old letter saves are not reused. */
+  revision: number;
 }
 
 export interface PuzzleSource {
   id: string;
   grid: readonly string[];
+  revision?: number;
 }
 
 export function isBlack(cell: string): boolean {
@@ -110,7 +113,8 @@ export function buildPuzzle(source: PuzzleSource, lookup: (word: string) => stri
     for (const run of runsInCol(grid, col)) push('down', run);
   }
 
-  return { id: source.id, size, grid, entries };
+  const revision = source.revision && source.revision > 0 ? Math.floor(source.revision) : 1;
+  return { id: source.id, size, grid, entries, revision };
 }
 
 export function orderedEntries(puzzle: BuiltPuzzle): CrosswordEntry[] {

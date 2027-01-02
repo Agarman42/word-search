@@ -42,6 +42,7 @@ import { CrosswordHub } from './components/crossword/CrosswordHub';
 import { CrosswordArchive } from './components/crossword/CrosswordArchive';
 import { CrosswordPlay } from './components/crossword/CrosswordPlay';
 import { ReviewUnlockToggle } from './components/ReviewUnlockToggle';
+import type { CrosswordSelection } from './lib/crossword/select';
 
 type NavDirection = 'forward' | 'back' | 'tab';
 
@@ -88,7 +89,8 @@ export default function App() {
   const [pfMode, setPfMode] = useState<'daily' | 'trio'>('daily');
   const [pfDate, setPfDate] = useState(() => todayString());
   const [xwPhase, setXwPhase] = useState<'hub' | 'archive' | 'play'>('hub');
-  const [xwDate, setXwDate] = useState(() => todayString());
+  const [xwSelection, setXwSelection] = useState<CrosswordSelection>(() => ({ kind: 'mini', date: todayString() }));
+  const [xwBack, setXwBack] = useState<'hub' | 'archive'>('hub');
   const [navDirection, setNavDirection] = useState<NavDirection>('forward');
   const [puzzleTab, setPuzzleTab] = useState<PuzzleTab>('categories');
   const [activeCategory, setActiveCategory] = useState<CategoryId | null>(null);
@@ -521,7 +523,8 @@ export default function App() {
               navigateTo('phrase');
             } : undefined}
             onPlayCrossword={plus.commerceEnabled ? () => {
-              setXwDate(todayString());
+              setXwSelection({ kind: 'mini', date: todayString() });
+              setXwBack('hub');
               setXwPhase('play');
               navigateTo('crossword');
             } : undefined}
@@ -540,7 +543,7 @@ export default function App() {
             }}
             onMiniCrossword={() => {
               setXwPhase('hub');
-              setXwDate(todayString());
+              setXwSelection({ kind: 'mini', date: todayString() });
               navigateTo('crossword');
             }}
           />
@@ -616,7 +619,13 @@ export default function App() {
             commerceEnabled={plus.commerceEnabled}
             onBack={() => navigateTo('games')}
             onPlayDaily={() => {
-              setXwDate(todayString());
+              setXwSelection({ kind: 'mini', date: todayString() });
+              setXwBack('hub');
+              setXwPhase('play');
+            }}
+            onPlayMidi={() => {
+              setXwSelection({ kind: 'midi', date: todayString() });
+              setXwBack('hub');
               setXwPhase('play');
             }}
             onOpenArchive={() => setXwPhase('archive')}
@@ -629,8 +638,9 @@ export default function App() {
             hasPlus={plus.hasPlus}
             commerceEnabled={plus.commerceEnabled}
             onBack={() => setXwPhase('hub')}
-            onPlay={(date) => {
-              setXwDate(date);
+            onPlay={(selection) => {
+              setXwSelection(selection);
+              setXwBack('archive');
               setXwPhase('play');
             }}
             onOpenPlus={() => openPlus('crossword')}
@@ -638,14 +648,15 @@ export default function App() {
         )}
         {screen === 'crossword' && plus.commerceEnabled && xwPhase === 'play' && (
           <CrosswordPlay
-            key={xwDate}
-            date={xwDate}
+            key={`${xwSelection.kind}-${'date' in xwSelection ? xwSelection.date : xwSelection.id}`}
+            selection={xwSelection}
             today={todayString()}
             hasPlus={plus.hasPlus}
             commerceEnabled={plus.commerceEnabled}
-            onBack={() => setXwPhase(xwDate === todayString() ? 'hub' : 'archive')}
+            onBack={() => setXwPhase(xwBack)}
             onPlayAnother={(nextDate) => {
-              setXwDate(nextDate);
+              setXwSelection({ kind: 'mini', date: nextDate });
+              setXwBack('archive');
               setXwPhase('play');
             }}
             onArchive={() => {

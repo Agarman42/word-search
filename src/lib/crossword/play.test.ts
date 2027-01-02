@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { orderedEntries } from './model';
+import { entryAt, orderedEntries, type BuiltPuzzle, type CrosswordEntry } from './model';
 import {
   backspace,
   blankPlay,
+  cellIndex,
   checkGrid,
   moveArrow,
   moveClue,
@@ -12,6 +13,7 @@ import {
   selectCell,
   setSkipFilled,
   typeLetter,
+  type XwPlay,
 } from './play';
 import { PUZZLES } from './puzzles';
 import { FREE_REVEALS } from './rules';
@@ -80,4 +82,93 @@ describe('mini crossword play', () => {
     expect(plus.blocked).toBe(false);
     expect(plus.state.done).toBe(true);
   });
+});
+
+function puzzleById(id: string): BuiltPuzzle {
+  const found = PUZZLES.find((item) => item.id === id);
+  if (!found) throw new Error(`missing puzzle ${id}`);
+  return found;
+}
+
+function entryBy(puzzle: BuiltPuzzle, dir: 'across' | 'down', answer: string): CrosswordEntry {
+  const found = puzzle.entries.find((entry) => entry.dir === dir && entry.answer === answer);
+  if (!found) throw new Error(`missing ${dir} ${answer} in ${puzzle.id}`);
+  return found;
+}
+
+function place(puzzle: BuiltPuzzle, entry: CrosswordEntry, pattern: string, at: number, skipFilled: boolean): XwPlay {
+  const state = blankPlay(puzzle, skipFilled);
+  const letters = state.letters.slice();
+  entry.cells.forEach((cell, index) => {
+    const letter = pattern[index] ?? '';
+    if (letter && letter !== '.') letters[cellIndex(puzzle.size, cell.row, cell.col)] = letter;
+  });
+  const cell = entry.cells[at];
+  return { ...state, letters, row: cell.row, col: cell.col, dir: entry.dir, skipFilled };
+}
+
+function onCell(entry: CrosswordEntry, state: XwPlay, index: number) {
+  const cell = entry.cells[index];
+  expect(state.dir).toBe(entry.dir);
+  expect(state.row).toBe(cell.row);
+  expect(state.col).toBe(cell.col);
+}
+
+describe('overwriting a filled square', () => {
+  const boards = [
+    { puzzle: puzzleById('001'), across: 'ACTOR', down: 'SCARF' },
+    { puzzle: puzzleById('042'), across: 'ALSO', down: 'AMID' },
+    { puzzle: puzzleById('065'), across: 'SERVICE', down: 'WAS' },
+  ];
+
+  for (const board of boards) {
+    for (const dir of ['across', 'down'] as const) {
+      const entry = entryBy(board.puzzle, dir, dir === 'across' ? board.across : board.down);
+      const answer = entry.answer;
+
+      for (const skipFilled of [true, false]) {
+        it(`stays in ${board.puzzle.id} ${dir} ${answer} when skip filled is ${skipFilled ? 'on' : 'off'}`, () => {
+          const at = (index: number) => cellIndex(board.puzzle.size, entry.cells[index].row, entry.cells[index].col);
+
+          let state = place(board.puzzle, entry, answer, 0, skipFilled);
+          state = typeLetter(board.puzzle, state, 'Z');
+          expect(state.letters[at(0)]).toBe('Z');
+          onCell(entry, state, 1);
+
+          state = place(board.puzzle, entry, answer, answer.length - 1, skipFilled);
+          state = typeLetter(board.puzzle, state, 'Q');
+          expect(state.letters[at(answer.length - 1)]).toBe('Q');
+          onCell(entry, state, answer.length - 1);
+
+          const later = answer.split('');
+          later[2] = '.';
+          state = place(board.puzzle, entry, later.join(''), 0, skipFilled);
+          state = typeLetter(board.puzzle, state, 'M');
+          expect(state.letters[at(0)]).toBe('M');
+          expect(state.letters[at(2)]).toBe('');
+          onCell(entry, state, 2);
+
+          const earlier = answer.split('');
+          earlier[1] = '.';
+          state = place(board.puzzle, entry, earlier.join(''), answer.length - 1, skipFilled);
+          state = typeLetter(board.puzzle, state, 'K');
+          expect(state.letters[at(answer.length - 1)]).toBe('K');
+          expect(state.letters[at(1)]).toBe('');
+          onCell(entry, state, 1);
+        });
+      }
+
+      it(`still leaves ${board.puzzle.id} ${dir} ${answer} after a fresh last letter`, () => {
+        let state = blankPlay(board.puzzle, true);
+        state = selectCell(board.puzzle, state, entry.row, entry.col);
+        if (state.dir !== entry.dir) state = selectCell(board.puzzle, state, entry.row, entry.col);
+        for (let index = 0; index < answer.length; index += 1) {
+          state = typeLetter(board.puzzle, state, answer[index]);
+          if (index < answer.length - 1) onCell(entry, state, index + 1);
+        }
+        const landed = entryAt(board.puzzle, state.row, state.col, state.dir);
+        expect(landed?.id).not.toBe(entry.id);
+      });
+    }
+  }
 });

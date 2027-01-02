@@ -76,9 +76,10 @@ function acrossLetters(grid) {
 }
 
 function dailyPuzzle(puzzles) {
+  const minis = puzzles.filter((puzzle) => puzzle.grid.length === 5);
   const date = todayString();
-  const index = ((getDailyNumber(date) % puzzles.length) + puzzles.length) % puzzles.length;
-  return { date, puzzle: puzzles[index] };
+  const index = ((getDailyNumber(date) % minis.length) + minis.length) % minis.length;
+  return { date, puzzle: minis[index] };
 }
 
 async function shot(page, name) {
@@ -143,7 +144,7 @@ async function reviewPage(browser, viewport) {
   await page.locator('[data-game-switcher]').waitFor();
   await page.waitForFunction(() => document.fonts.ready.then(() => true));
   const version = await page.locator('.version-footer').innerText();
-  if (!version.includes('2.18.1')) throw new Error(`Version footer missing 2.18.1: ${version}`);
+  if (!version.includes('2.19.1')) throw new Error(`Version footer missing 2.19.1: ${version}`);
   return page;
 }
 
@@ -152,6 +153,11 @@ async function openDaily(page) {
   await page.locator('[data-xw-hub]').waitFor();
   await page.locator('[data-xw-play-daily]').click();
   await page.locator('[data-xw-play]').waitFor();
+  const card = page.locator('[data-howto="crossword"]');
+  if (await card.isVisible().catch(() => false)) {
+    await card.getByRole('button', { name: 'Got it' }).click();
+    await card.waitFor({ state: 'detached' });
+  }
   await page.locator('.xw-cell.is-selected').waitFor();
   await page.waitForFunction(() => document.fonts.ready.then(() => true));
 }
@@ -227,7 +233,14 @@ async function main() {
     if (!/Mini crossword in /.test(summary) || !summary.includes('Streak') || !summary.includes('Reveals')) {
       throw new Error(`Finish summary missing time, streak, or reveals: ${summary}`);
     }
-    await mobile.locator('[data-xw-complete]').getByRole('button', { name: 'Get Plus for the archive' }).waitFor();
+    const archive = mobile.locator('[data-xw-complete] [data-try-archive]');
+    await archive.waitFor();
+    if ((await archive.innerText()) !== 'Try the archive') {
+      throw new Error(`Archive button changed: ${await archive.innerText()}`);
+    }
+    if ((await archive.getAttribute('data-plus')) !== '0') {
+      throw new Error('Daily finish treated a review visitor as Plus');
+    }
     await mobile.locator('[data-xw-complete]').getByRole('button', { name: 'Home' }).waitFor();
     await assertFits(mobile, '390x844 finish', { finish: true });
     await mobile.waitForTimeout(700);
@@ -265,7 +278,13 @@ async function main() {
     await assertFits(desktop, '1280x800 play');
     await desktop.locator('.xw-cell.is-selected').focus();
     for (const letter of letters.slice(0, 4)) {
+      const before = await filledCount(desktop);
+      await desktop.locator('.xw-cell.is-selected').focus();
       await desktop.keyboard.press(`Key${letter}`);
+      await desktop.waitForFunction((count) => {
+        const filled = [...document.querySelectorAll('.xw-letter')].filter((node) => node.textContent.trim()).length;
+        return filled > count || document.querySelector('[data-xw-done="1"]');
+      }, before);
     }
     await waitForRunningTimer(desktop);
     await shot(desktop, 'desktop-play.png');
@@ -292,7 +311,7 @@ async function main() {
       throw new Error(`Normal visitor can see a gated game: ${JSON.stringify(leaked)}`);
     }
     const visitorVersion = await visitor.locator('.version-footer').innerText();
-    if (!visitorVersion.includes('2.18.1')) throw new Error(`Visitor version missing 2.18.1: ${visitorVersion}`);
+    if (!visitorVersion.includes('2.19.1')) throw new Error(`Visitor version missing 2.19.1: ${visitorVersion}`);
     await shot(visitor, 'normal-visitor.png');
     await visitor.close();
     console.log('proof ok');

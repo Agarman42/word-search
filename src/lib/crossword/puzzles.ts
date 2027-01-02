@@ -1,3 +1,4 @@
+import { midiClueFor } from './lexicon';
 import { buildPuzzle, type BuiltPuzzle, type PuzzleSource } from './model';
 
 export const PUZZLE_SOURCES: PuzzleSource[] = [
@@ -65,9 +66,39 @@ export const PUZZLE_SOURCES: PuzzleSource[] = [
   { id: '062', grid: ['MASK', 'ICON', 'LINE', 'EDGE'] },
   { id: '063', grid: ['SWAN', 'WIRE', 'IDEA', 'MEAT'] },
   { id: '064', grid: ['DARK', 'OBOE', 'ELSE', 'SEEN'] },
+  { id: '065', revision: 2, grid: ['WOW#FAT', 'ANA#ARE', 'SERVICE', '##MEN##', 'TWITTER', 'IAN#EVA', 'EGG#DEN'] },
+  { id: '066', revision: 2, grid: ['#ALAS##', 'SLEPT##', 'CONTACT', 'AND#TEA', 'MEETING', '##ROOTS', '##SONS#'] },
+  { id: '067', revision: 2, grid: ['##FOOL#', '##RURAL', 'FLORIDA', 'RAN#GET', 'OUTLINE', 'GRAIN##', '#ALPS##'] },
+  { id: '068', revision: 2, grid: ['PEG#CAN', 'OAR#ARE', 'PRODUCT', '##WET##', 'TRINITY', 'IAN#OWE', 'EGG#NOT'] },
+  { id: '069', revision: 2, grid: ['#CUPS##', 'JAPAN##', 'ENGLAND', 'WAR#PEA', 'SLAPPED', '##DEEDS', '##ENDS#'] },
+  { id: '070', revision: 2, grid: ['##MADE#', '##ACIDS', 'VINTAGE', 'ADD#PAT', 'LEADERS', 'EATER##', '#LENS##'] },
+  { id: '071', revision: 2, grid: ['SAD#SPA', 'ALI#TIP', 'MESSAGE', '##TEN##', 'BEATLES', 'RAN#EVA', 'ART#YET'] },
+  { id: '072', revision: 2, grid: ['##SEED#', '##TAPES', 'AMERICA', 'CAR#SOY', 'EDITORS', 'SALAD##', '#MERE##'] },
+  { id: '073', revision: 2, grid: ['HAS#SPA', 'OIL#TIN', 'PRIVACY', '##DAN##', 'BLINDED', 'YEN#BRA', 'EGG#YAM'] },
+  { id: '074', revision: 2, grid: ['#THUS##', 'CHEST##', 'RELEASE', 'ARM#RED', 'BEEPING', '##TENSE', '##SAGE#'] },
+  { id: '075', revision: 2, grid: ['##ITEM#', '##MOVIE', 'WAITING', 'APT#DOG', 'TRADERS', 'TITAN##', '#LENT##'] },
+  { id: '076', revision: 2, grid: ['BAR#SEE', 'ICE#EVE', 'GENERAL', '##TAB##', 'SPATIAL', 'OIL#AGO', 'YES#NET'] },
+  { id: '077', revision: 2, grid: ['#PARA##', 'TIMER##', 'SENDING', 'ACE#ZOO', 'RESTORE', '##TENTS', '##YEAH#'] },
+  { id: '078', revision: 2, grid: ['##PACT#', '##ADORE', 'HANDLED', 'ARC#LAG', 'REALITY', 'TAKEN##', '#SEES##'] },
+  { id: '079', revision: 2, grid: ['TAG#MAG', 'OIL#ANY', 'PROGRAM', '##WET##', 'EDITION', 'NUN#AWE', 'DOG#LET'] },
+  { id: '080', revision: 2, grid: ['OWN#MAY', 'LEO#ALE', 'DETAILS', '##ILL##', 'DECIMAL', 'ARE#AGO', 'MAD#NEW'] },
+  { id: '081', revision: 2, grid: ['##COMB#', '##AWARD', 'AMNESIA', 'PAT#TAR', 'ELEMENT', 'STEER##', '#ANTS##'] },
+  { id: '082', revision: 2, grid: ['TOM#AWE', 'ANA#BAY', 'BECAUSE', '##HIS##', 'SPIRITS', 'IAN#VIA', 'RYE#END'] },
+  { id: '083', revision: 2, grid: ['BAD#ANY', 'ALI#TOE', 'RESULTS', '##ERA##', 'SHANNON', 'HAS#TWO', 'EYE#AND'] },
+  { id: '084', revision: 2, grid: ['TIM#WEB', 'ACE#RYE', 'BETWEEN', '##HIS##', 'SHATTER', 'PIN#LEE', 'ATE#ELF'] },
+  { id: '085', revision: 2, grid: ['JAR#WED', 'AGO#HAY', 'WEBSITE', '##BUS##', 'PAINTER', 'OWN#LEE', 'PEG#ELF'] },
+  { id: '086', revision: 2, grid: ['ADD#TAP', 'SUE#ONE', 'HOSTING', '##PAL##', 'CHINESE', 'OAT#TEN', 'DYE#SAD'] },
+  { id: '087', revision: 2, grid: ['RUT#SPY', 'ASH#HUE', 'PERCENT', '##OAR##', 'SPANISH', 'KIT#FEE', 'ITS#FAN'] },
+  { id: '088', revision: 2, grid: ['ODD#TOT', 'FUR#SUE', 'FEATURE', '##FAN##', 'ATTRACT', 'SEE#MOO', 'HAD#INN'] },
 ];
 
-export const PUZZLES: BuiltPuzzle[] = PUZZLE_SOURCES.map((source) => buildPuzzle(source));
+export const PUZZLES: BuiltPuzzle[] = PUZZLE_SOURCES.map((source) =>
+  buildPuzzle(source, source.grid[0].length === 7 ? midiClueFor : undefined),
+);
+
+export const MINI_PUZZLES: BuiltPuzzle[] = PUZZLES.filter((puzzle) => puzzle.size === 5);
+export const CLASSIC_PUZZLES: BuiltPuzzle[] = PUZZLES.filter((puzzle) => puzzle.size === 4);
+export const MIDI_PUZZLES: BuiltPuzzle[] = PUZZLES.filter((puzzle) => puzzle.size === 7);
 
 export function puzzleById(id: string): BuiltPuzzle | null {
   return PUZZLES.find((puzzle) => puzzle.id === id) ?? null;
