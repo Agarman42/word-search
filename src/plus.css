@@ -228,6 +228,8 @@
 }
 
 .review-unlock input {
+  position: relative;
+  z-index: 1;
   width: 18px;
   height: 18px;
   margin: 0;

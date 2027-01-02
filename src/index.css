@@ -1670,9 +1670,21 @@ html.theme-dark .complete-achievement-banner {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   padding: 12px 16px;
   border-bottom: 1px solid var(--border);
   font-size: 0.88rem;
+}
+
+.record-row > span:first-child,
+.recent-game-row > span:first-child {
+  flex: 0 0 auto;
+}
+
+.record-row > span:last-child,
+.recent-game-row > span:last-child {
+  min-width: 0;
+  text-align: right;
 }
 
 .record-row:last-child,

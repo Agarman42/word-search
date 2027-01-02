@@ -475,11 +475,14 @@ html.theme-dark .xw-clue.is-down .xw-clue-kicker {
 }
 
 .xw-reveal-menu {
-  top: calc(100% + 8px);
-  bottom: auto;
-  left: 0;
-  right: 0;
-  z-index: 30;
+  position: fixed;
+  top: auto;
+  bottom: calc(var(--version-height) + env(safe-area-inset-bottom, 0px) + 8px);
+  left: 50%;
+  right: auto;
+  width: min(420px, calc(100% - 24px));
+  transform: translateX(-50%);
+  z-index: 40;
   display: grid;
   gap: 6px;
   padding: 8px;
