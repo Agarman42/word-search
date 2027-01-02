@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { addDaysToDateString } from '../rng';
 import { buildPuzzle } from './model';
-import { PUZZLES } from './puzzles';
-import { puzzleForDate, puzzleIndexForDate } from './select';
+import { CLASSIC_PUZZLES, MIDI_PUZZLES, MINI_PUZZLES, PUZZLES } from './puzzles';
+import { isSaturday, midiForDate, puzzleForDate, puzzleIndexForDate } from './select';
 import { isConnected, isSymmetric, validatePuzzle } from './validate';
 
 describe('mini crossword puzzles', () => {
@@ -46,14 +46,33 @@ describe('mini crossword puzzles', () => {
 
   it('picks the same daily puzzle for everyone on a date', () => {
     expect(puzzleForDate('2027-01-01').id).toBe(puzzleForDate('2027-01-01').id);
+    expect(puzzleForDate('2027-01-01').size).toBe(5);
     expect(puzzleIndexForDate('2027-01-01')).toBeGreaterThanOrEqual(0);
-    expect(puzzleIndexForDate('2027-01-01')).toBeLessThan(PUZZLES.length);
+    expect(puzzleIndexForDate('2027-01-01')).toBeLessThan(MINI_PUZZLES.length);
     const seen = new Set<string>();
     let cursor = '2027-01-01';
-    for (let i = 0; i < PUZZLES.length; i++) {
-      seen.add(puzzleForDate(cursor).id);
+    for (let i = 0; i < MINI_PUZZLES.length; i++) {
+      const puzzle = puzzleForDate(cursor);
+      expect(puzzle.size).toBe(5);
+      seen.add(puzzle.id);
       cursor = addDaysToDateString(cursor, 1);
     }
-    expect(seen.size).toBe(PUZZLES.length);
+    expect(seen.size).toBe(MINI_PUZZLES.length);
+    const classicIds = new Set(CLASSIC_PUZZLES.map((puzzle) => puzzle.id));
+    expect([...seen].some((id) => classicIds.has(id))).toBe(false);
+  });
+
+  it('gives Saturday a free midi and keeps other days on the 5x5', () => {
+    let cursor = '2027-01-01';
+    for (let i = 0; i < 7 && !isSaturday(cursor); i++) cursor = addDaysToDateString(cursor, 1);
+    expect(isSaturday(cursor)).toBe(true);
+    expect(puzzleForDate(cursor).size).toBe(5);
+    expect(midiForDate(cursor).size).toBe(7);
+    const seen = new Set<string>();
+    for (let i = 0; i < MIDI_PUZZLES.length; i++) {
+      seen.add(midiForDate(cursor).id);
+      cursor = addDaysToDateString(cursor, 7);
+    }
+    expect(seen.size).toBe(MIDI_PUZZLES.length);
   });
 });

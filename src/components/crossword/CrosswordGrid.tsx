@@ -23,7 +23,7 @@ export function CrosswordGrid({ puzzle, play, onSelect }: CrosswordGridProps) {
       <div
         className="xw-grid"
         role="grid"
-        aria-label="Mini crossword"
+        aria-label={`${puzzle.size} by ${puzzle.size} crossword`}
         aria-rowcount={puzzle.size}
         aria-colcount={puzzle.size}
         style={{ '--n': puzzle.size } as CSSProperties}

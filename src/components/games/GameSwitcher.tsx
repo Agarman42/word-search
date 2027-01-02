@@ -66,7 +66,7 @@ const GAMES = [
     id: 'crossword',
     title: 'Mini Crossword',
     kicker: 'Play',
-    copy: 'Fill a tiny grid.',
+    copy: 'Choose Mini or Midi.',
     enabled: true,
   },
 ] as const;

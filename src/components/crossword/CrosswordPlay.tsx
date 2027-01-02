@@ -16,7 +16,7 @@ import {
   type XwPlay,
 } from '../../lib/crossword/play';
 import { FREE_REVEALS, canReveal, revealsRemaining } from '../../lib/crossword/rules';
-import { puzzleForDate } from '../../lib/crossword/select';
+import { puzzleForSelection, type CrosswordSelection } from '../../lib/crossword/select';
 import { nextCrosswordDate } from '../../lib/nextPuzzle';
 import {
   dailyKey,
@@ -24,6 +24,7 @@ import {
   loadCrosswordProgress,
   resumeOrStart,
   saveCrosswordProgress,
+  selectionKey,
   withActive,
   type CrosswordRun,
 } from '../../lib/crossword/storage';
@@ -34,7 +35,7 @@ import { CrosswordGrid } from './CrosswordGrid';
 import { CrosswordKeyboard } from './CrosswordKeyboard';
 
 interface CrosswordPlayProps {
-  date: string;
+  selection: CrosswordSelection;
   today: string;
   hasPlus: boolean;
   commerceEnabled?: boolean;
@@ -52,9 +53,9 @@ function shortDate(iso: string): string {
   return `${MONTHS[(parts[1] ?? 1) - 1] ?? ''} ${parts[2] ?? ''}`.trim();
 }
 
-function toRun(date: string, puzzleId: string, play: XwPlay): CrosswordRun {
+function toRun(key: string, puzzleId: string, play: XwPlay): CrosswordRun {
   return {
-    key: dailyKey(date),
+    key,
     puzzleId,
     letters: play.letters,
     revealed: play.revealed,
@@ -69,13 +70,13 @@ function toRun(date: string, puzzleId: string, play: XwPlay): CrosswordRun {
   };
 }
 
-function bootPlay(date: string, puzzleId: string, size: number, fresh: XwPlay): XwPlay {
+function bootPlay(key: string, puzzleId: string, size: number, fresh: XwPlay): XwPlay {
   const loaded = loadCrosswordProgress();
-  const seeded = resumeOrStart(loaded, toRun(date, puzzleId, fresh));
+  const seeded = resumeOrStart(loaded, toRun(key, puzzleId, fresh));
   const active = seeded.active;
   if (!active || active.done || active.puzzleId !== puzzleId || active.letters.length !== fresh.letters.length) {
     const start = { ...fresh, skipFilled: loaded.skipFilled };
-    saveCrosswordProgress({ ...seeded, active: toRun(date, puzzleId, start), skipFilled: start.skipFilled });
+    saveCrosswordProgress({ ...seeded, active: toRun(key, puzzleId, start), skipFilled: start.skipFilled });
     return start;
   }
   if (seeded !== loaded) saveCrosswordProgress(seeded);
@@ -98,7 +99,7 @@ function clockShouldRun(play: XwPlay): boolean {
 }
 
 export function CrosswordPlay({
-  date,
+  selection,
   today,
   hasPlus,
   commerceEnabled = false,
@@ -108,8 +109,9 @@ export function CrosswordPlay({
   onHome,
   onOpenPlus,
 }: CrosswordPlayProps) {
-  const puzzle = useMemo(() => puzzleForDate(date), [date]);
-  const [play, setPlay] = useState<XwPlay>(() => bootPlay(date, puzzle.id, puzzle.size, blankPlay(puzzle)));
+  const puzzle = useMemo(() => puzzleForSelection(selection), [selection]);
+  const storageKey = selectionKey(selection);
+  const [play, setPlay] = useState<XwPlay>(() => bootPlay(storageKey, puzzle.id, puzzle.size, blankPlay(puzzle)));
   const [note, setNote] = useState('');
   const [menu, setMenu] = useState(false);
   const [settings, setSettings] = useState(false);
@@ -125,7 +127,7 @@ export function CrosswordPlay({
   const persist = (next: XwPlay) => {
     if (!next.done && closedRef.current) return;
     const state = loadCrosswordProgress();
-    const run = toRun(date, puzzle.id, next);
+    const run = toRun(storageKey, puzzle.id, next);
     if (next.done) {
       closedRef.current = true;
       saveCrosswordProgress(finishCrosswordSession(state, run, Date.now()));
@@ -196,7 +198,7 @@ export function CrosswordPlay({
       window.clearInterval(id);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [date, puzzle.id]);
+  }, [storageKey, puzzle.id]);
 
   useEffect(() => {
     const clock = clockRef.current;
@@ -284,7 +286,7 @@ export function CrosswordPlay({
   const anotherDate = crosswordProgress
     ? nextCrosswordDate({
         today,
-        date,
+        date: selection.kind === 'mini' ? selection.date : '',
         hasPlus,
         commerceEnabled,
         solved: (item) => Boolean(crosswordProgress.clears[dailyKey(item)]),
@@ -318,10 +320,11 @@ export function CrosswordPlay({
     <div
       className="xw-play"
       data-xw-play
+      data-xw-size={puzzle.size}
       data-xw-dir={play.dir}
       data-xw-entry={active?.id ?? ''}
       data-xw-done={play.done ? '1' : '0'}
-      data-xw-date={date}
+      data-xw-date={'date' in selection ? selection.date : puzzle.id}
       {...(help.open ? { inert: '' as const } : {})}
     >
       <header className="xw-top">
@@ -329,7 +332,7 @@ export function CrosswordPlay({
           <IconBack />
         </button>
         <div className="xw-top-center">
-          <h1 className="xw-title display-font">Mini</h1>
+          <h1 className="xw-title display-font">{puzzle.size === 7 ? 'Midi' : puzzle.size === 4 ? 'Classic' : 'Mini'}</h1>
           <p className="xw-timer">{formatTime(play.elapsedMs)}</p>
         </div>
         <div className="xw-top-tools">
@@ -446,7 +449,15 @@ export function CrosswordPlay({
       {play.done && (
         <CrosswordComplete
           date={today}
-          label={date === today ? 'Daily' : shortDate(date)}
+          label={
+            selection.kind === 'mini'
+              ? selection.date === today
+                ? 'Daily'
+                : shortDate(selection.date)
+              : selection.kind === 'classic'
+                ? 'Classic'
+                : 'Midi'
+          }
           elapsedMs={play.elapsedMs}
           reveals={play.revealsUsed}
           hasPlus={hasPlus}

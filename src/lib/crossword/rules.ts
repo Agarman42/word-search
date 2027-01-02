@@ -1,4 +1,5 @@
 import { addDaysToDateString } from '../rng';
+import { isSaturday, midiForDate, type CrosswordSelection } from './select';
 
 export const FREE_REVEALS = 2;
 
@@ -20,4 +21,22 @@ export function canPlayCrosswordDate(date: string, today: string, commerceEnable
   if (date === today) return true;
   if (!commerceEnabled) return true;
   return hasPlus;
+}
+
+/** Free players get today's Saturday midi only. Plus gets the whole set. */
+export function canPlayCrosswordSelection(
+  selection: CrosswordSelection,
+  today: string,
+  commerceEnabled: boolean,
+  hasPlus: boolean,
+  archiveDays: number,
+): boolean {
+  if (selection.kind === 'mini') {
+    return canPlayCrosswordDate(selection.date, today, commerceEnabled, hasPlus, archiveDays);
+  }
+  if (selection.kind === 'classic') return !commerceEnabled || hasPlus;
+  if (!commerceEnabled || hasPlus) return true;
+  if (!isSaturday(today)) return false;
+  if (selection.kind === 'midi') return selection.date === today;
+  return midiForDate(today).id === selection.id;
 }

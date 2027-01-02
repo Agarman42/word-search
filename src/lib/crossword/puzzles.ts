@@ -77,6 +77,10 @@ export const PUZZLE_SOURCES: PuzzleSource[] = [
 
 export const PUZZLES: BuiltPuzzle[] = PUZZLE_SOURCES.map((source) => buildPuzzle(source));
 
+export const MINI_PUZZLES: BuiltPuzzle[] = PUZZLES.filter((puzzle) => puzzle.size === 5);
+export const CLASSIC_PUZZLES: BuiltPuzzle[] = PUZZLES.filter((puzzle) => puzzle.size === 4);
+export const MIDI_PUZZLES: BuiltPuzzle[] = PUZZLES.filter((puzzle) => puzzle.size === 7);
+
 export function puzzleById(id: string): BuiltPuzzle | null {
   return PUZZLES.find((puzzle) => puzzle.id === id) ?? null;
 }
