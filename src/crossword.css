@@ -13,11 +13,29 @@
   padding-bottom: calc(var(--version-height) + var(--safe-bottom) + 2px);
 }
 
-.app[data-screen='crosswordplay'] .plus-review-chip {
+.app[data-screen='crosswordplay'] .plus-review-bar {
   margin: 2px 10px 0;
+  gap: 6px;
+}
+
+.app[data-screen='crosswordplay'] .plus-review-chip,
+.app[data-screen='crosswordplay'] .review-unlock {
+  margin: 0;
   padding: 2px 8px;
   font-size: 0.66rem;
   line-height: 1.2;
+}
+
+.app[data-screen='crosswordplay'] .review-unlock-kicker {
+  display: none;
+}
+
+.xw-top-tools {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 1;
 }
 
 .app[data-screen='crosswordplay'] .version-footer {

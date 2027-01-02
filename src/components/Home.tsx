@@ -67,6 +67,8 @@ interface HomeProps {
   hasFinishedDaily?: boolean;
   onOpenPlus?: () => void;
   onOpenGames?: () => void;
+  onPlayPhrase?: () => void;
+  onPlayCrossword?: () => void;
 }
 
 export function Home({
@@ -94,6 +96,8 @@ export function Home({
   hasFinishedDaily = false,
   onOpenPlus,
   onOpenGames,
+  onPlayPhrase,
+  onPlayCrossword,
 }: HomeProps) {
   const today = todayString();
   const dailyCat = getDailyCategory(today);
@@ -175,6 +179,22 @@ export function Home({
         />
 
         <div className="home-stage">
+          {onPlayPhrase && onPlayCrossword && (
+            <div className="home-review-games" data-home-review-games>
+              <button type="button" className="panel-card home-review-card" data-home-phrase onClick={onPlayPhrase}>
+                <span className="home-review-kicker">Play</span>
+                <span className="home-review-title display-font">Phrase Flip</span>
+                <span className="home-review-copy">Call letters. Flip the tiles.</span>
+                <span className="home-review-go">Play</span>
+              </button>
+              <button type="button" className="panel-card home-review-card" data-home-crossword onClick={onPlayCrossword}>
+                <span className="home-review-kicker">Play</span>
+                <span className="home-review-title display-font">Mini Crossword</span>
+                <span className="home-review-copy">Fill a tiny grid.</span>
+                <span className="home-review-go">Play</span>
+              </button>
+            </div>
+          )}
           <section className="home-primary">
             <button
               className={`home-daily-btn ${dailyCompleted ? 'is-done' : ''} ${streakAtRisk ? 'is-risk' : ''}`}

@@ -21,9 +21,9 @@ import {
   revealedLetters,
   submitSolve,
   typeSolveLetter,
-  type CallResult,
 } from '../../lib/phrase/play';
 import { lettersUsed, potentialScore, trioTimeBonus } from '../../lib/phrase/score';
+import { callPrompt, phraseStatusTone, solvePrompt, strikesLeftLabel, vowelCoinsLabel } from '../../lib/phrase/prompts';
 import { puzzleForDate, trioForDate } from '../../lib/phrase/select';
 import {
   archiveKey,
@@ -37,10 +37,13 @@ import {
   trioKey,
   withActive,
   withoutActive,
+  type PhraseClear,
   type PhraseKind,
   type PhraseRun,
 } from '../../lib/phrase/storage';
+import { nextPhrasePlay, type ClearState } from '../../lib/nextPuzzle';
 import { IconBack, LogoMark } from '../Icons';
+import { HowToButton, HowToPlay, useHowToIntro } from '../HowToPlay';
 import { PhraseBoard } from './PhraseBoard';
 import { PhraseComplete } from './PhraseComplete';
 import { PhraseKeyboard } from './PhraseKeyboard';
@@ -50,10 +53,12 @@ interface PhrasePlayProps {
   date: string;
   today: string;
   hasPlus: boolean;
+  commerceEnabled?: boolean;
   haptics: boolean;
   reduceMotion: boolean;
   onBack: () => void;
   onArchive: () => void;
+  onPlayTarget?: (date: string, mode: 'daily' | 'trio') => void;
   onHome: () => void;
 }
 
@@ -165,26 +170,9 @@ function boot(mode: 'daily' | 'trio', date: string, today: string, puzzles: Phra
   };
 }
 
-function plural(count: number, word: string): string {
-  return `${count} ${word}${count === 1 ? '' : 's'}`;
-}
-
-function callStatus(result: CallResult, next: PhraseSession): string {
-  if (result.kind === 'broke') return 'No vowel coins left.';
-  if (result.kind === 'failed') return 'Out of strikes.';
-  if (result.kind === 'miss') {
-    const coins = VOWEL_BUDGET - next.vowelsBought;
-    const strikes = MAX_STRIKES - next.strikes;
-    const coinNote = result.vowel ? ` ${plural(coins, 'coin')} left.` : '';
-    return `No ${result.letter}.${coinNote} ${plural(strikes, 'strike')} left.`;
-  }
-  if (result.kind === 'hit' || result.kind === 'solved') {
-    const tiles = `${result.letter} flipped ${plural(result.count, 'tile')}.`;
-    if (!result.vowel) return tiles;
-    const coins = VOWEL_BUDGET - next.vowelsBought;
-    return `${tiles} ${plural(coins, 'coin')} left.`;
-  }
-  return '';
+function clearState(clear: PhraseClear | undefined): ClearState {
+  if (!clear) return 'open';
+  return clear.outcome === 'failed' ? 'failed' : 'solved';
 }
 
 export function PhrasePlay({
@@ -192,10 +180,12 @@ export function PhrasePlay({
   date,
   today,
   hasPlus,
+  commerceEnabled = false,
   haptics,
   reduceMotion,
   onBack,
   onArchive,
+  onPlayTarget,
   onHome,
 }: PhrasePlayProps) {
   const puzzles = useMemo(
@@ -213,6 +203,8 @@ export function PhrasePlay({
   const [shake, setShake] = useState(false);
   const [remaining, setRemaining] = useState(started.remainingMs);
   const [personalBest, setPersonalBest] = useState(false);
+  const help = useHowToIntro('phrase');
+  const pauseStartedRef = useRef<number | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const sessionRef = useRef(session);
   const tallyRef = useRef(tally);
@@ -359,11 +351,11 @@ export function PhrasePlay({
     const result = callLetter(current, answer, raw);
     if (result.kind === 'ignore') return;
     if (result.kind === 'broke') {
-      setStatus(callStatus(result, result.session));
+      setStatus(callPrompt(result, answer));
       return;
     }
     setSession(result.session);
-    setStatus(callStatus(result, result.session));
+    setStatus(callPrompt(result, answer));
     if (result.kind === 'miss') {
       setShake(true);
       buzz('miss');
@@ -379,15 +371,14 @@ export function PhrasePlay({
     if (endedRef.current || phaseRef.current !== 'play' || !sessionRef.current.solving) return;
     const result = submitSolve(sessionRef.current, puzzleRef.current?.answer ?? '');
     if (result.kind === 'incomplete') {
-      setStatus('Fill every blank, then check.');
+      setStatus(solvePrompt('incomplete'));
       return;
     }
     if (result.kind === 'wrong') {
       setSession(result.session);
       setShake(true);
       buzz('miss');
-      const left = MAX_STRIKES - result.session.strikes;
-      setStatus(`Not the phrase. ${plural(left, 'strike')} left.`);
+      setStatus(solvePrompt('wrong'));
       persist(result.session);
       return;
     }
@@ -434,8 +425,20 @@ export function PhrasePlay({
   };
 
   useEffect(() => {
-    if (phase === 'play') rootRef.current?.focus({ preventScroll: true });
-  }, [phase, puzzle?.id]);
+    if (help.open) {
+      if (pauseStartedRef.current == null) pauseStartedRef.current = Date.now();
+      return;
+    }
+    if (pauseStartedRef.current != null) {
+      startedAtRef.current += Date.now() - pauseStartedRef.current;
+      pauseStartedRef.current = null;
+    }
+  }, [help.open]);
+
+  useEffect(() => {
+    if (help.open || phase !== 'play') return;
+    rootRef.current?.focus({ preventScroll: true });
+  }, [phase, puzzle?.id, help.open]);
 
   useEffect(() => {
     if (!shake) return;
@@ -446,7 +449,7 @@ export function PhrasePlay({
   useEffect(() => {
     if (mode !== 'trio') return;
     const tick = () => {
-      if (endedRef.current || phaseRef.current !== 'play') return;
+      if (endedRef.current || phaseRef.current !== 'play' || help.openRef.current || pauseStartedRef.current != null) return;
       const left = Math.max(0, TRIO_MS - (Date.now() - startedAtRef.current));
       if (left <= 0) {
         setRemaining(0);
@@ -463,6 +466,7 @@ export function PhrasePlay({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (help.openRef.current) return;
       if (endedRef.current || phaseRef.current !== 'play') return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target instanceof Element ? event.target : null;
@@ -510,6 +514,7 @@ export function PhrasePlay({
   const revealed = revealedLetters(session);
   const revealAll = phase !== 'play' || session.status !== 'playing';
   const vowelsLeft = Math.max(0, VOWEL_BUDGET - session.vowelsBought);
+  const strikesLeft = Math.max(0, MAX_STRIKES - session.strikes);
   const levelLabel = DIFFICULTY_LABEL[level];
   const kicker = mode === 'trio'
     ? `${index + 1} of ${TRIO_SIZE} · ${formatTime(remaining)} · ${levelLabel}`
@@ -518,6 +523,23 @@ export function PhrasePlay({
   const cardLetters = phase !== 'play' && (mode === 'trio' || phase === 'failed') ? tally.letters : lettersUsed(session);
   const cardStrikes = phase !== 'play' && (mode === 'trio' || phase === 'failed') ? tally.strikes : session.strikes;
   const label = mode === 'trio' ? 'Trio' : date === today ? 'Daily' : shortDate(date);
+  const progress = phase === 'play' ? null : loadPhraseProgress();
+  const another = !progress || !onPlayTarget
+    ? null
+    : nextPhrasePlay({
+        today,
+        date,
+        mode,
+        hasPlus,
+        commerceEnabled,
+        dailyState: (item) => {
+          const clear = item === today
+            ? progress.clears[dailyKey(item)]
+            : progress.clears[archiveKey(item)] ?? progress.clears[dailyKey(item)];
+          return clearState(clear);
+        },
+        trioState: (item) => clearState(progress.clears[trioKey(item)]),
+      });
   const shownCalled = { ...session.called };
   for (const letter of session.free) {
     if (!shownCalled[letter]) shownCalled[letter] = 'hit';
@@ -532,7 +554,7 @@ export function PhrasePlay({
       data-pf-mode={mode}
       data-pf-done={phase === 'play' ? '0' : '1'}
       data-pf-solving={session.solving ? '1' : '0'}
-      {...(phase !== 'play' ? { inert: '' as const } : {})}
+      {...(phase !== 'play' || help.open ? { inert: '' as const } : {})}
     >
       <header className="pf-brand home-brand">
         <div className="home-brand-mark">
@@ -562,6 +584,7 @@ export function PhrasePlay({
               <h1 className="pf-category display-font">{CATEGORY_LABEL[puzzle.category]}</h1>
             </div>
             <p className="pf-score" data-pf-score={showScore} aria-label={`Score ${showScore}`}>{showScore}</p>
+            <HowToButton open={help.open} onClick={help.show} buttonRef={help.buttonRef} />
           </header>
           <PhraseBoard
             key={puzzle.id}
@@ -576,20 +599,24 @@ export function PhrasePlay({
         </section>
         <section className="pf-side-card panel-card" aria-label="Letter controls">
           <div className="pf-meters">
-            <div className="pf-strikes" data-pf-strikes={session.strikes} role="img" aria-label={`${session.strikes} of ${MAX_STRIKES} strikes`}>
-              <b className="pf-meter-label">Strikes</b>
-              {Array.from({ length: MAX_STRIKES }, (_, pip) => (
-                <span key={pip} className={pip < session.strikes ? 'is-out' : ''} />
-              ))}
+            <div className="pf-strikes" data-pf-strikes={strikesLeft}>
+              <b className="pf-meter-label">{strikesLeftLabel(strikesLeft)}</b>
+              <span className="pf-pips" aria-hidden="true">
+                {Array.from({ length: MAX_STRIKES }, (_, pip) => (
+                  <span key={pip} className={pip < session.strikes ? 'is-out' : ''} />
+                ))}
+              </span>
             </div>
-            <div className="pf-vowels" data-pf-vowels={vowelsLeft} role="img" aria-label={`${vowelsLeft} vowel coins, 1 coin each`}>
-              <b className="pf-meter-label">Vowels · 1 coin</b>
-              {Array.from({ length: VOWEL_BUDGET }, (_, pip) => (
-                <span key={pip} className={pip < vowelsLeft ? 'is-left' : 'is-spent'} />
-              ))}
+            <div className="pf-vowels" data-pf-vowels={vowelsLeft}>
+              <b className="pf-meter-label">{vowelCoinsLabel(vowelsLeft)}</b>
+              <span className="pf-pips" aria-hidden="true">
+                {Array.from({ length: VOWEL_BUDGET }, (_, pip) => (
+                  <span key={pip} className={pip < vowelsLeft ? 'is-left' : 'is-spent'} />
+                ))}
+              </span>
             </div>
           </div>
-          <p className={`pf-status${status.startsWith('No ') || status.startsWith('Not ') || status.startsWith('Out') ? ' is-bad' : ' is-good'}`} data-pf-status role="status" aria-live="polite" aria-atomic="true">
+          <p className={`pf-status is-${phraseStatusTone(status)}`} data-pf-status role="status" aria-live="polite" aria-atomic="true">
             {status}
           </p>
           <div className="pf-actions">
@@ -626,9 +653,11 @@ export function PhrasePlay({
           hasPlus={hasPlus}
           personalBest={personalBest}
           onArchive={onArchive}
+          onPlayAnother={another && onPlayTarget ? () => onPlayTarget(another.date, another.mode) : undefined}
           onHome={onHome}
         />
       )}
+      {help.open && <HowToPlay game="phrase" onClose={help.close} />}
     </div>
   );
 }

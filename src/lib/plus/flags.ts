@@ -55,3 +55,20 @@ export function isPlusReviewQuery(search: string): boolean {
   const query = new URLSearchParams(search).get('plus');
   return query === '1' || query === 'review' || query === 'true';
 }
+
+/** plus=1, plus=review, or the in-tab review bit. An env flag alone is not review mode. */
+export function reviewSessionFrom(input: PlusFlagInput): boolean {
+  const query = new URLSearchParams(input.search ?? '').get('plus');
+  if (query === '0' || query === 'off') return false;
+  if (query === '1' || query === 'review' || query === 'true') return true;
+  return input.storedReview === '1';
+}
+
+export function isCurrentReviewSession(): boolean {
+  if (typeof window === 'undefined') return false;
+  persistReviewFromQuery(window.location.search);
+  return reviewSessionFrom({
+    search: window.location.search,
+    storedReview: readStoredReview(),
+  });
+}

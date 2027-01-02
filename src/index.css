@@ -5206,6 +5206,13 @@ a:focus:not(:focus-visible) {
   padding: 16px;
 }
 
+@media (min-width: 800px) {
+  .how-to-play-overlay {
+    align-items: center;
+    padding: 24px;
+  }
+}
+
 .how-to-play-card {
   max-width: 420px;
   width: 100%;
@@ -5222,6 +5229,79 @@ a:focus:not(:focus-visible) {
 }
 
 .how-to-play-header h2 { font-size: 1.35rem; margin: 0; }
+
+.howto-game {
+  margin: 2px 0 0;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.howto-rows {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.howto-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-height: 48px;
+}
+
+.howto-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--accent) 12%, var(--card-bg));
+  color: var(--text);
+}
+
+.howto-icon-svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.howto-icon-svg .is-on,
+.howto-icon-svg text {
+  fill: var(--accent);
+  stroke: none;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.howto-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.howto-copy strong {
+  font-size: 0.92rem;
+  line-height: 1.2;
+}
+
+.howto-copy span {
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+.howto-help {
+  font-weight: 750;
+  font-size: 1.05rem;
+}
 
 .how-to-play-close {
   border: none;
@@ -6466,6 +6546,61 @@ html.theme-dark .share-board-preview {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.home-review-games {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.home-review-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  min-height: 148px;
+  height: 100%;
+  padding: 14px;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.home-review-kicker {
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.home-review-title {
+  font-size: 1.15rem;
+  line-height: 1.15;
+}
+
+.home-review-copy {
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.home-review-go {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 750;
+  font-size: 0.85rem;
 }
 
 .home-daily-btn {

@@ -23,12 +23,13 @@ export function PhraseKeyboard({
   const stateOf = (letter: string) => {
     const mark = called[letter];
     const vowel = isVowel(letter);
-    const broke = !solving && vowel && vowelsLeft <= 0;
-    const disabled = locked || (!solving && (Boolean(mark) || broke)) || (solving && mark === 'hit');
+    const broke = !solving && vowel && !mark && vowelsLeft <= 0;
+    const disabled = locked || (!solving && Boolean(mark)) || (solving && mark === 'hit');
     let label = letter;
     if (mark === 'hit') label = `${letter}, found`;
     else if (mark === 'miss') label = solving ? `${letter}, missed, available for the guess` : `${letter}, missed`;
-    else if (vowel && !solving) label = broke ? `${letter}, no coins left` : `${letter}, vowel, costs a coin`;
+    else if (broke) label = `${letter}, no vowel coins left. Tap for what to do next`;
+    else if (vowel && !solving) label = `${letter}, vowel, costs a coin`;
     return { mark, vowel, broke, disabled, label, coin: vowel && !mark && !broke && !solving };
   };
 
@@ -47,6 +48,7 @@ export function PhraseKeyboard({
                   state.mark === 'hit' ? 'is-hit' : '',
                   state.mark === 'miss' ? 'is-miss' : '',
                   state.coin ? 'is-vowel' : '',
+                  state.broke ? 'is-broke' : '',
                 ].filter(Boolean).join(' ')}
                 data-pf-key={letter}
                 aria-label={state.label}

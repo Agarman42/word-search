@@ -14,6 +14,7 @@ interface PhraseCompleteProps {
   hasPlus: boolean;
   personalBest?: boolean;
   onArchive: () => void;
+  onPlayAnother?: () => void;
   onHome: () => void;
 }
 
@@ -28,6 +29,7 @@ export function PhraseComplete({
   hasPlus,
   personalBest = false,
   onArchive,
+  onPlayAnother,
   onHome,
 }: PhraseCompleteProps) {
   const progress = useMemo(() => loadPhraseProgress(), []);
@@ -73,8 +75,20 @@ export function PhraseComplete({
           <p className="pf-answer" data-pf-answer>{phrase}</p>
           {personalBest && <p className="pf-best" data-pf-best>New personal best</p>}
           <div className="complete-actions">
-            <button type="button" className="btn btn-primary btn-complete-primary" autoFocus onClick={onArchive}>
-              {hasPlus ? 'Play the archive' : 'Get Plus for the archive'}
+            {onPlayAnother && (
+              <button type="button" className="btn btn-primary btn-complete-primary" data-play-another autoFocus onClick={onPlayAnother}>
+                Play another
+              </button>
+            )}
+            <button
+              type="button"
+              className={`btn ${onPlayAnother ? 'btn-glass btn-complete-secondary' : 'btn-primary btn-complete-primary'}`}
+              data-try-archive
+              data-plus={hasPlus ? '1' : '0'}
+              autoFocus={!onPlayAnother}
+              onClick={onArchive}
+            >
+              Try the archive
             </button>
             <button type="button" className="btn btn-glass btn-complete-secondary" onClick={onHome}>
               Home

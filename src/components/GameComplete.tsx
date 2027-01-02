@@ -30,6 +30,8 @@ interface GameCompleteProps {
   onCopyChallenge?: () => void | Promise<void>;
   onPlayAgain?: () => void;
   playAgainLabel?: string;
+  onPlayAnother?: () => void;
+  onTryArchive?: () => void;
   onContinue: () => void;
   continueLabel?: string;
   onMainMenu: () => void;
@@ -67,6 +69,8 @@ export function GameComplete({
   onCopyChallenge,
   onPlayAgain,
   playAgainLabel = 'Play again',
+  onPlayAnother,
+  onTryArchive,
   onContinue,
   continueLabel = 'Continue',
   onMainMenu,
@@ -256,6 +260,16 @@ export function GameComplete({
           {!isDaily && !isPack && onPlayAgain && (
             <button className="btn btn-glass btn-complete-secondary" onClick={onPlayAgain}>
               {playAgainLabel}
+            </button>
+          )}
+          {onPlayAnother && (
+            <button type="button" className="btn btn-glass btn-complete-secondary" data-play-another onClick={onPlayAnother}>
+              Play another
+            </button>
+          )}
+          {onTryArchive && (
+            <button type="button" className="btn btn-glass btn-complete-secondary" data-try-archive onClick={onTryArchive}>
+              Try the archive
             </button>
           )}
           {!isDaily && !isPack && onShare && (

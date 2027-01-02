@@ -11,6 +11,7 @@ import { supportMailtoHref } from '../lib/plus/offerConfig';
 import { settingsPlusDesc, settingsSupportDesc, settingsTermsDesc } from '../lib/settingsCopy';
 import { ScreenHeader } from './ScreenHeader';
 import { HowToPlay } from './HowToPlay';
+import { markHowToSeen } from '../lib/howToPlay';
 import { InstallPrompt } from './InstallPrompt';
 
 interface SettingsProps {
@@ -411,7 +412,15 @@ export function Settings({
         </section>
       </div>
 
-      {showHowToPlay && <HowToPlay onClose={() => setShowHowToPlay(false)} />}
+      {showHowToPlay && (
+        <HowToPlay
+          game="word-search"
+          onClose={() => {
+            markHowToSeen('word-search');
+            setShowHowToPlay(false);
+          }}
+        />
+      )}
     </div>
   );
 }
