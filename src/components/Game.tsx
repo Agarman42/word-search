@@ -57,6 +57,7 @@ import { WordList } from './WordList';
 import { ShareCard } from './ShareCard';
 import { ToastDock, type ToastItem } from './ToastDock';
 import { GameComplete } from './GameComplete';
+import { HowToButton, HowToPlay, useHowToIntro } from './HowToPlay';
 import { GridSkeleton } from './GridSkeleton';
 import type { InstallMode } from '../lib/install';
 
@@ -96,6 +97,8 @@ interface GameProps {
   hasNextPackLevel?: boolean;
   offerPlus?: boolean;
   onOpenPlus?: () => void;
+  onPlayAnother?: () => void;
+  onTryArchive?: () => void;
 }
 
 const BLITZ_DURATION_MS = 60000;
@@ -143,6 +146,8 @@ export function Game({
   onToggleMute,
   offerPlus = false,
   onOpenPlus,
+  onPlayAnother,
+  onTryArchive,
 }: GameProps) {
   const isPack = packId != null && packLevel != null;
   const pack = isPack ? getPack(packId) : undefined;
@@ -300,6 +305,8 @@ export function Game({
   const [showUndo, setShowUndo] = useState(false);
   const [isLandscape, setIsLandscape] = useState(false);
   const [gridReady, setGridReady] = useState(false);
+  const help = useHowToIntro('word-search');
+  const helpPauseRef = useRef<number | null>(null);
   const [pulseCells, setPulseCells] = useState<Cell[]>([]);
   const pulseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startTime = useRef(
@@ -549,15 +556,27 @@ export function Game({
 
   // Track elapsed for all non-blitz modes (used on completion screen & timed HUD)
   useEffect(() => {
-    if (completed || isBlitz) return;
+    if (help.open) {
+      if (helpPauseRef.current == null) helpPauseRef.current = Date.now();
+      return;
+    }
+    if (helpPauseRef.current != null) {
+      startTime.current += Date.now() - helpPauseRef.current;
+      helpPauseRef.current = null;
+      if (!isBlitz) setElapsed(Date.now() - startTime.current);
+    }
+  }, [help.open, isBlitz]);
+
+  useEffect(() => {
+    if (completed || isBlitz || help.open) return;
     const interval = setInterval(() => {
       setElapsed(Date.now() - startTime.current);
     }, 100);
     return () => clearInterval(interval);
-  }, [completed, isBlitz]);
+  }, [completed, isBlitz, help.open]);
 
   useEffect(() => {
-    if (!isBlitz || completed) return;
+    if (!isBlitz || completed || help.open) return;
     const interval = setInterval(() => {
       const rem = BLITZ_DURATION_MS - (Date.now() - startTime.current);
       setBlitzRemaining(Math.max(0, rem));
@@ -567,7 +586,7 @@ export function Game({
       }
     }, 100);
     return () => clearInterval(interval);
-  }, [isBlitz, completed, finishGame]);
+  }, [isBlitz, completed, finishGame, help.open]);
 
   const handleWordFound = useCallback(
     (word: PlacedWord) => {
@@ -748,6 +767,7 @@ export function Game({
         .filter(Boolean)
         .join(' ')}
       style={{ '--cat-tint': theme.tint, '--cat-bar': theme.bar, '--cat-accent': theme.accent } as React.CSSProperties}
+      {...(help.open ? { inert: '' as const } : {})}
     >
       <div className="game-cat-bar" aria-hidden="true" />
 
@@ -774,6 +794,7 @@ export function Game({
           </div>
         </div>
         <div className="game-header-actions">
+          <HowToButton open={help.open} onClick={help.show} buttonRef={help.buttonRef} />
           {onToggleMute && (
             <button
               className="btn-icon-only btn-mute"
@@ -1008,6 +1029,8 @@ export function Game({
           }
           onPlayAgain={canShuffle ? handleNewLayout : undefined}
           playAgainLabel="New layout"
+          onPlayAnother={isDaily ? onPlayAnother : undefined}
+          onTryArchive={isDaily ? onTryArchive : undefined}
           onContinue={onContinueNext}
           offerPlus={offerPlus}
           onOpenPlus={onOpenPlus}
@@ -1052,6 +1075,7 @@ export function Game({
           snapshot={shareSnapshot}
         />
       )}
+      {help.open && <HowToPlay game="word-search" onClose={help.close} />}
     </div>
   );
 }

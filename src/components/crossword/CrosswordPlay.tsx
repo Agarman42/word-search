@@ -17,6 +17,7 @@ import {
 } from '../../lib/crossword/play';
 import { FREE_REVEALS, canReveal, revealsRemaining } from '../../lib/crossword/rules';
 import { puzzleForDate } from '../../lib/crossword/select';
+import { nextCrosswordDate } from '../../lib/nextPuzzle';
 import {
   dailyKey,
   finishCrosswordSession,
@@ -27,6 +28,7 @@ import {
   type CrosswordRun,
 } from '../../lib/crossword/storage';
 import { IconBack, IconSettings } from '../Icons';
+import { HowToButton, HowToPlay, useHowToIntro } from '../HowToPlay';
 import { CrosswordComplete } from './CrosswordComplete';
 import { CrosswordGrid } from './CrosswordGrid';
 import { CrosswordKeyboard } from './CrosswordKeyboard';
@@ -35,8 +37,10 @@ interface CrosswordPlayProps {
   date: string;
   today: string;
   hasPlus: boolean;
+  commerceEnabled?: boolean;
   onBack: () => void;
   onArchive: () => void;
+  onPlayAnother?: (date: string) => void;
   onHome: () => void;
   onOpenPlus: () => void;
 }
@@ -93,17 +97,28 @@ function clockShouldRun(play: XwPlay): boolean {
   return play.elapsedMs > 0 || play.revealsUsed > 0 || play.letters.some((letter) => letter !== '');
 }
 
-export function CrosswordPlay({ date, today, hasPlus, onBack, onArchive, onHome, onOpenPlus }: CrosswordPlayProps) {
+export function CrosswordPlay({
+  date,
+  today,
+  hasPlus,
+  commerceEnabled = false,
+  onBack,
+  onArchive,
+  onPlayAnother,
+  onHome,
+  onOpenPlus,
+}: CrosswordPlayProps) {
   const puzzle = useMemo(() => puzzleForDate(date), [date]);
   const [play, setPlay] = useState<XwPlay>(() => bootPlay(date, puzzle.id, puzzle.size, blankPlay(puzzle)));
   const [note, setNote] = useState('');
   const [menu, setMenu] = useState(false);
   const [settings, setSettings] = useState(false);
+  const help = useHowToIntro('crossword');
   const playRef = useRef(play);
   const closedRef = useRef(false);
-  const clockRef = useRef<{ on: boolean; anchor: number } | null>(null);
+  const clockRef = useRef<{ on: boolean; anchor: number; held: boolean } | null>(null);
   if (clockRef.current === null) {
-    clockRef.current = { on: clockShouldRun(play), anchor: Date.now() };
+    clockRef.current = { on: clockShouldRun(play), anchor: Date.now(), held: help.open };
   }
   playRef.current = play;
 
@@ -152,7 +167,7 @@ export function CrosswordPlay({ date, today, hasPlus, onBack, onArchive, onHome,
     const tick = () => {
       const current = playRef.current;
       const clock = clockRef.current;
-      if (!clock?.on || current.done || closedRef.current || document.hidden) return;
+      if (!clock?.on || clock.held || help.openRef.current || current.done || closedRef.current || document.hidden) return;
       const pending = current.elapsedMs + Math.max(0, Date.now() - clock.anchor);
       if (Math.floor(pending / 1000) === Math.floor(current.elapsedMs / 1000)) return;
       const now = Date.now();
@@ -166,7 +181,7 @@ export function CrosswordPlay({ date, today, hasPlus, onBack, onArchive, onHome,
       const clock = clockRef.current;
       if (!clock) return;
       if (document.hidden) {
-        if (!clock.on || current.done || closedRef.current) return;
+        if (!clock.on || clock.held || help.openRef.current || current.done || closedRef.current) return;
         const now = Date.now();
         const extra = Math.max(0, now - clock.anchor);
         clock.anchor = now;
@@ -184,7 +199,30 @@ export function CrosswordPlay({ date, today, hasPlus, onBack, onArchive, onHome,
   }, [date, puzzle.id]);
 
   useEffect(() => {
+    const clock = clockRef.current;
+    if (!clock) return;
+    if (help.open) {
+      if (clock.on && !playRef.current.done && !closedRef.current) {
+        const now = Date.now();
+        const extra = Math.max(0, now - clock.anchor);
+        clock.anchor = now;
+        if (extra > 0) {
+          const next = { ...playRef.current, elapsedMs: playRef.current.elapsedMs + extra };
+          playRef.current = next;
+          setPlay(next);
+          persist(next);
+        }
+      }
+      clock.held = true;
+      return;
+    }
+    clock.held = false;
+    clock.anchor = Date.now();
+  }, [help.open]);
+
+  useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (help.openRef.current) return;
       const target = event.target as HTMLElement | null;
       if (target?.closest('button, a, input, textarea, select') && !target.closest('.xw-clue')) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -231,9 +269,10 @@ export function CrosswordPlay({ date, today, hasPlus, onBack, onArchive, onHome,
   useEffect(() => {
     const node = document.querySelector(`[data-xw-cell="${play.row},${play.col}"]`) as HTMLElement | null;
     const active = document.activeElement as HTMLElement | null;
+    if (help.openRef.current) return;
     if (active?.closest('button, a, input, textarea, select') && !active.closest('.xw-clue, .xw-keys')) return;
     node?.focus();
-  }, [play.row, play.col, play.dir]);
+  }, [play.row, play.col, play.dir, help.open]);
 
   const active = entryAt(puzzle, play.row, play.col, play.dir);
   const left = revealsRemaining(hasPlus, play.revealsUsed);
@@ -241,6 +280,16 @@ export function CrosswordPlay({ date, today, hasPlus, onBack, onArchive, onHome,
   const clueLabel = active ? `${active.number} ${direction}` : 'Clue';
   const clueText = active?.clue ?? '';
   const revealsLabel = hasPlus ? 'Unlimited reveals' : `${left} reveals left`;
+  const crosswordProgress = play.done ? loadCrosswordProgress() : null;
+  const anotherDate = crosswordProgress
+    ? nextCrosswordDate({
+        today,
+        date,
+        hasPlus,
+        commerceEnabled,
+        solved: (item) => Boolean(crosswordProgress.clears[dailyKey(item)]),
+      })
+    : null;
 
   const runReveal = (kind: 'letter' | 'word' | 'puzzle') => {
     setMenu(false);
@@ -273,6 +322,7 @@ export function CrosswordPlay({ date, today, hasPlus, onBack, onArchive, onHome,
       data-xw-entry={active?.id ?? ''}
       data-xw-done={play.done ? '1' : '0'}
       data-xw-date={date}
+      {...(help.open ? { inert: '' as const } : {})}
     >
       <header className="xw-top">
         <button type="button" className="btn-icon-only" aria-label="Back to puzzles" onClick={onBack}>
@@ -282,9 +332,12 @@ export function CrosswordPlay({ date, today, hasPlus, onBack, onArchive, onHome,
           <h1 className="xw-title display-font">Mini</h1>
           <p className="xw-timer">{formatTime(play.elapsedMs)}</p>
         </div>
-        <span className="game-chip count-chip xw-reveals" data-xw-reveals role="status" aria-label={revealsLabel}>
-          {hasPlus ? 'Unlimited' : `${left} reveals left`}
-        </span>
+        <div className="xw-top-tools">
+          <span className="game-chip count-chip xw-reveals" data-xw-reveals role="status" aria-label={revealsLabel}>
+            {hasPlus ? 'Unlimited' : `${left} reveals left`}
+          </span>
+          <HowToButton open={help.open} onClick={help.show} buttonRef={help.buttonRef} />
+        </div>
       </header>
       {note ? <p className="xw-note" role="status">{note}</p> : null}
       <CrosswordGrid
@@ -398,9 +451,11 @@ export function CrosswordPlay({ date, today, hasPlus, onBack, onArchive, onHome,
           reveals={play.revealsUsed}
           hasPlus={hasPlus}
           onArchive={onArchive}
+          onPlayAnother={anotherDate && onPlayAnother ? () => onPlayAnother(anotherDate) : undefined}
           onHome={onHome}
         />
       )}
+      {help.open && <HowToPlay game="crossword" onClose={help.close} />}
     </div>
   );
 }

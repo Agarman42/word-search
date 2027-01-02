@@ -185,11 +185,20 @@
   opacity: 0.72;
 }
 
-.plus-review-chip {
+.plus-review-bar {
   position: sticky;
   top: 0;
   z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   margin: 8px 12px 0;
+}
+
+.plus-review-chip {
+  margin: 0;
   padding: 6px 10px;
   border-radius: 999px;
   background: rgba(217, 119, 6, 0.16);
@@ -197,6 +206,41 @@
   font-size: 0.72rem;
   font-weight: 700;
   text-align: center;
+}
+
+.review-unlock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(217, 119, 6, 0.16);
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.review-unlock input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #d97706;
+}
+
+.review-unlock-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+
+.review-unlock-kicker {
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.8;
 }
 
 .legal-card {

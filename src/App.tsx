@@ -41,6 +41,7 @@ import { PhrasePlay } from './components/phrase/PhrasePlay';
 import { CrosswordHub } from './components/crossword/CrosswordHub';
 import { CrosswordArchive } from './components/crossword/CrosswordArchive';
 import { CrosswordPlay } from './components/crossword/CrosswordPlay';
+import { ReviewUnlockToggle } from './components/ReviewUnlockToggle';
 
 type NavDirection = 'forward' | 'back' | 'tab';
 
@@ -463,8 +464,15 @@ export default function App() {
     >
       <AmbientBackground />
       {plus.commerceEnabled && (
-        <div className="plus-review-chip" role="status">
-          Plus review mode. Test checkout only. Production stays hidden.
+        <div className="plus-review-bar">
+          <div className="plus-review-chip" role="status">
+            Plus review mode. Test checkout only. Production stays hidden.
+          </div>
+          <ReviewUnlockToggle
+            reviewMode={plus.reviewMode}
+            unlocked={plus.reviewUnlock}
+            onChange={plus.setReviewUnlock}
+          />
         </div>
       )}
       <UpdateBanner />
@@ -506,6 +514,17 @@ export default function App() {
             hasFinishedDaily={finishedDaily}
             onOpenPlus={() => openPlus('home')}
             onOpenGames={plus.commerceEnabled ? () => navigateTo('games') : undefined}
+            onPlayPhrase={plus.commerceEnabled ? () => {
+              setPfDate(todayString());
+              setPfMode('daily');
+              setPfPhase('play');
+              navigateTo('phrase');
+            } : undefined}
+            onPlayCrossword={plus.commerceEnabled ? () => {
+              setXwDate(todayString());
+              setXwPhase('play');
+              navigateTo('crossword');
+            } : undefined}
           />
         )}
         {screen === 'games' && (
@@ -567,9 +586,15 @@ export default function App() {
             date={pfDate}
             today={todayString()}
             hasPlus={plus.hasPlus}
+            commerceEnabled={plus.commerceEnabled}
             haptics={state.settings.haptics}
             reduceMotion={state.settings.reduceMotion}
             onBack={() => setPfPhase(pfMode === 'daily' && pfDate !== todayString() ? 'archive' : 'hub')}
+            onPlayTarget={(nextDate, nextMode) => {
+              setPfDate(nextDate);
+              setPfMode(nextMode);
+              setPfPhase('play');
+            }}
             onArchive={() => {
               if (plus.hasPlus) {
                 setPfPhase('archive');
@@ -617,7 +642,12 @@ export default function App() {
             date={xwDate}
             today={todayString()}
             hasPlus={plus.hasPlus}
-            onBack={() => setXwPhase('hub')}
+            commerceEnabled={plus.commerceEnabled}
+            onBack={() => setXwPhase(xwDate === todayString() ? 'hub' : 'archive')}
+            onPlayAnother={(nextDate) => {
+              setXwDate(nextDate);
+              setXwPhase('play');
+            }}
             onArchive={() => {
               if (plus.hasPlus) {
                 setXwPhase('archive');
@@ -715,6 +745,12 @@ export default function App() {
               justFinishedDaily: isDaily,
             })}
             onOpenPlus={() => openPlus('home')}
+            onPlayAnother={
+              isDaily && activeCategory
+                ? () => startGame(activeCategory, false, null, Date.now() % 1_000_000 + 1, 'home')
+                : undefined
+            }
+            onTryArchive={isDaily ? handleArchive : undefined}
             hasNextPackLevel={
               !!packSession &&
               !!getPack(packSession.packId) &&

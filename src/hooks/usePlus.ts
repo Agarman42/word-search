@@ -6,7 +6,8 @@ import {
   loadEntitlementForRender,
   type PlusEntitlement,
 } from '../lib/plus/entitlement';
-import { isPlusCommerceEnabled } from '../lib/plus/flags';
+import { isCurrentReviewSession, isPlusCommerceEnabled } from '../lib/plus/flags';
+import { applyReviewUnlock, effectiveHasPlus, readReviewUnlock } from '../lib/reviewUnlock';
 import { getPaymentAdapter } from '../lib/plus/payments';
 
 function readCheckoutReturn(): { sessionId: string | null; restoreToken: string | null; cancel: boolean } {
@@ -49,11 +50,21 @@ export function bindPlusForegroundRefresh(commerceEnabled: boolean, refresh: () 
 
 export function usePlus() {
   const commerceEnabled = useMemo(() => isPlusCommerceEnabled(), []);
+  const reviewMode = useMemo(() => isCurrentReviewSession(), []);
+  const [reviewUnlock, setReviewUnlockState] = useState(() => readReviewUnlock());
   const [entitlement, setEntitlement] = useState<PlusEntitlement>(() => loadEntitlementForRender());
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const adapter = useMemo(() => getPaymentAdapter(), []);
-  const hasPlus = commerceEnabled && entitlement.plus;
+  const hasPlus = effectiveHasPlus({
+    commerceEnabled,
+    entitlementPlus: entitlement.plus,
+    reviewMode,
+    storedUnlock: reviewUnlock,
+  });
+  const setReviewUnlock = useCallback((on: boolean) => {
+    setReviewUnlockState(applyReviewUnlock(reviewMode, on));
+  }, [reviewMode]);
 
   const refreshEntitlement = useCallback(async () => {
     const locked = applyOfflineGrace(loadEntitlementForRender());
@@ -155,6 +166,9 @@ export function usePlus() {
 
   return {
     commerceEnabled,
+    reviewMode,
+    reviewUnlock,
+    setReviewUnlock,
     hasPlus,
     entitlement,
     adapter,

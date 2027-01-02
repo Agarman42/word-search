@@ -10,10 +10,11 @@ interface CrosswordCompleteProps {
   reveals: number;
   hasPlus: boolean;
   onArchive: () => void;
+  onPlayAnother?: () => void;
   onHome: () => void;
 }
 
-export function CrosswordComplete({ date, label, elapsedMs, reveals, hasPlus, onArchive, onHome }: CrosswordCompleteProps) {
+export function CrosswordComplete({ date, label, elapsedMs, reveals, hasPlus, onArchive, onPlayAnother, onHome }: CrosswordCompleteProps) {
   const progress = useMemo(() => loadCrosswordProgress(), []);
   const streak = crosswordDailyStreak(progress, date);
   const summary = `Mini crossword in ${formatTime(elapsedMs)}. Streak ${streak}. Reveals ${reveals}.`;
@@ -50,8 +51,20 @@ export function CrosswordComplete({ date, label, elapsedMs, reveals, hasPlus, on
           </div>
           <p className="xw-summary" data-xw-summary>{summary}</p>
           <div className="complete-actions">
-            <button type="button" className="btn btn-primary btn-complete-primary" autoFocus onClick={onArchive}>
-              {hasPlus ? 'Play the archive' : 'Get Plus for the archive'}
+            {onPlayAnother && (
+              <button type="button" className="btn btn-primary btn-complete-primary" data-play-another autoFocus onClick={onPlayAnother}>
+                Play another
+              </button>
+            )}
+            <button
+              type="button"
+              className={`btn ${onPlayAnother ? 'btn-glass btn-complete-secondary' : 'btn-primary btn-complete-primary'}`}
+              data-try-archive
+              data-plus={hasPlus ? '1' : '0'}
+              autoFocus={!onPlayAnother}
+              onClick={onArchive}
+            >
+              Try the archive
             </button>
             <button type="button" className="btn btn-glass btn-complete-secondary" onClick={onHome}>
               Home
