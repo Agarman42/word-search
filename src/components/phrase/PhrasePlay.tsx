@@ -41,6 +41,7 @@ import {
   withoutActive,
   type PhraseClear,
   type PhraseKind,
+  type PhraseRecap,
   type PhraseRun,
 } from '../../lib/phrase/storage';
 import { nextPhrasePlay, type ClearState } from '../../lib/nextPuzzle';
@@ -114,6 +115,11 @@ interface Boot {
   phase: Phase;
   ended: boolean;
   level: DifficultyId;
+  phrases: PhraseRecap[];
+}
+
+function upsertPhrase(lines: PhraseRecap[], line: PhraseRecap): PhraseRecap[] {
+  return [...lines.filter((item) => item.text !== line.text), line];
 }
 
 function boot(mode: 'daily' | 'trio', date: string, today: string, puzzles: PhrasePuzzle[]): Boot {
@@ -132,6 +138,7 @@ function boot(mode: 'daily' | 'trio', date: string, today: string, puzzles: Phra
     phase: 'play',
     ended: false,
     level: freshLevel,
+    phrases: [],
   };
   const failed = loaded.clears[key];
   if (failed?.outcome === 'failed' && opener) {
@@ -152,6 +159,7 @@ function boot(mode: 'daily' | 'trio', date: string, today: string, puzzles: Phra
       },
       phase: 'failed',
       ended: true,
+      phrases: failed.phrases ?? [],
     };
   }
   const active = loaded.actives[key] ?? (kind === 'archive' ? loaded.actives[dailyKey(date)] : undefined);
@@ -176,6 +184,7 @@ function boot(mode: 'daily' | 'trio', date: string, today: string, puzzles: Phra
     phase: 'play',
     ended: false,
     level,
+    phrases: active.trioPhrases ?? [],
   };
 }
 
@@ -213,6 +222,7 @@ export function PhrasePlay({
   const [remaining, setRemaining] = useState(started.remainingMs);
   const [personalBest, setPersonalBest] = useState(false);
   const [milestoneNote, setMilestoneNote] = useState('');
+  const [phraseLines, setPhraseLines] = useState<PhraseRecap[]>(started.phrases);
   const help = useHowToIntro('phrase');
   const pauseStartedRef = useRef<number | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -221,6 +231,7 @@ export function PhrasePlay({
   const indexRef = useRef(index);
   const phaseRef = useRef(phase);
   const endedRef = useRef(started.ended);
+  const phrasesRef = useRef<PhraseRecap[]>(started.phrases);
   const startedAtRef = useRef(
     Date.now() - (mode === 'trio' ? TRIO_MS - started.remainingMs : started.resumeElapsedMs),
   );
@@ -256,10 +267,20 @@ export function PhrasePlay({
       trioSolved: nextTally.solved,
       trioVowels: nextTally.vowels,
       level,
+      trioPhrases: phrasesRef.current,
     });
     let state = withActive(loadPhraseProgress(), run);
     if (playKind === 'archive') state = withoutActive(state, dailyKey(date));
     savePhraseProgress(state);
+  };
+
+  const trioLines = (): PhraseRecap[] => {
+    const current = puzzleRef.current;
+    const seeded = current
+      ? upsertPhrase(phrasesRef.current, { text: current.answer, letters: lettersCalled(sessionRef.current) })
+      : phrasesRef.current;
+    const called = new Map(seeded.map((line) => [line.text, line.letters]));
+    return puzzles.map((item) => ({ text: item.answer, letters: called.get(item.answer) ?? 0 }));
   };
 
   const saveTrio = (kind: 'solved' | 'failed' | 'time', finalTally: Tally) => {
@@ -272,6 +293,9 @@ export function PhrasePlay({
       : 0;
     const shown = { ...finalTally, score: finalTally.score + bonus };
     const outcome = shown.solved > 0 ? 'solved' as const : 'failed' as const;
+    const lines = trioLines();
+    phrasesRef.current = lines;
+    setPhraseLines(lines);
     const nextState = finishPhraseSession(state, storageKey, {
       score: outcome === 'failed' ? 0 : shown.score,
       lettersUsed: shown.letters,
@@ -280,6 +304,7 @@ export function PhrasePlay({
       completedAt: Date.now(),
       outcome,
       timeMs: elapsed(),
+      phrases: lines,
     }, 'trio');
     savePhraseProgress(nextState);
     if (outcome === 'solved') setMilestoneNote(freshMilestoneNote(before, phraseMilestones(nextState)));
@@ -319,12 +344,17 @@ export function PhrasePlay({
   };
 
   const onSolved = (next: PhraseSession, keepStatus = false) => {
+    sessionRef.current = next;
     setSession(next);
     if (!keepStatus) setStatus('Solved.');
     buzz('solved');
     if (mode === 'daily') {
       finishRun(next);
       return;
+    }
+    const answer = puzzleRef.current?.answer ?? '';
+    if (answer) {
+      phrasesRef.current = upsertPhrase(phrasesRef.current, { text: answer, letters: lettersCalled(next) });
     }
     const nextTally: Tally = {
       score: tallyRef.current.score + next.score,
@@ -353,6 +383,7 @@ export function PhrasePlay({
   };
 
   const onFailed = (next: PhraseSession) => {
+    sessionRef.current = next;
     setSession(next);
     setStatus('Out of strikes.');
     setShake(true);
@@ -676,6 +707,7 @@ export function PhrasePlay({
           letters={cardLetters}
           strikes={cardStrikes}
           phrase={puzzle.answer}
+          phrases={mode === 'trio' ? phraseLines : undefined}
           hasPlus={hasPlus}
           personalBest={personalBest}
           milestoneNote={milestoneNote}

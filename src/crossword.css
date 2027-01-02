@@ -314,9 +314,14 @@ html.theme-dark .xw-cell.is-check {
   background: #5c3d16;
 }
 
+html.theme-dark .xw-cell {
+  background: #343242;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10);
+}
+
 html.theme-dark .xw-cell.is-black {
-  background: #0a0a0c;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  background: #050507;
+  box-shadow: inset 0 0 0 1px #050507;
 }
 
 .xw-cell.is-revealed .xw-letter {
@@ -583,7 +588,7 @@ html.theme-dark .xw-clue.is-down .xw-clue-kicker {
 
 .xw-finish .game-complete-card {
   width: min(360px, 100%);
-  max-height: calc(100dvh - 24px);
+  max-height: calc(100dvh - 28px - var(--version-height) - var(--safe-top) - var(--safe-bottom));
   overflow: hidden;
 }
 
@@ -597,6 +602,15 @@ html.theme-dark .xw-clue.is-down .xw-clue-kicker {
 
 .xw-finish .complete-hero-value {
   font-size: 2rem;
+}
+
+.xw-finish .finish-note {
+  margin-bottom: 12px;
+}
+
+.xw-finish .complete-stat-row:has(> .complete-stat-pill:only-child) {
+  grid-template-columns: minmax(120px, 180px);
+  justify-content: center;
 }
 
 .xw-finish .complete-actions {

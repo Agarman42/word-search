@@ -58,6 +58,6 @@ export function getAchievementHint(achievement: Achievement, stats: Stats): stri
         : 'Finish any puzzle pack';
     }
     default:
-      return achievement.description;
+      return null;
   }
 }

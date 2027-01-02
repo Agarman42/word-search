@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { Achievement, CategoryId } from '../types';
 import { formatTime } from '../lib/gameLogic';
 import { APP_NAME } from '../lib/brand';
@@ -66,8 +65,6 @@ export function GameComplete({
   onInstall,
   onDismissInstall,
   onShare,
-  onCopyResult,
-  onCopyChallenge,
   onPlayAgain,
   playAgainLabel = 'Play again',
   onPlayAnother,
@@ -86,8 +83,6 @@ export function GameComplete({
   hideHomeLink = false,
   revealed = false,
 }: GameCompleteProps) {
-  const [challengeCopied, setChallengeCopied] = useState(false);
-  const [resultCopied, setResultCopied] = useState(false);
   const headline = revealed
     ? 'Revealed'
     : isBlitz
@@ -104,20 +99,10 @@ export function GameComplete({
         : isPack
           ? 'Level clear'
           : 'Puzzle solved';
-
-  const handleCopyChallenge = async () => {
-    if (!onCopyChallenge) return;
-    await onCopyChallenge();
-    setChallengeCopied(true);
-    setTimeout(() => setChallengeCopied(false), 2000);
-  };
-
-  const handleCopyResult = async () => {
-    if (!onCopyResult) return;
-    await onCopyResult();
-    setResultCopied(true);
-    setTimeout(() => setResultCopied(false), 2000);
-  };
+  const showShare = Boolean(onShare) && !isPack;
+  const showLayout = !isDaily && !isPack && Boolean(onPlayAgain);
+  const showAnother = Boolean(onPlayAnother || onTryArchive);
+  const showHome = !hideHomeLink && [showShare, showLayout, showAnother].filter(Boolean).length < 2;
 
   return (
     <div className="game-complete-overlay ws-finish" data-ws-outcome={revealed ? 'revealed' : 'solved'}>
@@ -260,42 +245,27 @@ export function GameComplete({
               {continueLabel}
             </button>
           )}
-          {isDaily && onShare && (
+          {showShare && onShare && (
             <button className="btn btn-glass btn-complete-secondary" onClick={onShare}>
-              Share daily
+              Share
             </button>
           )}
-          {onCopyResult && (
-            <button className="btn btn-glass btn-complete-secondary" onClick={handleCopyResult}>
-              {resultCopied ? 'Copied result' : 'Copy result'}
-            </button>
-          )}
-          {!isDaily && !isPack && onPlayAgain && (
+          {showLayout && onPlayAgain && (
             <button className="btn btn-glass btn-complete-secondary" onClick={onPlayAgain}>
               {playAgainLabel}
             </button>
           )}
-          {onPlayAnother && (
-            <button type="button" className="btn btn-glass btn-complete-secondary" data-play-another onClick={onPlayAnother}>
+          {showAnother && (
+            <button
+              type="button"
+              className="btn btn-glass btn-complete-secondary"
+              data-play-another
+              onClick={onPlayAnother ?? onTryArchive}
+            >
               Play another
             </button>
           )}
-          {onTryArchive && (
-            <button type="button" className="btn btn-glass btn-complete-secondary" data-try-archive onClick={onTryArchive}>
-              Try the archive
-            </button>
-          )}
-          {!isDaily && !isPack && onShare && (
-            <button className="btn btn-glass btn-complete-secondary" onClick={onShare}>
-              Share result
-            </button>
-          )}
-          {!isDaily && !isPack && onCopyChallenge && (
-            <button className="btn btn-glass btn-complete-secondary" onClick={handleCopyChallenge}>
-              {challengeCopied ? 'Copied!' : 'Copy challenge link'}
-            </button>
-          )}
-          {!hideHomeLink && (
+          {showHome && (
             <button className="btn-complete-home-link" onClick={onMainMenu}>
               Home
             </button>

@@ -11,6 +11,11 @@ export const RETIRED_WHEEL_KEYS = ['wordseek-wheel-v1', 'wordseek-wheel-v1:probe
 export type PhraseOutcome = 'solved' | 'failed';
 export type PhraseKind = 'daily' | 'archive' | 'trio';
 
+export interface PhraseRecap {
+  text: string;
+  letters: number;
+}
+
 export interface PhraseClear {
   score: number;
   lettersUsed: number;
@@ -20,6 +25,8 @@ export interface PhraseClear {
   outcome: PhraseOutcome;
   /** Wall-clock time. Older clears omit it. */
   timeMs?: number;
+  /** Per-phrase letters for a Trio. Older clears omit it. */
+  phrases?: PhraseRecap[];
 }
 
 export interface PhraseRun {
@@ -40,6 +47,8 @@ export interface PhraseRun {
   trioVowels: number;
   /** Weekday ramp captured when the run started. Missing Trio saves stay Moderate. */
   level?: DifficultyId;
+  /** Phrases already solved in this Trio. Older runs omit it. */
+  trioPhrases?: PhraseRecap[];
 }
 
 export interface PhraseStats {
@@ -134,6 +143,23 @@ export function clearRetiredWheelStorage(store?: KeyValueStore | null): void {
   }
 }
 
+function parseRecapList(value: unknown): PhraseRecap[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const list: PhraseRecap[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue;
+    const raw = item as { text?: unknown; letters?: unknown };
+    if (typeof raw.text !== 'string') continue;
+    const text = raw.text.replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (!text) continue;
+    const letters = typeof raw.letters === 'number' && Number.isFinite(raw.letters)
+      ? Math.max(0, Math.floor(raw.letters))
+      : 0;
+    list.push({ text, letters });
+  }
+  return list.length > 0 ? list : undefined;
+}
+
 function parseCalled(value: unknown): Record<string, 'hit' | 'miss'> | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const called: Record<string, 'hit' | 'miss'> = {};
@@ -171,6 +197,8 @@ function parseRun(value: unknown): PhraseRun | null {
   if (typeof raw.level === 'string' && (DIFFICULTY_IDS as readonly string[]).includes(raw.level)) {
     run.level = raw.level as DifficultyId;
   }
+  const trioPhrases = parseRecapList(raw.trioPhrases);
+  if (trioPhrases) run.trioPhrases = trioPhrases;
   return run;
 }
 
@@ -189,6 +217,8 @@ function parseClear(value: unknown): PhraseClear | null {
   if (typeof raw.timeMs === 'number' && Number.isFinite(raw.timeMs)) {
     clear.timeMs = Math.max(0, Math.floor(raw.timeMs));
   }
+  const phrases = parseRecapList(raw.phrases);
+  if (phrases) clear.phrases = phrases;
   return clear;
 }
 
@@ -312,7 +342,7 @@ export function runFromSession(
   key: string,
   mode: PhraseKind,
   session: PhraseSession,
-  extra: Pick<PhraseRun, 'elapsedMs' | 'trioIndex' | 'trioScore' | 'trioLetters' | 'trioStrikes' | 'trioSolved' | 'trioVowels' | 'level'>,
+  extra: Pick<PhraseRun, 'elapsedMs' | 'trioIndex' | 'trioScore' | 'trioLetters' | 'trioStrikes' | 'trioSolved' | 'trioVowels' | 'level' | 'trioPhrases'>,
 ): PhraseRun {
   return {
     key,
@@ -382,8 +412,11 @@ export function finishPhraseSession(
         vowelsBought: stored.vowelsBought,
         outcome: 'solved',
         ...(typeof stored.timeMs === 'number' ? { timeMs: stored.timeMs } : {}),
+        ...(stored.phrases ? { phrases: stored.phrases } : already.phrases ? { phrases: already.phrases } : {}),
       },
     };
+  } else if (stored.phrases && !already.phrases) {
+    clears = { ...clears, [key]: { ...already, phrases: stored.phrases } };
   }
   if (kind === 'daily') stats = considerDailyBests(stats, stored);
   return { ...state, clears, stats, actives };

@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import type { Stats } from '../types';
 import { CATEGORIES } from '../lib/wordLists';
 import { formatDuration, formatTime } from '../lib/gameLogic';
@@ -14,7 +15,14 @@ import {
   phraseCleanSolves,
   phraseMilestones,
 } from '../lib/gameMilestones';
-import { getWeeklyWordActivity, getBestCategory } from '../lib/statsActivity';
+import { getBestCategory } from '../lib/statsActivity';
+import {
+  crosswordTotals,
+  phraseTotals,
+  totalsForFilter,
+  wordSearchTotals,
+  type StatsGameFilter,
+} from '../lib/statsTotals';
 import { ScreenHeader } from './ScreenHeader';
 import { getEmptyStatsMessage } from '../lib/microcopy';
 import { CategoryIcon, IconSpark } from './Icons';
@@ -53,12 +61,19 @@ function TimeSpread({ label, times }: { label: string; times: number[] }) {
   );
 }
 
-function OtherGameStats() {
+const GAME_FILTERS: { id: StatsGameFilter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'word-search', label: 'Word Search' },
+  { id: 'crossword', label: 'Crossword' },
+  { id: 'phrase', label: 'Phrase Flip' },
+];
+
+function OtherGameStats({ showPhrase, showCross }: { showPhrase: boolean; showCross: boolean }) {
   const today = todayString();
   const phrase = loadPhraseProgress();
   const cross = loadCrosswordProgress();
-  const phraseOn = phrase.stats.solved > 0 || phrase.stats.trios > 0 || Object.keys(phrase.clears).length > 0;
-  const crossOn = cross.stats.solved > 0 || cross.midiStats.solved > 0 || Object.keys(cross.clears).length > 0;
+  const phraseOn = showPhrase && (phrase.stats.solved > 0 || phrase.stats.trios > 0 || Object.keys(phrase.clears).length > 0);
+  const crossOn = showCross && (cross.stats.solved > 0 || cross.midiStats.solved > 0 || Object.keys(cross.clears).length > 0);
   if (!phraseOn && !crossOn) return null;
   return (
     <section className="stats-section" data-other-game-stats>
@@ -121,15 +136,52 @@ export function StatsPanel({
         )
       : 100;
 
-  const isEmpty = stats.totalPuzzlesCompleted === 0;
-  const weekActivity = getWeeklyWordActivity(stats);
+  const [filter, setFilter] = useState<StatsGameFilter>('all');
+  const now = useMemo(() => Date.now(), []);
+  const phraseState = useMemo(() => loadPhraseProgress(), []);
+  const crossState = useMemo(() => loadCrosswordProgress(), []);
+  const totals = totalsForFilter(filter, {
+    wordSearch: wordSearchTotals(
+      stats.totalPuzzlesCompleted,
+      stats.totalPlayTimeMs,
+      stats.recentGames,
+      now,
+    ),
+    crossword: crosswordTotals(
+      crossState.stats.solved,
+      crossState.midiStats.solved,
+      crossState.stats.totalTimeMs + crossState.midiStats.totalTimeMs,
+      Object.values(crossState.clears),
+      now,
+    ),
+    phrase: phraseTotals(Object.values(phraseState.clears), now),
+  });
+  const weekActivity = totals.weekly;
   const maxWeek = Math.max(...weekActivity, 1);
   const bestCat = getBestCategory(stats);
-
   const visibleStreak = getVisibleDailyStreak(stats);
+  const isEmpty = totals.finished === 0;
+  const showWordSearch = filter === 'all' || filter === 'word-search';
+  const showPhrase = filter === 'all' || filter === 'phrase';
+  const showCross = filter === 'all' || filter === 'crossword';
 
   const body = (
     <>
+      <div className="stats-game-filter" role="tablist" aria-label="Game totals">
+        {GAME_FILTERS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={filter === item.id}
+            className={`stats-game-filter-btn ${filter === item.id ? 'is-on' : ''}`}
+            onClick={() => setFilter(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
       {isEmpty && (
         <div className="empty-state panel-card stats-empty-chart">
           <span className="empty-icon"><IconSpark size={28} /></span>
@@ -137,31 +189,38 @@ export function StatsPanel({
         </div>
       )}
 
-      <div className="stats-streak-pair">
-        <div className="stats-highlight panel-card">
-          <span className="stats-highlight-value">{visibleStreak}</span>
-          <span className="stats-highlight-label">current streak</span>
-        </div>
-        <div className="stats-highlight panel-card">
-          <span className="stats-highlight-value">{stats.longestDailyStreak}</span>
-          <span className="stats-highlight-label">best streak</span>
-        </div>
-      </div>
-
-      {!isEmpty && (
-        <div className="stats-highlight panel-card">
-          <span className="stats-highlight-meta">
-            {stats.totalPuzzlesCompleted} finished · {accuracy}% accurate
-            {bestCat ? ` · ${bestCat.name}` : ''}
-          </span>
-          <span className="stats-highlight-meta">{getStreakFreezeLabel(stats)}</span>
+      {filter === 'word-search' && (
+        <div className="stats-streak-pair">
+          <div className="stats-highlight panel-card">
+            <span className="stats-highlight-value">{visibleStreak}</span>
+            <span className="stats-highlight-label">current streak</span>
+          </div>
+          <div className="stats-highlight panel-card">
+            <span className="stats-highlight-value">{stats.longestDailyStreak}</span>
+            <span className="stats-highlight-label">best streak</span>
+          </div>
         </div>
       )}
 
-      <DailyCalendar
-        completedDates={stats.completedDailyDates}
-        dailyResults={stats.dailyResults}
-      />
+      {!isEmpty && (
+        <div className="stats-highlight panel-card" data-stats-finished={totals.finished}>
+          <span className="stats-highlight-meta">
+            {totals.finished} finished
+            {filter === 'word-search' ? ` · ${accuracy}% accurate` : ''}
+            {filter === 'word-search' && bestCat ? ` · ${bestCat.name}` : ''}
+          </span>
+          {filter === 'word-search' && (
+            <span className="stats-highlight-meta">{getStreakFreezeLabel(stats)}</span>
+          )}
+        </div>
+      )}
+
+      {showWordSearch && (
+        <DailyCalendar
+          completedDates={stats.completedDailyDates}
+          dailyResults={stats.dailyResults}
+        />
+      )}
 
       {shouldShowPlusOffer({
         commerceEnabled,
@@ -212,53 +271,57 @@ export function StatsPanel({
                 key={i}
                 className="spark-bar"
                 style={{ height: `${Math.max(8, (val / maxWeek) * 100)}%` }}
-                title={`${val} words`}
+                title={`${val} finished`}
               />
             ))}
           </div>
         </div>
       )}
 
-      <OtherGameStats />
+      <OtherGameStats showPhrase={showPhrase} showCross={showCross} />
 
       <section className="stats-section" data-time-spread>
         <h3>Solve times</h3>
         <div className="time-spread">
-          <TimeSpread label="Word search" times={wordSearchSolveTimes(stats)} />
-          <TimeSpread label="Phrase Flip" times={phraseSolveTimes(loadPhraseProgress().clears)} />
-          <TimeSpread label="Crossword" times={crosswordSolveTimes(loadCrosswordProgress().clears)} />
+          {showWordSearch && <TimeSpread label="Word search" times={wordSearchSolveTimes(stats)} />}
+          {showPhrase && <TimeSpread label="Phrase Flip" times={phraseSolveTimes(phraseState.clears)} />}
+          {showCross && <TimeSpread label="Crossword" times={crosswordSolveTimes(crossState.clears)} />}
         </div>
       </section>
 
       <section className="stats-section">
         <h3>Records</h3>
         <div className="record-list">
-          <div className="record-row">
+          <div className="record-row" data-play-time>
             <span>Total Play Time</span>
-            <span>{formatDuration(stats.totalPlayTimeMs)}</span>
+            <span>{formatDuration(totals.playTimeMs)}</span>
           </div>
-          <div className="record-row">
-            <span>Longest Streak</span>
-            <span>{stats.longestDailyStreak} {stats.longestDailyStreak === 1 ? 'day' : 'days'}</span>
-          </div>
-          <div className="record-row">
-            <span>Streak freeze</span>
-            <span>{getStreakFreezes(stats) > 0 ? 'Ready' : 'Used'}</span>
-          </div>
-          <div className="record-row">
-            <span>Daily Challenges</span>
-            <span>{stats.completedDailyDates.length}</span>
-          </div>
-          {stats.bestTimes.overall && (
-            <div className="record-row highlight record-gold">
-              <span>Best Time (Overall)</span>
-              <span>{formatTime(stats.bestTimes.overall)}</span>
-            </div>
+          {showWordSearch && (
+            <>
+              <div className="record-row">
+                <span>Longest Streak</span>
+                <span>{stats.longestDailyStreak} {stats.longestDailyStreak === 1 ? 'day' : 'days'}</span>
+              </div>
+              <div className="record-row">
+                <span>Streak freeze</span>
+                <span>{getStreakFreezes(stats) > 0 ? 'Ready' : 'Used'}</span>
+              </div>
+              <div className="record-row">
+                <span>Daily Challenges</span>
+                <span>{stats.completedDailyDates.length}</span>
+              </div>
+              {stats.bestTimes.overall && (
+                <div className="record-row highlight record-gold">
+                  <span>Best Time (Overall)</span>
+                  <span>{formatTime(stats.bestTimes.overall)}</span>
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>
 
-      {CATEGORIES.some((cat) => (stats.categoryCompletions[cat.id] ?? 0) > 0) && (
+      {showWordSearch && CATEGORIES.some((cat) => (stats.categoryCompletions[cat.id] ?? 0) > 0) && (
       <section className="stats-section">
         <h3>Mastery</h3>
         <div className="category-stats">
@@ -278,7 +341,7 @@ export function StatsPanel({
       </section>
       )}
 
-      {stats.recentGames.length > 0 && (
+      {showWordSearch && stats.recentGames.length > 0 && (
         <section className="stats-section">
           <h3>Recent</h3>
           <div className="recent-games">

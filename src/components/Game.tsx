@@ -35,8 +35,7 @@ import { scoreLevelStars } from '../lib/packStars';
 import { CATEGORY_THEMES } from '../lib/categoryThemes';
 import { getWordFact, getGenericFact } from '../lib/facts';
 import { getCompletionMessage, getWordFoundMessage, getBlitzEndMessage } from '../lib/microcopy';
-import { copyToClipboard, generateChallengeUrl, generateShareText } from '../lib/share';
-import { foundWordLengths } from '../lib/shareImage';
+import { completionWordCount } from '../lib/packWordCount';
 import type { ShareBoardSnapshot } from '../lib/shareImage';
 import { getPack } from '../lib/packs';
 import { trackEvent } from '../lib/plus/analytics';
@@ -147,7 +146,6 @@ export function Game({
   offerPlus = false,
   onOpenPlus,
   onPlayAnother,
-  onTryArchive,
 }: GameProps) {
   const isPack = packId != null && packLevel != null;
   const pack = isPack ? getPack(packId) : undefined;
@@ -242,9 +240,12 @@ export function Game({
     [isDaily, challenge, packId, recentWords],
   );
 
+  const lockedPuzzleRef = useRef<Puzzle | null>(null);
+  const finishingRef = useRef(false);
   const puzzle: Puzzle = useMemo(
-    () =>
-      isDaily
+    () => {
+      if (finishingRef.current && lockedPuzzleRef.current) return lockedPuzzleRef.current;
+      return isDaily
         ? generateDailyPuzzle(dailyDate)
         : generatePuzzle(
             category,
@@ -255,7 +256,8 @@ export function Game({
             0,
             packLevelConfig?.wordPool,
             excludeWords,
-          ),
+          );
+    },
     [isDaily, dailyDate, category, gridSize, wordCount, seed, puzzleOptions, packLevelConfig?.wordPool, excludeWords],
   );
 
@@ -294,6 +296,8 @@ export function Game({
   const [showShare, setShowShare] = useState(false);
   const [coopPlayer, setCoopPlayer] = useState(1);
   const [completionMsg, setCompletionMsg] = useState('');
+  const [boardWordCount, setBoardWordCount] = useState(0);
+  const [timeLocked, setTimeLocked] = useState(false);
   const [hintCell, setHintCell] = useState<Cell | null>(null);
   const [hintWord, setHintWord] = useState<string | null>(() =>
     resumeActive && savedProgress ? savedProgress.hintWord : null,
@@ -315,13 +319,13 @@ export function Game({
   const startTime = useRef(
     resumeActive && savedProgress ? Date.now() - savedProgress.elapsedMs : Date.now(),
   );
-  const finishingRef = useRef(false);
   const blitzEnded = useRef(false);
   const foundCountRef = useRef(0);
   const undoTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingWrongRef = useRef(false);
   const wrongAttemptsRef = useRef(0);
   const finalTimeRef = useRef(0);
+  const timeLockedRef = useRef(false);
 
   foundCountRef.current = foundWords.size;
   wrongAttemptsRef.current = wrongAttempts;
@@ -381,9 +385,14 @@ export function Game({
     setPulseCells([]);
     setElapsed(0);
     setBlitzRemaining(BLITZ_DURATION_MS);
+    setBoardWordCount(0);
+    setTimeLocked(false);
     startTime.current = Date.now();
     blitzEnded.current = false;
     finishingRef.current = false;
+    lockedPuzzleRef.current = null;
+    timeLockedRef.current = false;
+    finalTimeRef.current = 0;
   }, []);
 
   const persistProgress = useCallback(() => {
@@ -456,6 +465,7 @@ export function Game({
   }, []);
 
   useEffect(() => {
+    if (finishingRef.current) return;
     const allowed = new Set(puzzle.words.map((w) => w.word));
     setFoundWords((prev) => {
       const next = new Map([...prev].filter(([word]) => allowed.has(word)));
@@ -486,6 +496,9 @@ export function Game({
   const finishGame = useCallback(
     (wordsFoundCount: number) => {
       finishingRef.current = true;
+      lockedPuzzleRef.current = puzzle;
+      timeLockedRef.current = true;
+      setTimeLocked(true);
       clearInProgress(progressKey);
       // Commit any pending miss so flawless / stats stay consistent
       let misses = wrongAttemptsRef.current;
@@ -503,6 +516,13 @@ export function Game({
       const timeMs = isBlitz ? BLITZ_DURATION_MS : Math.max(0, Date.now() - startTime.current);
       finalTimeRef.current = timeMs;
       setElapsed(timeMs);
+      const hinted = hintUsed || puzzleRevealed;
+      const dealt = puzzle.words.map((word) => word.word);
+      setBoardWordCount(completionWordCount({
+        isBlitz,
+        foundCount: wordsFoundCount,
+        boardWords: dealt,
+      }));
       setProgressSweep(true);
       setTimeout(() => {
         setCompleted(true);
@@ -511,7 +531,7 @@ export function Game({
       setCompletionMsg(
         isBlitz
           ? getBlitzEndMessage(wordsFoundCount, blitzHighScore)
-          : getCompletionMessage(misses, timeMs),
+          : getCompletionMessage(misses, timeMs, hinted),
       );
       playCompleteSound(soundSettings, wordsFoundCount);
 
@@ -571,17 +591,18 @@ export function Game({
     if (helpPauseRef.current != null) {
       startTime.current += Date.now() - helpPauseRef.current;
       helpPauseRef.current = null;
-      if (!isBlitz) setElapsed(Date.now() - startTime.current);
+      if (!isBlitz && !timeLockedRef.current) setElapsed(Date.now() - startTime.current);
     }
   }, [help.open, isBlitz]);
 
   useEffect(() => {
-    if (completed || isBlitz || help.open) return;
+    if (completed || isBlitz || help.open || timeLocked) return;
     const interval = setInterval(() => {
+      if (timeLockedRef.current) return;
       setElapsed(Date.now() - startTime.current);
     }, 100);
     return () => clearInterval(interval);
-  }, [completed, isBlitz, help.open]);
+  }, [completed, isBlitz, help.open, timeLocked]);
 
   useEffect(() => {
     if (!isBlitz || completed || help.open) return;
@@ -970,10 +991,10 @@ export function Game({
         <GameComplete
           isBlitz={isBlitz}
           completionMsg={completionMsg}
-          elapsedMs={elapsed}
-          wordsFound={foundWords.size}
+          elapsedMs={finalTimeRef.current || elapsed}
+          wordsFound={boardWordCount || foundWords.size}
           wrongAttempts={wrongAttempts}
-          isPerfect={wrongAttempts === 0 && !isBlitz}
+          isPerfect={wrongAttempts === 0 && !isBlitz && !hintUsed && !puzzleRevealed}
           newAchievement={puzzleRevealed ? null : newAchievement}
           revealed={puzzleRevealed}
           isDaily={isDaily}
@@ -991,30 +1012,6 @@ export function Game({
           onInstall={onInstall}
           onDismissInstall={onDismissInstall}
           onShare={() => setShowShare(true)}
-          onCopyResult={async () => {
-            const record: GameRecord = {
-              id: '',
-              category,
-              mode,
-              gridSize,
-              wordCount: puzzle.words.length,
-              timeMs: finalTimeRef.current || elapsed,
-              wrongAttempts: wrongAttemptsRef.current,
-              completedAt: Date.now(),
-              isDaily,
-              dailyDate: isDaily ? dailyDate : undefined,
-              wordLengths: puzzle.words.map((w) => w.word.length),
-            };
-            const text = generateShareText(
-              record,
-              isDaily ? getDailyNumber(dailyDate) : undefined,
-              {
-                streak: isDaily ? dailyStreak : 0,
-                wordLengths: foundWordLengths(shareSnapshot),
-              },
-            );
-            await copyToClipboard(text);
-          }}
           bestStreak={bestStreak}
           hasNextPackLevel={isPack && hasNextPackLevel}
           starsEarned={
@@ -1029,22 +1026,9 @@ export function Game({
               : undefined
           }
           nextDailyIn={isDaily ? formatCountdown(msUntilNextLocalMidnight()) : undefined}
-          onCopyChallenge={
-            !isDaily && !isPack
-              ? async () => {
-                  const url = generateChallengeUrl(seed, category, {
-                    gridSize,
-                    wordCount: puzzle.words.length,
-                    options: puzzleOptions,
-                  });
-                  await navigator.clipboard.writeText(url);
-                }
-              : undefined
-          }
           onPlayAgain={canShuffle ? handleNewLayout : undefined}
           playAgainLabel="New layout"
           onPlayAnother={isDaily ? onPlayAnother : undefined}
-          onTryArchive={isDaily ? onTryArchive : undefined}
           onContinue={onContinueNext}
           offerPlus={offerPlus}
           onOpenPlus={onOpenPlus}

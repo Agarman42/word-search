@@ -1,7 +1,7 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { lossHeadline } from '../../lib/phrase/score';
-import { phraseDailyStreak, loadPhraseProgress } from '../../lib/phrase/storage';
+import { phraseDailyStreak, loadPhraseProgress, type PhraseRecap } from '../../lib/phrase/storage';
 import { copyToClipboard, phraseShareText, phraseWordLengths } from '../../lib/share';
 import { IconTrophy } from '../Icons';
 
@@ -13,6 +13,7 @@ interface PhraseCompleteProps {
   letters: number;
   strikes: number;
   phrase: string;
+  phrases?: PhraseRecap[];
   hasPlus: boolean;
   personalBest?: boolean;
   milestoneNote?: string;
@@ -31,6 +32,7 @@ export function PhraseComplete({
   letters,
   strikes,
   phrase,
+  phrases,
   hasPlus,
   personalBest = false,
   milestoneNote = '',
@@ -90,7 +92,20 @@ export function PhraseComplete({
               <span className="complete-stat-pill-lbl">Streak</span>
             </div>
           </div>
-          <p className="pf-answer" data-pf-answer>{phrase}</p>
+          {phrases && phrases.length > 0 ? (
+            <ul className="pf-phrase-list" data-pf-phrases>
+              {phrases.map((line) => (
+                <li key={line.text}>
+                  <span className="pf-phrase-text">{line.text}</span>
+                  <span className="pf-phrase-letters">
+                    {line.letters} {line.letters === 1 ? 'letter' : 'letters'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="pf-answer" data-pf-answer>{phrase}</p>
+          )}
           {personalBest && <p className="pf-best" data-pf-best>New personal best</p>}
           {milestoneNote && <p className="pf-best" data-pf-milestone>{milestoneNote}</p>}
           <div className="complete-actions">
