@@ -65,6 +65,14 @@ export const PUZZLE_SOURCES: PuzzleSource[] = [
   { id: '062', grid: ['MASK', 'ICON', 'LINE', 'EDGE'] },
   { id: '063', grid: ['SWAN', 'WIRE', 'IDEA', 'MEAT'] },
   { id: '064', grid: ['DARK', 'OBOE', 'ELSE', 'SEEN'] },
+  { id: '065', grid: ['RAW#FAT', 'ICE#LIE', 'BEDTIME', '##DUG##', 'HEIGHTS', 'OWN#TOE', 'PEG#SPA'] },
+  { id: '066', grid: ['TOW#MOB', 'AIR#ARE', 'PLEASED', '##ARC##', 'BUTTONS', 'ASH#TIE', 'YES#SPA'] },
+  { id: '067', grid: ['DRY#FAT', 'EYE#LIE', 'WELCOME', '##LOW##', 'SPIDERS', 'HEN#RAP', 'EGG#STY'] },
+  { id: '068', grid: ['WIG#RUB', 'ALL#ARE', 'GLIDING', '##TON##', 'HATCHED', 'ICE#AWE', 'PER#TEN'] },
+  { id: '069', grid: ['ITS#PEA', 'LOT#LAD', 'LEOPARD', '##RAN##', 'WRITERS', 'AYE#TIE', 'YES#SPA'] },
+  { id: '070', grid: ['RAW#POP', 'ICE#AWE', 'MEETING', '##KIN##', 'TREETOP', 'WIN#EAR', 'ODD#DRY'] },
+  { id: '071', grid: ['HAY#HAM', 'ARE#EWE', 'SCARLET', '##RAM##', 'TUNNELS', 'ORE#TIP', 'END#SEA'] },
+  { id: '072', grid: ['COT#RIP', 'AIR#ACE', 'PLUMBER', '##MOB##', 'HAPPIER', 'ORE#TWO', 'GET#SEW'] },
 ];
 
 export const PUZZLES: BuiltPuzzle[] = PUZZLE_SOURCES.map((source) => buildPuzzle(source));
