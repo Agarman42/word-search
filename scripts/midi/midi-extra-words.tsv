@@ -1,0 +1,533 @@
+CAKE	A sweet baked dessert
+MILK	A white drink from cows
+BIRD	An animal with feathers
+FISH	A swimmer with fins and scales
+TREE	A tall plant with a woody trunk
+BOOK	Pages bound together for reading
+HOME	The place a person lives
+ROOM	One walled space in a building
+DOOR	The movable panel in a doorway
+LOVE	Deep fondness
+PLAY	Take part in a game
+GAME	Play with rules and a result
+BALL	A round toy you throw or kick
+STAR	A far sun seen as a point of light
+MOON	The bright night light in the sky
+RAIN	Drops of water from clouds
+SNOW	White flakes that fall in winter
+WIND	Air on the move
+SAND	Tiny grains on a beach
+WAVE	A moving ridge of water
+BOAT	A small water craft
+SHIP	A large vessel for the sea
+FARM	Land for crops and animals
+BARN	A farm building for hay and animals
+DUCK	A swimming bird with a flat bill
+FROG	A hopper that begins as a tadpole
+BEAR	A large heavy furry mammal
+LION	A big cat known for its mane
+WOLF	A wild cousin of the dog
+DEER	A hoofed animal, often with antlers
+GOAT	A horned animal good at climbing
+LAMB	A young sheep
+CORN	Yellow kernels on a cob
+SOUP	A savory liquid food
+RICE	A grain served beside many meals
+BEAN	A seed eaten as a vegetable
+PEAS	Small round green vegetables
+COOK	Heat food until it is ready to eat
+BAKE	Cook inside an oven
+DESK	A table meant for work
+LAMP	A light with a switch
+SOFA	A long cushioned seat
+COAT	An outer layer for cold weather
+SHOE	A covering for one foot
+SOCK	Cloth worn inside a shoe
+RING	Jewelry worn on a finger
+KING	A man who rules a kingdom
+KITE	A toy flown on a string
+DRUM	A hollow instrument you strike
+HARP	A tall instrument with many strings
+FLUTE	A slim instrument you blow across
+PIANO	A large keyboard instrument
+BREAD	A loaf baked from flour
+APPLE	A crisp fruit with a core
+GRAPE	A small juicy fruit grown in bunches
+MELON	A big sweet fruit with a rind
+HOUSE	A building people live in
+PLANT	A living green thing with roots
+WATER	What fills a glass when you are thirsty
+BEACH	The sandy edge of a sea
+SHELL	A hard outer cover
+CLOUD	A puff of white or gray in the sky
+STORM	Rough weather with wind and rain
+RIVER	A wide flow of fresh water
+HORSE	A large animal people ride
+MOUSE	A tiny gnawing animal
+SNAKE	A legless reptile
+WHALE	An enormous sea mammal
+SHARK	A fish with several rows of teeth
+TIGER	A large cat with dark stripes
+ZEBRA	A striped wild horse
+PANDA	A black and white bear of the bamboo forests
+KOALA	A gray Australian climber that eats leaves
+BUNNY	A soft name for a rabbit
+PUPPY	A young dog
+KITTY	A young cat
+CANDY	A sweet you unwrap and eat
+SUGAR	Sweet crystals used in baking
+HONEY	The sweet food bees store
+JUICE	A drink pressed from fruit
+PIZZA	A round baked dish of crust, sauce, and cheese
+PASTA	Foods such as noodles and macaroni
+SALAD	A bowl of mixed raw vegetables
+LUNCH	The meal in the middle of the day
+SNACK	A small bite between meals
+CHAIR	A seat for one person
+TABLE	A flat topped piece of furniture
+COUCH	Another word for a long soft seat
+CLOCK	It tells you the hour
+PHONE	You use it to talk across a distance
+RADIO	A box that plays music and news from the air
+MUSIC	Songs and tunes
+DANCE	Steps made in time with music
+SONGS	Music that has words
+STORY	A tale with a beginning and an end
+PAINT	Color spread with a brush
+BRUSH	Bristles on a handle
+COLOR	Red, blue, and the rest of the rainbow
+GREEN	The color of healthy leaves
+BROWN	The color of wood or chocolate
+BLACK	The darkest color
+WHITE	The color of fresh snow
+HAPPY	Full of glad feelings
+SMILE	A friendly curve of the mouth
+LAUGH	A burst of happy sound
+CLASS	A group taught together
+LEARN	Pick up a new skill or fact
+WRITE	Set words down on paper
+COUNT	Name the numbers in order
+SPELL	Say the letters of a word
+PAPER	Sheets used for writing and drawing
+BLOCK	A chunk of wood, or a toy cube
+TRAIN	Cars linked together on a track
+TRUCK	A sturdy vehicle for hauling
+PLANE	A craft that flies with wings
+WHEEL	The round part that lets something roll
+SWING	A hanging seat that moves back and forth
+SLIDE	A smooth chute you coast down
+CLIMB	Go upward, often using hands and feet
+GRASS	Short green plants of a lawn
+LEAF	One flat green part of a plant
+ROOT	The underground part of a plant
+SEED	The start of a new plant
+ROSE	A fragrant flower that grows on a thorny stem
+LILY	A tall flower with large blooms
+DAISY	A flower with white petals and a gold center
+TULIP	A cup shaped flower of spring
+BERRY	A small pulpy fruit
+PEACH	A fuzzy fruit with a pit
+LEMON	A sour yellow citrus fruit
+MANGO	A sweet orange tropical fruit
+OLIVE	A small bitter fruit pressed for oil
+GRILL	A grate for cooking over flame
+OVEN	The enclosed hot space of a stove
+STOVE	A kitchen appliance with burners
+SPOON	A utensil with a small bowl
+FORK	A utensil with pointed tines
+KNIFE	A utensil with a cutting edge
+PLATE	A flat dish for a serving of food
+BOWL	A deep round dish
+GLASS	A drinking vessel you can see through
+BOTTLE	A container with a narrow neck
+BASKET	A holder woven from strips
+BUCKET	A pail for water or sand
+PILLOW	A soft cushion for the head
+MIRROR	A looking glass
+WINDOW	A glass opening in a wall
+CARPET	A rug that covers most of a floor
+CANDLE	Wax around a wick, lit for light
+LADDER	Rungs between two long sides
+HAMMER	A pounding tool
+BRICK	A hard clay block for building
+FENCE	A barrier of wood or wire
+GARDEN	A tended plot of plants
+FOREST	Woods full of trees
+ISLAND	Land ringed by water
+BRIDGE	A span across a river or road
+CASTLE	A fortified home from old tales
+PALACE	A splendid royal residence
+VILLAGE	A community smaller than a town
+MARKET	Stalls and shops where goods are sold
+CHURCH	A Christian house of worship
+TEMPLE	A house of worship
+MUSEUM	A place that displays art or history
+CLOWN	A performer in comic costume
+MAGIC	Stage tricks that amaze
+PRIZE	What the winner receives
+MEDAL	An award worn on a ribbon
+TROPHY	A cup or figure given for winning
+TEAM	Players on the same side
+COACH	The person who trains a team
+SCORE	The tally of points
+GOAL	A score in some sports, or an aim
+KICK	Strike with the foot
+THROW	Send flying from the hand
+CATCH	Seize something in the air
+SWIM	Propel yourself through water
+RIDE	Travel on an animal or a bike
+WALK	Go on foot
+SING	Use the voice to make a tune
+DRAW	Make lines that become a picture
+READ	Understand written words
+HELP	Lend a hand
+GIVE	Hand something over
+TAKE	Accept or pick up
+MAKE	Bring something into being
+OPEN	Not closed
+SHUT	Fully closed
+WARM	A little hot, in a pleasant way
+COLD	Low in temperature
+SOFT	Yielding to the touch
+HARD	Solid and firm
+FAST	Moving at speed
+SLOW	Not fast
+LOUD	Easy to hear from far away
+QUIET	Hushed
+CLEAN	Free from dirt
+DIRTY	Needing a wash
+FUNNY	Able to cause laughter
+SILLY	Cheerfully foolish
+BRAVE	Willing to face fear
+KIND	Ready to help and be gentle
+FAIR	Even handed, or a place of rides
+ROUND	Curved like a circle
+HEAVY	Weighing a lot
+LIGHT	Not heavy
+EARLY	Ahead of the expected time
+NIGHT	The hours of darkness
+TODAY	The present day
+PARTY	A happy gathering
+GUEST	Someone invited in
+UNCLE	The brother of a parent
+AUNT	The sister of a parent
+NIECE	A sibling's daughter
+NEPHEW	A sibling's son
+BABY	A very young child
+CHILD	A boy or girl
+WOMAN	An adult female person
+GIRL	A female child
+BOYS	Male children
+GIRLS	Female children
+WOMEN	Adult female people
+FRIEND	Someone you trust and enjoy
+FAMILY	Parents, children, and close kin
+MOTHER	A mom
+FATHER	A dad
+SISTER	A female sibling
+PARENT	A mom or a dad
+PEOPLE	Persons in general
+ANIMAL	A creature that moves and eats
+FLOWER	The blooming part of a plant
+SUMMER	The warm season
+WINTER	The cold season
+SPRING	The season of new growth
+AUTUMN	The season of colorful falling leaves
+SEASON	Spring, summer, fall, or winter
+MORNING	The first part of the day
+EVENING	The last part of the day before night
+SUNSET	When the sun slips below the horizon
+EARTH	The planet we live on
+OCEAN	The great salt sea
+LAKE	Inland water larger than a pond
+POND	A small still body of water
+CREEK	A brook
+HILL	Land that rises above what is around it
+VALLEY	Low ground between hills
+CANYON	A deep gorge
+DESERT	Dry country with little rain
+JUNGLE	Thick tropical woods
+MEADOW	A grassy field
+ORCHARD	Trees grown for their fruit
+CROWN	A royal headpiece
+SWORD	A long blade from old stories
+SHIELD	Protection held on the arm
+ARROW	The projectile shot from a bow
+ROBOT	A machine built to act on its own
+ROCKET	A craft that climbs on a blast of fire
+PLANET	A world circling a star
+COMET	An icy traveler with a glowing tail
+ORBIT	The loop a planet follows
+SPACE	Everything beyond Earth's air
+JACKET	A short coat
+SCARF	Cloth wrapped at the neck
+GLOVE	A covering for the hand
+BOOT	A tall sturdy shoe
+DRESS	A one piece outfit
+SHIRT	A garment for the upper body
+PANTS	Trousers
+SKIRT	A garment hanging from the waist
+POCKET	A small sewn pouch in clothing
+BUTTON	A round fastener
+ZIPPER	A sliding fastener
+POEM	Verse, usually short
+NOVEL	A book length story
+AUTHOR	The writer of a book
+ARTIST	Someone who makes art
+SINGER	Someone who performs songs
+DANCER	Someone who performs dances
+DOCTOR	A physician
+NURSE	A trained caregiver for the sick
+FARMER	A person who works a farm
+BAKER	A person who bakes for a living
+SAILOR	A crew member on a ship
+PIRATE	A sea robber of adventure stories
+KNIGHT	A mounted warrior of legend
+WIZARD	A magic user in stories
+DRAGON	A winged, fire breathing beast of myth
+FAIRY	A tiny magical being with wings
+PRINCE	A king's son
+QUEEN	A woman who rules, or a king's wife
+CARROT	An orange root vegetable
+POTATO	A starchy vegetable grown underground
+TOMATO	A juicy red fruit used in sauces
+ONION	A bulb that can bring tears when cut
+PEPPER	A hot spice, or a crisp vegetable
+CELERY	A pale green crunchy stalk
+GARLIC	A pungent bulb used for flavor
+CHEESE	Food made from curdled milk
+BUTTER	A spread churned from cream
+YOGURT	Thick tangy cultured milk
+CEREAL	Breakfast food from grains
+COOKIE	A small sweet baked disc
+MUFFIN	A little cake, often in a paper cup
+DONUT	A sweet fried ring of dough
+BAGEL	A chewy boiled then baked ring
+WAFFLE	A batter cake with a crisscross pattern
+SYRUP	A sweet thick pour
+TOAST	Sliced bread browned by heat
+CREAM	The rich part of milk
+SAUCE	A flavored liquid for food
+GRAVY	Sauce made from cooked meat juices
+STEAK	A hearty cut of beef
+BACON	Thin strips of cured pork, often crispy
+CHERRY	A small round fruit with a pit
+COCOA	Chocolate in powdered form
+FUDGE	A soft rich candy
+JELLY	A clear fruit spread
+FLOUR	Milled grain used for baking
+DOUGH	Uncooked bread or pastry mixture
+CRUST	The firm outside of bread or pie
+SLICE	A flat piece cut from a larger one
+BITE	What the teeth take off at one time
+TASTE	Flavor, as the tongue perceives it
+SWEET	Sugary in flavor
+SALTY	Flavored with salt
+SPICY	Hot with spice
+FRESH	Just made, picked, or cleaned
+RIPE	Fully grown and ready to eat
+BAKED	Cooked by dry heat in an oven
+FRIED	Cooked in sizzling oil
+BOILED	Cooked in bubbling water
+SMILE	A happy expression
+GRIN	A wide smile
+HUGS	Squeezes of affection
+KISS	A touch with the lips
+CARE	Looking after someone
+HOPE	A wish for something good
+IDEA	A thought you might try
+FACT	Something known to be true
+JOKE	A short bit meant to amuse
+GIFT	A present
+CARD	A folded note, or a piece in a deck
+BELL	A hollow cup that rings
+DRIP	A falling drop
+DROP	Let something fall
+STEP	One movement of a foot
+PATH	A way for walking
+ROAD	A way for cars
+LANE	A narrow road
+GATE	A door in a fence
+YARD	The ground around a house
+PARK	A public green space, or to leave a car
+BIKE	A two wheeler you pedal
+SKATE	A shoe with a blade or wheels
+SLED	A vehicle for snow
+TENT	A portable shelter of cloth
+CAMP	A place to sleep outdoors
+HIKE	A long walk in the outdoors
+FISH	Try to catch fish, or the animal
+CRAB	A sideways walking sea animal with claws
+SEAL	A sleek sea mammal
+OTTER	A playful swimming mammal
+EAGLE	A great bird of prey
+HAWK	A hunting bird
+CROW	A large black bird
+DOVE	A gentle bird, a symbol of peace
+SWAN	A large graceful water bird
+GOOSE	A large water bird with a long neck
+HEN	A female chicken
+COW	A farm animal raised for milk
+PIG	A farm animal that grunts
+RAM	An adult male sheep
+CALF	A young cow
+FOAL	A young horse
+CUBS	Young bears, lions, or wolves
+PACK	A group of wolves, or a bundle
+HERD	A group of grazing animals
+NEST	A bird's home of twigs
+CAVE	A hollow in rock
+ROCK	A stone
+STONE	A piece of rock
+DIRT	Soil
+MUD	Wet soil
+DUST	Fine dry powder
+RUST	The red coat iron grows outdoors
+GOLD	A precious yellow metal
+IRON	A strong gray metal
+WOOD	The material of trees
+WOOL	The soft coat of a sheep
+SILK	A smooth cloth from moth cocoons
+COTTON	Cloth from a fluffy plant
+LINEN	Cloth made from flax
+LEATHER	Material made from animal hide
+METAL	Iron, gold, and their kin
+GLASS	A hard clear material
+PAPER	Material for writing
+CLOTH	Woven material
+THREAD	A thin strand for sewing
+NEEDLE	A slim tool for sewing
+BUTTON	A clothing fastener
+BEADS	Small ornaments on a string
+RIBBON	A narrow strip of decorative cloth
+STRING	Thin cord
+ROPE	Thick cord
+CHAIN	Links of metal joined together
+LOCK	A fastener opened with a key
+KEYS	Metal pieces that open locks
+SAFE	A strong box, or free from harm
+ALARM	A warning sound
+SMOKE	The gray cloud from a fire
+FLAME	The bright part of a fire
+SPARK	A tiny flash of fire
+ASHES	What a fire leaves behind
+MATCH	A stick that lights when struck
+TORCH	A portable flame
+FLASH	A sudden burst of light
+GLOW	A steady soft light
+SHINE	Give off light
+BRIGHT	Full of light
+DARK	With little or no light
+SHADOW	A dark shape cast by blocked light
+SUNNY	Lit by the sun
+RAINY	Having falling rain
+WINDY	With a lot of moving air
+CLOUDY	Covered with clouds
+STORMY	Wild with wind and rain
+FOGGY	Hard to see through thick mist
+SNOWY	Covered in or filled with snow
+ICY	Slippery with frozen water
+CHILLY	A bit cold
+FROSTY	Covered with tiny ice crystals
+WARMTH	Pleasant heat
+BREEZE	A gentle wind
+GUST	A sudden rush of wind
+PUDDLE	A small pool left by rain
+FROST	Ice crystals on a cold morning
+SLEET	Frozen rain
+HAIL	Lumps of ice from a storm
+THAW	Melt after a freeze
+BLOOM	A flower, or to flower
+BUD	A flower not yet open
+PETAL	One colored leaf of a bloom
+STEM	The stalk of a plant
+VINE	A climbing plant
+MOSS	A soft green plant on damp stone
+FERN	A feathery green plant
+PINE	An evergreen with needles
+OAK	A strong hardwood tree
+MAPLE	A tree with pointed leaves and sweet sap
+BIRCH	A tree with pale peeling bark
+CEDAR	A fragrant evergreen
+WILLOW	A tree with drooping branches
+ACORN	The nut of an oak
+BRANCH	A limb of a tree
+TRUNK	The main stem of a tree
+TWIG	A small branch
+BARK	The outer skin of a tree
+SHADE	Cool darkness under a tree
+GROVE	A small group of trees
+WOODS	A forest
+FIELD	Open land
+PLAIN	Flat open country
+CLIFF	A steep rock face
+SHORE	Where land meets water
+COAST	The land along the sea
+HARBOR	A sheltered place for boats
+DOCK	A platform where boats tie up
+PIER	A walkway built out over water
+SAIL	Cloth that catches wind on a boat
+MAST	The pole that holds a sail
+DECK	The floor of a ship
+CABIN	A small simple house, or a ship's room
+ANCHOR	A heavy hook that holds a ship
+CAPTAIN	The person in command of a ship
+CREW	The team that works a ship
+VOYAGE	A long journey by sea
+TRAVEL	Go from one place to another
+TRIP	A journey
+VISIT	Go see a person or a place
+TOUR	A planned trip around sights
+MAP	A drawing of roads and places
+PATH	A walking way
+TRAIL	A path through woods or hills
+NORTH	The direction toward the pole star
+SOUTH	The direction opposite north
+EAST	Where the sun rises
+WEST	Where the sun sets
+LEFT	The side opposite right
+RIGHT	Correct, or one side
+ABOVE	Higher than
+BELOW	Lower than
+UNDER	Beneath
+INSIDE	In the interior
+OUTER	On the outside
+FRONT	The forward part
+REAR	The back part
+EDGE	The border of something
+CORNER	Where two edges meet
+CENTER	The middle
+MIDDLE	Halfway between the ends
+WHOLE	All of it
+HALF	One of two equal parts
+PIECE	A part of a larger thing
+SHARE	A portion given to someone
+BOTH	The two together
+EACH	Every one considered singly
+MANY	A large number
+MOST	The greater part
+FEW	Not many
+SOME	An unspecified number
+NONE	Not any
+ZERO	The number of an empty count
+FIRST	Coming before all others
+LAST	Coming after all others
+NEXT	The one after this
+ONCE	One time
+AGAIN	One more time
+NEVER	At no time
+ALWAYS	At all times
+OFTEN	Many times
+MAYBE	Perhaps
+ALMOST	Very nearly
+QUITE	Rather, or completely
+VERY	To a high degree
+JUST	Fair, or only a moment ago
+EVEN	Level, or still
+ONLY	And no one else
+ALSO	In addition
+ELSE	Other than what was named
+SUCH	Of that kind
+SAME	Not different
+OTHER	Not this one
+EVERY	Each one without leaving any out
