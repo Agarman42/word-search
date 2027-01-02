@@ -54,7 +54,7 @@ function serveDist() {
 
 function loadPuzzles() {
   const text = readFileSync(join(root, 'src/lib/crossword/puzzles.ts'), 'utf8');
-  return [...text.matchAll(/id: '(\d+)', grid: \[([^\]]+)\]/g)].map((match) => ({
+  return [...text.matchAll(/id: '(\d+)',(?: revision: \d+,)? grid: \[([^\]]+)\]/g)].map((match) => ({
     id: match[1],
     grid: [...match[2].matchAll(/'([^']+)'/g)].map((row) => row[1]),
   }));
@@ -101,6 +101,31 @@ function stepArrow(grid, cell, arrow) {
   }
   if (row < 0 || col < 0 || row >= size || col >= size) return cell;
   return { row, col };
+}
+
+function blackSkip(grid) {
+  const size = grid.length;
+  const arrows = [
+    ['down', 1, 0],
+    ['up', -1, 0],
+    ['right', 0, 1],
+    ['left', 0, -1],
+  ];
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      if (grid[row][col] === '#') continue;
+      for (const [arrow, dr, dc] of arrows) {
+        const nextRow = row + dr;
+        const nextCol = col + dc;
+        if (nextRow < 0 || nextCol < 0 || nextRow >= size || nextCol >= size) continue;
+        if (grid[nextRow][nextCol] !== '#') continue;
+        const landed = stepArrow(grid, { row, col }, arrow);
+        if (landed.row === row && landed.col === col) continue;
+        return { row, col, arrow, landed };
+      }
+    }
+  }
+  throw new Error('Grid has no arrow move that skips a black square');
 }
 
 function acrossLetters(grid) {
@@ -286,6 +311,33 @@ async function selectedCell(page) {
   return page.locator('.xw-cell.is-selected').getAttribute('data-xw-cell');
 }
 
+async function expectCell(page, row, col, label) {
+  const wanted = `${row},${col}`;
+  try {
+    await page.waitForFunction((cell) => {
+      const node = document.querySelector('.xw-cell.is-selected');
+      return node?.getAttribute('data-xw-cell') === cell;
+    }, wanted, { timeout: 2000 });
+  } catch {
+    throw new Error(`${label}, at ${await selectedCell(page)}, wanted ${wanted}`);
+  }
+}
+
+async function selectAcross(page, row, col) {
+  const key = `${row},${col}`;
+  const cell = page.locator(`[data-xw-cell="${key}"]`);
+  await cell.click();
+  if ((await page.locator('[data-xw-dir]').getAttribute('data-xw-dir')) !== 'across') {
+    await cell.click();
+  }
+  if ((await page.locator('[data-xw-dir]').getAttribute('data-xw-dir')) !== 'across') {
+    throw new Error(`Could not return to across at ${key}`);
+  }
+  if ((await selectedCell(page)) !== key) {
+    throw new Error(`Selection is ${await selectedCell(page)}, wanted ${key}`);
+  }
+}
+
 async function boardState(page) {
   return page.evaluate(() => ({
     letters: [...document.querySelectorAll('.xw-letter')].map((node) => node.textContent.trim()).join(''),
@@ -311,10 +363,19 @@ async function markAndReveal(page, letter) {
   await advanceTimer(page);
 }
 
+async function waitForPlay(page) {
+  await page.locator('[data-xw-play]').waitFor();
+  const card = page.locator('[data-howto="crossword"]');
+  if (await card.isVisible().catch(() => false)) {
+    await card.getByRole('button', { name: 'Got it' }).click();
+    await card.waitFor({ state: 'detached' });
+  }
+}
+
 async function openSize(page, which) {
   const button = which === 'mini' ? '[data-xw-play-daily]' : '[data-xw-play-midi]';
   await page.locator(button).click();
-  await page.locator('[data-xw-play]').waitFor();
+  await waitForPlay(page);
 }
 
 async function backToHub(page) {
@@ -388,7 +449,7 @@ async function main() {
     }
     await shot(mobile, 'mobile-light-chooser.png');
     await mobile.locator('[data-xw-play-daily]').click();
-    await mobile.locator('[data-xw-play]').waitFor();
+    await waitForPlay(mobile);
     if ((await mobile.locator('[data-xw-size]').getAttribute('data-xw-size')) !== '5') {
       throw new Error('Saturday daily is not a 5x5');
     }
@@ -402,7 +463,7 @@ async function main() {
     await mobile.locator('[data-xw-hub]').waitFor();
 
     await mobile.locator('[data-xw-play-midi]').click();
-    await mobile.locator('[data-xw-play]').waitFor();
+    await waitForPlay(mobile);
     if ((await mobile.locator('[data-xw-size]').getAttribute('data-xw-size')) !== '7') throw new Error('Free Saturday midi is not 7x7');
     if ((await mobile.locator('[data-xw-date]').getAttribute('data-xw-date')) !== '2027-01-02') {
       throw new Error('Free midi is not tied to Saturday');
@@ -430,14 +491,14 @@ async function main() {
     const resume = await openReview(browser, { width: 390, height: 844 }, { time: SATURDAY });
     await openHub(resume);
     await resume.locator('[data-xw-play-midi]').click();
-    await resume.locator('[data-xw-play]').waitFor();
+    await waitForPlay(resume);
     for (const letter of saturdayLetters.slice(0, 4)) await typeMobile(resume, letter);
     await resume.getByRole('button', { name: 'Back to puzzles' }).click();
     await resume.locator('[data-xw-hub]').waitFor();
     const resumeLabel = await resume.locator('[data-xw-play-midi]').innerText();
     if (!/Resume/i.test(resumeLabel)) throw new Error(`Midi progress was not saved: ${resumeLabel}`);
     await resume.locator('[data-xw-play-midi]').click();
-    await resume.locator('[data-xw-play]').waitFor();
+    await waitForPlay(resume);
     const kept = await filledCount(resume);
     if (kept < 4) throw new Error(`Resume dropped letters: ${kept}`);
     const stored = await resume.evaluate(() => localStorage.getItem('wordseek-crossword-v1') ?? '');
@@ -457,7 +518,7 @@ async function main() {
     await openHub(dark);
     await shot(dark, 'mobile-dark-chooser.png');
     await dark.locator('[data-xw-play-midi]').click();
-    await dark.locator('[data-xw-play]').waitFor();
+    await waitForPlay(dark);
     await solveMobile(dark, saturdayLetters, { pauseAt: 10 });
     await advanceTimer(dark);
     await assertFits(dark, '390x844 dark midi', { keys: true });
@@ -473,7 +534,7 @@ async function main() {
     const small = await openReview(browser, { width: 360, height: 640 }, { time: SATURDAY });
     await openHub(small);
     await small.locator('[data-xw-play-midi]').click();
-    await small.locator('[data-xw-play]').waitFor();
+    await waitForPlay(small);
     await assertFits(small, '360x640 midi', { keys: true });
     await solveMobile(small, saturdayLetters);
     await assertFits(small, '360x640 midi finish', { finish: true });
@@ -482,47 +543,38 @@ async function main() {
     const tall = await openReview(browser, { width: 430, height: 932 }, { time: SATURDAY });
     await openHub(tall);
     await tall.locator('[data-xw-play-midi]').click();
-    await tall.locator('[data-xw-play]').waitFor();
+    await waitForPlay(tall);
     await assertFits(tall, '430x932 midi', { keys: true });
     await tall.close();
 
     const desktop = await openReview(browser, { width: 1280, height: 800 }, { time: SATURDAY });
     await openHub(desktop);
     await desktop.locator('[data-xw-play-midi]').click();
-    await desktop.locator('[data-xw-play]').waitFor();
+    await waitForPlay(desktop);
     await desktop.locator('.xw-cell.is-selected').focus();
     let cursor = firstWhite(saturdayMidi.grid);
-    if ((await selectedCell(desktop)) !== `${cursor.row},${cursor.col}`) {
-      throw new Error(`Desktop start cell is not ${cursor.row},${cursor.col}`);
-    }
+    await expectCell(desktop, cursor.row, cursor.col, 'Desktop start cell is wrong');
     for (let i = 0; i < 3; i++) {
+      await desktop.locator('.xw-cell.is-selected').focus();
       await desktop.keyboard.press('ArrowRight');
       cursor = stepArrow(saturdayMidi.grid, cursor, 'right');
     }
-    if ((await selectedCell(desktop)) !== `${cursor.row},${cursor.col}`) {
-      throw new Error(`Arrow right did not skip black squares, at ${await selectedCell(desktop)}`);
-    }
+    await expectCell(desktop, cursor.row, cursor.col, 'Arrow right missed');
+    const start = firstWhite(saturdayMidi.grid);
     for (let i = 0; i < 3; i++) {
+      await desktop.locator('.xw-cell.is-selected').focus();
       await desktop.keyboard.press('ArrowLeft');
       cursor = stepArrow(saturdayMidi.grid, cursor, 'left');
     }
-    const start = firstWhite(saturdayMidi.grid);
-    if ((await selectedCell(desktop)) !== `${start.row},${start.col}`) {
-      throw new Error('Arrow left did not return to the start');
-    }
-    cursor = start;
-    for (let i = 0; i < 3; i++) {
-      await desktop.keyboard.press('ArrowDown');
-      cursor = stepArrow(saturdayMidi.grid, cursor, 'down');
-    }
-    if ((await selectedCell(desktop)) !== `${cursor.row},${cursor.col}`) {
-      throw new Error(`Arrow down did not skip black squares, at ${await selectedCell(desktop)}`);
-    }
-    await desktop.locator('[data-xw-cell="0,0"]').click();
-    await desktop.locator('[data-xw-cell="0,0"]').click();
-    if ((await desktop.locator('[data-xw-dir]').getAttribute('data-xw-dir')) !== 'across') {
-      throw new Error('Could not return to across');
-    }
+    await expectCell(desktop, start.row, start.col, 'Arrow left did not return to the start');
+    const skip = blackSkip(saturdayMidi.grid);
+    console.log('black skip', `${skip.row},${skip.col}`, skip.arrow, `${skip.landed.row},${skip.landed.col}`);
+    await desktop.locator(`[data-xw-cell="${skip.row},${skip.col}"]`).click();
+    await desktop.locator('.xw-cell.is-selected').focus();
+    const arrowKey = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' }[skip.arrow];
+    await desktop.keyboard.press(arrowKey);
+    await expectCell(desktop, skip.landed.row, skip.landed.col, `Arrow ${skip.arrow} did not skip a black square`);
+    await selectAcross(desktop, start.row, start.col);
     await desktop.locator('.xw-cell.is-selected').focus();
     for (const letter of saturdayLetters.slice(0, 8)) {
       const before = await filledCount(desktop);
@@ -534,6 +586,15 @@ async function main() {
     }
     await advanceTimer(desktop);
     await assertFits(desktop, '1280x800 midi');
+    const headerOverlap = await desktop.evaluate(() => {
+      const bar = document.querySelector('.plus-review-bar')?.getBoundingClientRect();
+      const header = document.querySelector('.xw-top')?.getBoundingClientRect();
+      if (!bar || !header) return null;
+      return Math.round(bar.bottom - header.top);
+    });
+    if (headerOverlap == null || headerOverlap > 1) {
+      throw new Error(`Review bar overlaps the desktop header by ${headerOverlap}px`);
+    }
     await shot(desktop, 'desktop-play.png');
     for (const letter of saturdayLetters.slice(8)) {
       const before = await filledCount(desktop);
@@ -555,7 +616,7 @@ async function main() {
     const mondayMidi = await monday.locator('[data-xw-play-midi]').innerText();
     if (!/Plus/i.test(mondayMidi)) throw new Error(`Weekday midi button is not locked: ${mondayMidi}`);
     await monday.locator('[data-xw-play-daily]').click();
-    await monday.locator('[data-xw-play]').waitFor();
+    await waitForPlay(monday);
     if ((await monday.locator('[data-xw-size]').getAttribute('data-xw-size')) !== '5') throw new Error('Weekday daily is not 5x5');
     const mondayClue = clues.get(firstAcross(mondayMini.grid));
     const shownMonday = await monday.locator('[data-xw-clue]').innerText();
@@ -586,7 +647,7 @@ async function main() {
     if (classicRows < 1) throw new Error('Plus archive hides classic 4x4 puzzles');
     const other = midis.find((puzzle) => puzzle.id !== saturdayMidi.id);
     await plus.locator(`[data-xw-midi="${other.id}"]`).click();
-    await plus.locator('[data-xw-play]').waitFor();
+    await waitForPlay(plus);
     if ((await plus.locator('[data-xw-size]').getAttribute('data-xw-size')) !== '7') throw new Error('Archive midi is not 7x7');
     if ((await plus.locator('[data-xw-date]').getAttribute('data-xw-date')) !== other.id) {
       throw new Error('Archive midi is not keyed by puzzle id');
