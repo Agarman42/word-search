@@ -103,7 +103,7 @@ export function Settings({
             {currentDifficulty} · {currentLength} · {currentMode}
             {settings.allowBackwards ? ' · backwards' : ''}
           </p>
-          <div className="setting-options">
+          <div className="setting-options difficulty-grid">
             {difficultyKeys.map((key) => {
               const locked = !canUseDifficulty(key, commerceEnabled, hasPlus);
               return (

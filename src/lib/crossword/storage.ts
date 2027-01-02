@@ -1,4 +1,4 @@
-import { addDaysToDateString } from '../rng';
+import { addDaysToDateString, todayString } from '../rng';
 import type { Direction } from './model';
 import type { CrosswordSelection } from './select';
 import { isSaturday } from './select';
@@ -22,10 +22,14 @@ export interface CrosswordRun {
   revision: number;
 }
 
+export type CrosswordOutcome = 'solved' | 'revealed';
+
 export interface CrosswordClear {
   timeMs: number;
   reveals: number;
   completedAt: number;
+  /** Missing saves stay solved so older streaks are unchanged. */
+  outcome: CrosswordOutcome;
 }
 
 export interface CrosswordStats {
@@ -76,10 +80,15 @@ function isMidiStorageKey(key: string): boolean {
   return key.startsWith('midi:') || key.startsWith('midipuzzle:');
 }
 
+export function countsAsSolve(clear: CrosswordClear | undefined): boolean {
+  return Boolean(clear && clear.outcome !== 'revealed');
+}
+
 export function crosswordDailyStreak(state: CrosswordState, today: string): number {
-  let cursor = state.clears[dailyKey(today)] ? today : addDaysToDateString(today, -1);
+  const solvedOn = (date: string) => countsAsSolve(state.clears[dailyKey(date)]);
+  let cursor = solvedOn(today) ? today : addDaysToDateString(today, -1);
   let count = 0;
-  while (count < 5000 && state.clears[dailyKey(cursor)]) {
+  while (count < 5000 && solvedOn(cursor)) {
     count += 1;
     cursor = addDaysToDateString(cursor, -1);
   }
@@ -97,12 +106,29 @@ function recentSaturday(today: string): string {
 
 /** Midi streaks step from Saturday to Saturday. */
 export function crosswordMidiStreak(state: CrosswordState, today: string): number {
+  const solvedOn = (date: string) => countsAsSolve(state.clears[midiKey(date)]);
   let cursor = recentSaturday(today);
-  if (isSaturday(today) && !state.clears[midiKey(today)]) cursor = addDaysToDateString(today, -7);
+  if (isSaturday(today) && !solvedOn(today)) cursor = addDaysToDateString(today, -7);
   let count = 0;
-  while (count < 5000 && state.clears[midiKey(cursor)]) {
+  while (count < 5000 && solvedOn(cursor)) {
     count += 1;
     cursor = addDaysToDateString(cursor, -7);
+  }
+  return count;
+}
+
+/** Consecutive local days with a clean classic clear. A reveal does not count. */
+export function crosswordClassicStreak(state: CrosswordState, today: string): number {
+  const days = new Set<string>();
+  for (const [key, clear] of Object.entries(state.clears)) {
+    if (!key.startsWith('classic:') || !countsAsSolve(clear) || clear.completedAt <= 0) continue;
+    days.add(todayString(new Date(clear.completedAt)));
+  }
+  let cursor = days.has(today) ? today : addDaysToDateString(today, -1);
+  let count = 0;
+  while (count < 5000 && days.has(cursor)) {
+    count += 1;
+    cursor = addDaysToDateString(cursor, -1);
   }
   return count;
 }
@@ -196,6 +222,7 @@ function parseClear(value: unknown): CrosswordClear | null {
     timeMs: Math.max(0, Math.floor(raw.timeMs)),
     reveals: typeof raw.reveals === 'number' ? Math.max(0, Math.floor(raw.reveals)) : 0,
     completedAt: typeof raw.completedAt === 'number' ? raw.completedAt : 0,
+    outcome: raw.outcome === 'revealed' ? 'revealed' : 'solved',
   };
 }
 
@@ -272,24 +299,40 @@ export function withActive(state: CrosswordState, run: CrosswordRun): CrosswordS
   return { ...state, actives: { ...state.actives, [run.puzzleId]: run }, skipFilled: run.skipFilled };
 }
 
+function clearFromRun(run: CrosswordRun, now: number, outcome: CrosswordOutcome): CrosswordClear {
+  return {
+    timeMs: Math.max(0, Math.floor(run.elapsedMs)),
+    reveals: outcome === 'revealed' ? run.revealsUsed : 0,
+    completedAt: now,
+    outcome,
+  };
+}
+
 export function finishCrosswordSession(state: CrosswordState, run: CrosswordRun, now = 0): CrosswordState {
   const already = state.clears[run.key];
   const midi = isMidiStorageKey(run.key);
   const trackBest = midi || run.key.startsWith('daily:');
+  const assisted = run.revealsUsed > 0;
   let clears = state.clears;
   let stats = { ...(midi ? state.midiStats : state.stats) };
-  if (!already) {
-    clears = {
-      ...clears,
-      [run.key]: {
-        timeMs: Math.max(0, Math.floor(run.elapsedMs)),
-        reveals: run.revealsUsed,
-        completedAt: now,
-      },
-    };
+  const closed = {
+    actives: withoutPuzzle(state.actives, run.puzzleId),
+    skipFilled: run.skipFilled,
+  };
+
+  if (assisted) {
+    if (!already || already.outcome === 'revealed') {
+      clears = { ...clears, [run.key]: clearFromRun(run, now, 'revealed') };
+    }
+    return { ...state, clears, ...closed };
+  }
+
+  const wasCounted = Boolean(already && already.outcome !== 'revealed');
+  if (!wasCounted) {
+    clears = { ...clears, [run.key]: clearFromRun(run, now, 'solved') };
     stats = {
       solved: stats.solved + 1,
-      revealsUsed: stats.revealsUsed + run.revealsUsed,
+      revealsUsed: stats.revealsUsed,
       totalTimeMs: stats.totalTimeMs + Math.max(0, Math.floor(run.elapsedMs)),
       bestDailyMs: trackBest
         ? stats.bestDailyMs == null
@@ -297,10 +340,10 @@ export function finishCrosswordSession(state: CrosswordState, run: CrosswordRun,
           : Math.min(stats.bestDailyMs, run.elapsedMs)
         : stats.bestDailyMs,
     };
-  } else if (run.elapsedMs >= 0 && run.elapsedMs < already.timeMs) {
+  } else if (already && run.elapsedMs >= 0 && run.elapsedMs < already.timeMs) {
     clears = {
       ...clears,
-      [run.key]: { ...already, timeMs: Math.floor(run.elapsedMs), completedAt: now },
+      [run.key]: { ...already, timeMs: Math.floor(run.elapsedMs), completedAt: now, outcome: 'solved' },
     };
     if (trackBest) {
       stats = {
@@ -314,7 +357,6 @@ export function finishCrosswordSession(state: CrosswordState, run: CrosswordRun,
     clears,
     stats: midi ? state.stats : stats,
     midiStats: midi ? stats : state.midiStats,
-    actives: withoutPuzzle(state.actives, run.puzzleId),
-    skipFilled: run.skipFilled,
+    ...closed,
   };
 }

@@ -102,7 +102,7 @@ describe('how to play first open', () => {
     const present = new Set(puzzle.answer.replace(/[^A-Z]/g, '').split(''));
     const misses = 'ZXQJVBWYM'.split('').filter((letter) => !present.has(letter) && !'AEIOU'.includes(letter));
     for (const letter of misses.slice(0, 5)) press(view.container, letter);
-    expect(view.getByRole('dialog', { name: 'So close' })).toBeTruthy();
+    expect(view.getByRole('dialog', { name: 'Not this time' })).toBeTruthy();
     expect(view.container.textContent).not.toContain('Not quite. 1 strike. Keep going.');
   });
 

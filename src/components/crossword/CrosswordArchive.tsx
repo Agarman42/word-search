@@ -60,7 +60,7 @@ export function CrosswordArchive({ today, hasPlus, commerceEnabled, onBack, onPl
                 onClick={() => open({ kind: 'mini', date })}
               >
                 <span>{date === today ? 'Today' : shortDate(date)}</span>
-                <span>{clear ? formatTime(clear.timeMs) : allowed ? 'Play' : 'Plus'}</span>
+                <span>{clear ? (clear.outcome === 'revealed' ? 'Revealed' : formatTime(clear.timeMs)) : allowed ? 'Play' : 'Plus'}</span>
               </button>
             </li>
           );
@@ -81,7 +81,7 @@ export function CrosswordArchive({ today, hasPlus, commerceEnabled, onBack, onPl
                     onClick={() => open({ kind: 'classic', id: puzzle.id })}
                   >
                     <span>4 by 4 · {puzzle.id}</span>
-                    <span>{clear ? formatTime(clear.timeMs) : 'Play'}</span>
+                    <span>{clear ? (clear.outcome === 'revealed' ? 'Revealed' : formatTime(clear.timeMs)) : 'Play'}</span>
                   </button>
                 </li>
               );
@@ -104,7 +104,7 @@ export function CrosswordArchive({ today, hasPlus, commerceEnabled, onBack, onPl
                     onClick={() => open(puzzle.id === freeMidiId ? { kind: 'midi', date: today } : { kind: 'midi-puzzle', id: puzzle.id })}
                   >
                     <span>7 by 7 · {puzzle.id}</span>
-                    <span>{clear ? formatTime(clear.timeMs) : 'Play'}</span>
+                    <span>{clear ? (clear.outcome === 'revealed' ? 'Revealed' : formatTime(clear.timeMs)) : 'Play'}</span>
                   </button>
                 </li>
               );

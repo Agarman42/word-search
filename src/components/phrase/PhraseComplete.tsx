@@ -1,5 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
+import { lossHeadline } from '../../lib/phrase/score';
 import { phraseDailyStreak, loadPhraseProgress } from '../../lib/phrase/storage';
 import { copyToClipboard, phraseShareText, phraseWordLengths } from '../../lib/share';
 import { IconTrophy } from '../Icons';
@@ -15,6 +16,7 @@ interface PhraseCompleteProps {
   hasPlus: boolean;
   personalBest?: boolean;
   milestoneNote?: string;
+  revealRatio?: number;
   reduceMotion?: boolean;
   onArchive: () => void;
   onPlayAnother?: () => void;
@@ -32,6 +34,7 @@ export function PhraseComplete({
   hasPlus,
   personalBest = false,
   milestoneNote = '',
+  revealRatio = 0,
   reduceMotion = false,
   onArchive,
   onPlayAnother,
@@ -39,7 +42,7 @@ export function PhraseComplete({
 }: PhraseCompleteProps) {
   const progress = useMemo(() => loadPhraseProgress(), []);
   const streak = phraseDailyStreak(progress, date);
-  const headline = outcome === 'failed' ? 'So close' : outcome === 'time' ? 'Time is up' : 'Puzzle complete';
+  const headline = outcome === 'failed' ? lossHeadline(revealRatio) : outcome === 'time' ? 'Time is up' : 'Puzzle complete';
   const shareText = outcome === 'solved'
     ? phraseShareText({ label, wordLengths: phraseWordLengths(phrase), score, strikes })
     : '';
@@ -76,7 +79,7 @@ export function PhraseComplete({
           <div className="complete-stat-row">
             <div className="complete-stat-pill">
               <span className="complete-stat-pill-val">{letters}</span>
-              <span className="complete-stat-pill-lbl">Letters</span>
+              <span className="complete-stat-pill-lbl">Letters called</span>
             </div>
             <div className="complete-stat-pill">
               <span className="complete-stat-pill-val">{strikes}</span>

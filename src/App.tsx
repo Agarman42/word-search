@@ -41,6 +41,8 @@ import { PhrasePlay } from './components/phrase/PhrasePlay';
 import { CrosswordHub } from './components/crossword/CrosswordHub';
 import { CrosswordArchive } from './components/crossword/CrosswordArchive';
 import { CrosswordPlay } from './components/crossword/CrosswordPlay';
+import { CLASSIC_PUZZLES } from './lib/crossword/puzzles';
+import { classicKey, loadCrosswordProgress } from './lib/crossword/storage';
 import { ReviewUnlockToggle } from './components/ReviewUnlockToggle';
 import type { CrosswordSelection } from './lib/crossword/select';
 
@@ -628,6 +630,21 @@ export default function App() {
               setXwBack('hub');
               setXwPhase('play');
             }}
+            onPlayClassic={() => {
+              if (!(plus.hasPlus || !plus.commerceEnabled)) {
+                openPlus('crossword');
+                return;
+              }
+              const progress = loadCrosswordProgress();
+              const next = CLASSIC_PUZZLES.find((puzzle) => {
+                const clear = progress.clears[classicKey(puzzle.id)];
+                return !clear || clear.outcome === 'revealed';
+              }) ?? CLASSIC_PUZZLES[0];
+              if (!next) return;
+              setXwSelection({ kind: 'classic', id: next.id });
+              setXwBack('hub');
+              setXwPhase('play');
+            }}
             onOpenArchive={() => setXwPhase('archive')}
             onOpenPlus={() => openPlus('crossword')}
           />
@@ -877,7 +894,11 @@ export default function App() {
       <VersionFooter />
       <Navigation
         screen={screen}
-        hide={screen === 'crossword' && xwPhase === 'play'}
+        hide={
+          screen === 'game' ||
+          (screen === 'phrase' && pfPhase === 'play') ||
+          (screen === 'crossword' && xwPhase === 'play')
+        }
         onNavigate={handleNavigate}
       />
       {showNewPacks && screen === 'home' && (

@@ -15,7 +15,10 @@ export interface InProgressPuzzle {
   packReplayRound?: number;
   challengeSeed?: string;
   found: { word: string; color: string; pattern: number }[];
+  /** First-letter hint. Missing on older saves, which means the hint was not used. */
   hintUsed: boolean;
+  /** Full word or puzzle reveal. Missing on older saves, which means it was not revealed. */
+  revealed?: boolean;
   hintWord: string | null;
   wrongAttempts: number;
   elapsedMs: number;

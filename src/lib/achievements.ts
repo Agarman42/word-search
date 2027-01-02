@@ -91,13 +91,12 @@ export function checkAchievements(
   const masteryTiers = Object.values(stats.categoryMastery ?? {});
   if (masteryTiers.some((t) => t === 'gold' || t === 'diamond')) unlock('mastery_gold');
 
-  if (lastGame) {
-    // Flawless only for non-blitz full clears
+  if (lastGame?.usedHint) unlock('hint_used');
+  if (lastGame && !lastGame.revealed) {
     if (lastGame.wrongAttempts === 0 && lastGame.mode !== 'blitz') unlock('perfect');
     if (lastGame.gridSize >= 15) unlock('grid_15');
     if (lastGame.mode === 'zen') unlock('zen_complete');
     if (lastGame.mode === 'coop') unlock('coop_complete');
-    if (lastGame.usedHint) unlock('hint_used');
     if (lastGame.mode === 'blitz' && (lastGame.wordsFound ?? 0) >= 5) unlock('blitz_5');
     if (lastGame.mode === 'blitz' && (lastGame.wordsFound ?? 0) >= 10) unlock('blitz_10');
     if (lastGame.mode === 'timed') {

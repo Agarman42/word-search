@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { checkAchievements, createDefaultAchievements } from './achievements';
 import {
   SCHEMA_VERSION,
   STORAGE_BACKUP_KEY,
@@ -76,6 +77,71 @@ describe('storage resilience', () => {
     const restored = loadAppState();
     expect(restored.stats.totalPuzzlesCompleted).toBe(0);
     expect(store.get(STORAGE_KEY)).toContain(`"schemaVersion":${SCHEMA_VERSION}`);
+  });
+
+  it('counts a light hint as a solve and keeps the personal best', () => {
+    const start = loadAppState().stats;
+    const hinted = recordGameCompletion(start, dailyRecord({
+      usedHint: true,
+      timeMs: 20000,
+      wrongAttempts: 0,
+      mode: 'timed',
+      isDaily: false,
+      packId: 'starter',
+      packLevel: 0,
+    }));
+    expect(hinted.totalPuzzlesCompleted).toBe(1);
+    expect(hinted.bestTimes.books).toBe(20000);
+    expect(hinted.bestTimes.overall).toBe(20000);
+    expect(hinted.recentGames[0]?.usedHint).toBe(true);
+    expect(hinted.recentGames[0]?.revealed).toBeUndefined();
+    expect(hinted.packStars?.starter?.[0]).toBe(2);
+    expect(hinted.packProgress.starter).toBe(1);
+
+    const daily = recordGameCompletion(hinted, dailyRecord({ usedHint: true, timeMs: 18000, id: 'daily-hint' }));
+    expect(daily.totalPuzzlesCompleted).toBe(2);
+    expect(daily.completedDailyDates).toContain('2026-12-29');
+    expect(daily.dailyResults?.['2026-12-29']?.timeMs).toBe(18000);
+
+    const unlocked = checkAchievements(
+      createDefaultAchievements(),
+      daily,
+      dailyRecord({ usedHint: true, mode: 'timed', timeMs: 20000, wrongAttempts: 0 }),
+    );
+    expect(unlocked.find((item) => item.id === 'hint_used')?.unlockedAt).toBeTruthy();
+    expect(unlocked.find((item) => item.id === 'first_puzzle')?.unlockedAt).toBeTruthy();
+    expect(unlocked.find((item) => item.id === 'perfect')?.unlockedAt).toBeTruthy();
+    expect(unlocked.find((item) => item.id === 'speed_5')?.unlockedAt).toBeTruthy();
+  });
+
+  it('does not count a full reveal as a solve or personal best', () => {
+    const start = loadAppState().stats;
+    const revealed = recordGameCompletion(start, dailyRecord({
+      revealed: true,
+      timeMs: 15000,
+      wrongAttempts: 0,
+      mode: 'timed',
+      isDaily: false,
+    }));
+    expect(revealed.totalPuzzlesCompleted).toBe(0);
+    expect(revealed.bestTimes).toEqual({});
+    expect(revealed.completedDailyDates).toEqual([]);
+    expect(revealed.dailyResults).toEqual({});
+    expect(revealed.recentGames[0]?.revealed).toBe(true);
+
+    const daily = recordGameCompletion(start, dailyRecord({ revealed: true, timeMs: 15000 }));
+    expect(daily.totalPuzzlesCompleted).toBe(0);
+    expect(daily.completedDailyDates).toEqual([]);
+    expect(daily.dailyResults).toEqual({});
+
+    const achievements = checkAchievements(
+      createDefaultAchievements(),
+      daily,
+      dailyRecord({ revealed: true, mode: 'timed', timeMs: 10000, wrongAttempts: 0 }),
+    );
+    expect(achievements.find((item) => item.id === 'perfect')?.unlockedAt ?? null).toBeNull();
+    expect(achievements.find((item) => item.id === 'speed_2')?.unlockedAt ?? null).toBeNull();
+    expect(achievements.find((item) => item.id === 'first_puzzle')?.unlockedAt ?? null).toBeNull();
   });
 
   it('records the first daily result and keeps it on replay', () => {

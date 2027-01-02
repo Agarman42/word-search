@@ -24,7 +24,7 @@ import {
 } from '../../lib/phrase/play';
 import { triggerHaptic } from '../../lib/feedback';
 import { freshMilestoneNote, phraseMilestones } from '../../lib/gameMilestones';
-import { lettersUsed, potentialScore, solveNowLabel, trioTimeBonus } from '../../lib/phrase/score';
+import { lettersCalled, lettersUsed, potentialScore, revealPercent, solveNowLabel, trioTimeBonus } from '../../lib/phrase/score';
 import { callPrompt, phraseStatusTone, solvePrompt, strikesLeftLabel, vowelCoinsLabel } from '../../lib/phrase/prompts';
 import { puzzleForDate, trioForDate } from '../../lib/phrase/select';
 import {
@@ -110,6 +110,7 @@ interface Boot {
   index: number;
   tally: Tally;
   remainingMs: number;
+  resumeElapsedMs: number;
   phase: Phase;
   ended: boolean;
   level: DifficultyId;
@@ -127,6 +128,7 @@ function boot(mode: 'daily' | 'trio', date: string, today: string, puzzles: Phra
     index: 0,
     tally: EMPTY_TALLY,
     remainingMs: TRIO_MS,
+    resumeElapsedMs: 0,
     phase: 'play',
     ended: false,
     level: freshLevel,
@@ -170,6 +172,7 @@ function boot(mode: 'daily' | 'trio', date: string, today: string, puzzles: Phra
       vowels: active.trioVowels,
     },
     remainingMs: kind === 'trio' ? Math.max(0, TRIO_MS - active.elapsedMs) : TRIO_MS,
+    resumeElapsedMs: kind === 'trio' ? 0 : active.elapsedMs,
     phase: 'play',
     ended: false,
     level,
@@ -218,7 +221,9 @@ export function PhrasePlay({
   const indexRef = useRef(index);
   const phaseRef = useRef(phase);
   const endedRef = useRef(started.ended);
-  const startedAtRef = useRef(Date.now() - (TRIO_MS - started.remainingMs));
+  const startedAtRef = useRef(
+    Date.now() - (mode === 'trio' ? TRIO_MS - started.remainingMs : started.resumeElapsedMs),
+  );
   const puzzle = puzzles[index] ?? puzzles[0];
   const puzzleRef = useRef(puzzle);
   sessionRef.current = session;
@@ -235,7 +240,10 @@ export function PhrasePlay({
     triggerHaptic(haptics, style);
   };
 
-  const elapsed = () => (mode === 'trio' ? Math.min(TRIO_MS, Math.max(0, Date.now() - startedAtRef.current)) : 0);
+  const elapsed = () => {
+    const raw = Math.max(0, Date.now() - startedAtRef.current);
+    return mode === 'trio' ? Math.min(TRIO_MS, raw) : raw;
+  };
 
   const persist = (next: PhraseSession, nextIndex = indexRef.current, nextTally = tallyRef.current) => {
     if (endedRef.current) return;
@@ -271,6 +279,7 @@ export function PhrasePlay({
       vowelsBought: shown.vowels,
       completedAt: Date.now(),
       outcome,
+      timeMs: elapsed(),
     }, 'trio');
     savePhraseProgress(nextState);
     if (outcome === 'solved') setMilestoneNote(freshMilestoneNote(before, phraseMilestones(nextState)));
@@ -284,6 +293,7 @@ export function PhrasePlay({
     const state = loadPhraseProgress();
     const before = phraseMilestones(state);
     const solved = next.status === 'solved';
+    const shownLetters = lettersCalled(next);
     const clear = {
       score: solved ? next.score : 0,
       lettersUsed: lettersUsed(next),
@@ -291,6 +301,7 @@ export function PhrasePlay({
       vowelsBought: next.vowelsBought,
       completedAt: Date.now(),
       outcome: solved ? 'solved' as const : 'failed' as const,
+      timeMs: elapsed(),
     };
     let nextState = finishPhraseSession(state, storageKey, clear, playKind === 'archive' ? 'archive' : 'daily');
     if (playKind === 'archive') nextState = withoutActive(nextState, dailyKey(date));
@@ -299,7 +310,7 @@ export function PhrasePlay({
     if (solved) setMilestoneNote(freshMilestoneNote(before, phraseMilestones(nextState)));
     setTally({
       score: clear.score,
-      letters: clear.lettersUsed,
+      letters: shownLetters,
       strikes: clear.strikes,
       solved: solved ? 1 : 0,
       vowels: clear.vowelsBought,
@@ -317,7 +328,7 @@ export function PhrasePlay({
     }
     const nextTally: Tally = {
       score: tallyRef.current.score + next.score,
-      letters: tallyRef.current.letters + lettersUsed(next),
+      letters: tallyRef.current.letters + lettersCalled(next),
       strikes: tallyRef.current.strikes + next.strikes,
       solved: tallyRef.current.solved + 1,
       vowels: tallyRef.current.vowels + next.vowelsBought,
@@ -533,7 +544,7 @@ export function PhrasePlay({
     ? `${index + 1} of ${TRIO_SIZE} · ${formatTime(remaining)} · ${levelLabel}`
     : `Phrase Flip · ${levelLabel}`;
   const showScore = mode === 'trio' && phase !== 'play' ? tally.score : session.score;
-  const cardLetters = phase !== 'play' && (mode === 'trio' || phase === 'failed') ? tally.letters : lettersUsed(session);
+  const cardLetters = phase !== 'play' ? tally.letters : lettersUsed(session);
   const cardStrikes = phase !== 'play' && (mode === 'trio' || phase === 'failed') ? tally.strikes : session.strikes;
   const label = mode === 'trio' ? 'Trio' : date === today ? 'Daily' : shortDate(date);
   const progress = phase === 'play' ? null : loadPhraseProgress();
@@ -668,6 +679,7 @@ export function PhrasePlay({
           hasPlus={hasPlus}
           personalBest={personalBest}
           milestoneNote={milestoneNote}
+          revealRatio={puzzle ? revealPercent(puzzle.answer, session) : 0}
           reduceMotion={reduceMotion}
           onArchive={onArchive}
           onPlayAnother={another && onPlayTarget ? () => onPlayTarget(another.date, another.mode) : undefined}

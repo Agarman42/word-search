@@ -196,7 +196,7 @@ export function Game({
   const resumeActive =
     !!savedProgress &&
     savedProgress.seed === seed &&
-    (savedProgress.found.length > 0 || savedProgress.hintUsed);
+    (savedProgress.found.length > 0 || savedProgress.hintUsed || savedProgress.revealed === true);
 
   const packLevelConfig = useMemo(() => {
     if (isPack && packId != null && packLevel != null) {
@@ -299,7 +299,10 @@ export function Game({
     resumeActive && savedProgress ? savedProgress.hintWord : null,
   );
   const [hintUsed, setHintUsed] = useState(() =>
-    resumeActive && savedProgress ? savedProgress.hintUsed : false,
+    resumeActive && savedProgress ? savedProgress.hintUsed === true : false,
+  );
+  const [puzzleRevealed, setPuzzleRevealed] = useState(() =>
+    resumeActive && savedProgress ? savedProgress.revealed === true : false,
   );
   const [swipeHintDismissed, setSwipeHintDismissed] = useState(() => isSwipeHintDismissed());
   const [showUndo, setShowUndo] = useState(false);
@@ -369,6 +372,7 @@ export function Game({
     setFoundPatterns(new Map());
     setWrongAttempts(0);
     setHintUsed(false);
+    setPuzzleRevealed(false);
     setHintCell(null);
     setHintWord(null);
     setShowUndo(false);
@@ -403,6 +407,7 @@ export function Game({
         pattern: savedPatterns.get(word) ?? 0,
       })),
       hintUsed,
+      revealed: puzzleRevealed,
       hintWord,
       wrongAttempts,
       elapsedMs: isBlitz ? BLITZ_DURATION_MS - blitzRemaining : Date.now() - startTime.current,
@@ -422,6 +427,7 @@ export function Game({
     packReplayRound,
     challenge?.seed,
     hintUsed,
+    puzzleRevealed,
     hintWord,
     wrongAttempts,
     isBlitz,
@@ -434,7 +440,7 @@ export function Game({
 
   useEffect(() => {
     persistRef.current();
-  }, [foundWords, hintUsed, wrongAttempts, completed]);
+  }, [foundWords, hintUsed, puzzleRevealed, wrongAttempts, completed]);
 
   useEffect(() => {
     const id = window.setInterval(() => persistRef.current(), 2000);
@@ -528,6 +534,7 @@ export function Game({
         ...(isDaily ? { dailyDate } : {}),
         ...(isPack ? { packId, packLevel } : {}),
         ...(hintUsed ? { usedHint: true } : {}),
+        ...(puzzleRevealed ? { revealed: true } : {}),
       };
       onComplete(record);
       if (isDaily) {
@@ -549,6 +556,7 @@ export function Game({
       packId,
       packLevel,
       hintUsed,
+      puzzleRevealed,
       onComplete,
       progressKey,
     ],
@@ -689,6 +697,7 @@ export function Game({
     const unfound = puzzle.words.filter((w) => !foundWords.has(w.word));
     if (unfound.length === 0) return;
     const pick = unfound[Math.floor(Math.random() * unfound.length)];
+    // Light hint: flash the first letter only. This does not reveal the word.
     setHintCell(pick.cells[0]);
     setHintWord(pick.word);
     setHintUsed(true);
@@ -965,7 +974,8 @@ export function Game({
           wordsFound={foundWords.size}
           wrongAttempts={wrongAttempts}
           isPerfect={wrongAttempts === 0 && !isBlitz}
-          newAchievement={newAchievement}
+          newAchievement={puzzleRevealed ? null : newAchievement}
+          revealed={puzzleRevealed}
           isDaily={isDaily}
           isPack={isPack}
           category={category}
@@ -1009,7 +1019,7 @@ export function Game({
           hasNextPackLevel={isPack && hasNextPackLevel}
           starsEarned={
             isPack
-              ? scoreLevelStars({ wrongAttempts, usedHint: hintUsed })
+              ? scoreLevelStars({ wrongAttempts, usedHint: hintUsed || puzzleRevealed })
               : 0
           }
           dailyStreak={dailyStreak}

@@ -190,12 +190,28 @@ describe('phrase storage', () => {
     }, 'daily');
     expect(newPersonalBests(before, won.stats)).toEqual(['score', 'strikes', 'vowels']);
     const replay = finishPhraseSession(won, dailyKey('2027-01-01'), {
-      score: 1200, lettersUsed: 3, strikes: 0, vowelsBought: 0, completedAt: 2, outcome: 'solved',
+      score: 1200, lettersUsed: 3, strikes: 0, vowelsBought: 0, completedAt: 2, outcome: 'solved', timeMs: 45000,
     }, 'daily');
     expect(replay.stats.bestDailyScore).toBe(1200);
     expect(replay.stats.bestStrikes).toBe(0);
     expect(replay.stats.bestVowels).toBe(0);
     expect(newPersonalBests(won.stats, replay.stats)).toEqual(['score', 'strikes', 'vowels']);
     expect(replay.stats.solved).toBe(1);
+    expect(replay.clears[dailyKey('2027-01-01')].timeMs).toBe(45000);
+  });
+
+  it('keeps a clear that has no time and stores one when present', () => {
+    const legacy = parsePhraseState(JSON.stringify({
+      clears: {
+        [dailyKey('2027-01-01')]: { score: 900, lettersUsed: 2, strikes: 0, vowelsBought: 0, completedAt: 1 },
+      },
+    }));
+    expect(legacy.clears[dailyKey('2027-01-01')].timeMs).toBeUndefined();
+    expect(legacy.clears[dailyKey('2027-01-01')].outcome).toBe('solved');
+    const timed = finishPhraseSession(legacy, dailyKey('2027-01-02'), {
+      score: 800, lettersUsed: 1, strikes: 0, vowelsBought: 0, completedAt: 2, outcome: 'solved', timeMs: 12000,
+    }, 'daily');
+    expect(timed.clears[dailyKey('2027-01-02')].timeMs).toBe(12000);
+    expect(timed.actives).toEqual({});
   });
 });

@@ -138,7 +138,7 @@ async function assertDesktopLayout(page, label) {
     throw new Error(`${label} tiles are ${box.tile?.w ?? 'missing'} by ${box.tile?.h ?? 'missing'}px`);
   }
   if (!box.brand || box.brand.hidden) throw new Error(`${label} WordSeek header is hidden`);
-  if (!box.nav || box.nav.hidden) throw new Error(`${label} nav is hidden`);
+  if (box.nav && !box.nav.hidden) throw new Error(`${label} nav stays up during play`);
   if (!box.boardCard || !box.sideCard) throw new Error(`${label} cards are missing`);
   if (Math.abs(box.boardCard.y - box.sideCard.y) > 1) throw new Error(`${label} card tops do not align`);
   const boardBottom = box.boardCard.y + box.boardCard.h;
@@ -178,10 +178,11 @@ async function reviewPage(browser, viewport) {
   await page.locator('[data-game-switcher]').waitFor();
   await page.waitForFunction(() => document.fonts.ready.then(() => true));
   const version = await page.locator('.version-footer').innerText();
-  if (!version.includes('2.21.1')) throw new Error(`Version footer missing 2.21.1: ${version}`);
+  if (!version.includes('2.22.0')) throw new Error(`Version footer missing 2.22.0: ${version}`);
   if ((await page.locator('body').innerText()).includes('Letter Wheel')) {
     throw new Error('Letter Wheel is still on the switcher');
   }
+  if (!(await page.locator('.bottom-nav').isVisible())) throw new Error('Hub nav is hidden');
   return page;
 }
 
@@ -348,7 +349,7 @@ async function main() {
       throw new Error(`Normal visitor can see a gated game: ${JSON.stringify(leaked)}`);
     }
     const visitorVersion = await visitor.locator('.version-footer').innerText();
-    if (!visitorVersion.includes('2.21.1')) throw new Error(`Visitor version missing 2.21.1: ${visitorVersion}`);
+    if (!visitorVersion.includes('2.22.0')) throw new Error(`Visitor version missing 2.22.0: ${visitorVersion}`);
     await shot(visitor, 'normal-visitor.png');
     await visitor.close();
     console.log('proof ok', daily.answer);
