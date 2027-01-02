@@ -31,7 +31,7 @@ import { PHRASE_NOTES, PUZZLES, TRIO_PUZZLES } from './puzzles';
 import { phraseReviewMarkdown } from './reviewDoc';
 import { canPlayPhraseDate } from './rules';
 import { puzzleForDate, trioForDate } from './select';
-import { lettersUsed, potentialScore } from './score';
+import { lettersUsed, potentialScore, solveNowLabel } from './score';
 import { validatePuzzleBank } from './validate';
 
 const FRESH = SCORE_BASE + SCORE_CLEAN_BONUS + SCORE_VOWEL_BONUS;
@@ -100,6 +100,8 @@ describe('phrase board play', () => {
     expect(late.kind).toBe('solved');
     expect(late.session.score).toBeLessThan(early.session.score);
     expect(potentialScore(spent)).toBe(late.session.score);
+    expect(solveNowLabel(60)).toBe('Solve now: +60');
+    expect(solveNowLabel(potentialScore(blankSession('x')))).toMatch(/^Solve now: \+\d+$/);
   });
 
   it('costs a strike for a wrong solve and keeps the revealed tiles', () => {

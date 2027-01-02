@@ -57,7 +57,7 @@ describe('how to play memory', () => {
     expect(HOW_TO.phrase.rows.map((row) => row.title)).toEqual([
       '5 strikes',
       '3 vowel coins',
-      'Consonants are free',
+      'Consonants cost 30',
       'Solve',
       'Score',
       'Trio',

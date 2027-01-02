@@ -217,7 +217,7 @@ async function phraseFlow(page, prefix, { dark = false, desktop = false } = {}) 
   if ((await page.locator('[data-pf-strikes]').getAttribute('data-pf-strikes')) !== '5') {
     throw new Error('A game key registered while How to Play was open');
   }
-  await assertHowTo(page, `${prefix} phrase`, ['Phrase Flip', '5 strikes', '3 vowel coins', 'Consonants are free', 'Solve', 'Trio']);
+  await assertHowTo(page, `${prefix} phrase`, ['Phrase Flip', '5 strikes', '3 vowel coins', 'Consonants cost 30', 'costs 30', 'Solve', 'Trio']);
   await shot(page, `${prefix}-phrase-howto.png`);
   await page.locator('[data-howto="phrase"]').getByRole('button', { name: 'Got it' }).click();
   await page.locator('[data-howto="phrase"]').waitFor({ state: 'detached' });

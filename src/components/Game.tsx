@@ -720,11 +720,11 @@ export function Game({
       priority: 'undo',
       content: (
         <span className="toast-miss-text">
-          <strong>Not a word</strong>
-          <span className="toast-miss-sub">Won&apos;t count if you dismiss in time</span>
+          <strong>Not in this puzzle</strong>
+          <span className="toast-miss-sub">Undo and it won&apos;t count.</span>
         </span>
       ),
-      action: { label: "Don't count it", onClick: handleUndo },
+      action: { label: 'Undo', onClick: handleUndo },
     });
   }
   if (lastFound) {

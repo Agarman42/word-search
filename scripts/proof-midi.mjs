@@ -493,9 +493,13 @@ async function main() {
     await assertFits(mobile, '390x844 midi mid', { keys: true });
     await shot(mobile, 'mobile-light-mid.png');
     await solveMobile(mobile, saturdayLetters.slice(12));
-    const summary = await mobile.locator('[data-xw-summary]').innerText();
-    if (!summary.startsWith('Midi crossword in ') || !summary.includes('Streak') || !summary.includes('Reveals')) {
-      throw new Error(`Midi finish summary is wrong: ${summary}`);
+    if ((await mobile.locator('[data-xw-summary]').count()) !== 0) {
+      throw new Error('Midi finish screen still repeats a summary line');
+    }
+    const time = await mobile.locator('.complete-hero-value').innerText();
+    const pills = (await mobile.locator('.complete-stat-pill').allInnerTexts()).join(' ');
+    if (!/\d/.test(time) || !pills.includes('Streak') || !pills.includes('Reveals')) {
+      throw new Error(`Midi finish stats missing time, streak, or reveals: ${time} ${pills}`);
     }
     await assertFits(mobile, '390x844 midi finish', { finish: true });
     await mobile.waitForTimeout(400);

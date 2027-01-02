@@ -22,7 +22,7 @@ import {
   submitSolve,
   typeSolveLetter,
 } from '../../lib/phrase/play';
-import { lettersUsed, potentialScore, trioTimeBonus } from '../../lib/phrase/score';
+import { lettersUsed, potentialScore, solveNowLabel, trioTimeBonus } from '../../lib/phrase/score';
 import { callPrompt, phraseStatusTone, solvePrompt, strikesLeftLabel, vowelCoinsLabel } from '../../lib/phrase/prompts';
 import { puzzleForDate, trioForDate } from '../../lib/phrase/select';
 import {
@@ -627,7 +627,7 @@ export function PhrasePlay({
               </>
             ) : (
               <button type="button" className="btn btn-primary pf-action" data-pf-solve onClick={handleSolve} disabled={phase !== 'play'}>
-                Solve
+                {solveNowLabel(session.score)}
               </button>
             )}
           </div>

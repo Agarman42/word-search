@@ -190,22 +190,24 @@
   top: 0;
   z-index: 20;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  margin: 8px 12px 0;
+  margin: 8px 12px 10px;
 }
 
 .plus-review-chip {
   margin: 0;
-  padding: 6px 10px;
+  padding: 5px 10px;
   border-radius: 999px;
   background: rgba(217, 119, 6, 0.16);
   color: var(--text);
   font-size: 0.72rem;
   font-weight: 700;
+  line-height: 1.2;
   text-align: center;
+  white-space: nowrap;
 }
 
 .review-unlock {
@@ -213,12 +215,14 @@
   align-items: center;
   gap: 8px;
   margin: 0;
-  padding: 6px 10px;
+  padding: 5px 10px;
   border-radius: 999px;
   background: rgba(217, 119, 6, 0.16);
   color: var(--text);
   font-size: 0.72rem;
   font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -231,16 +235,24 @@
 
 .review-unlock-copy {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  line-height: 1.15;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .review-unlock-kicker {
   font-size: 0.62rem;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   opacity: 0.8;
+}
+
+html.theme-dark .plus-review-chip,
+html.theme-dark .review-unlock {
+  background: rgba(251, 191, 36, 0.18);
+  color: var(--text);
 }
 
 .legal-card {

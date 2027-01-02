@@ -18,9 +18,6 @@ interface CrosswordCompleteProps {
 export function CrosswordComplete({ date, label, kind, elapsedMs, reveals, hasPlus, onArchive, onPlayAnother, onHome }: CrosswordCompleteProps) {
   const progress = useMemo(() => loadCrosswordProgress(), []);
   const streak = kind === 'midi' ? crosswordMidiStreak(progress, date) : crosswordDailyStreak(progress, date);
-  const name = kind === 'midi' ? 'Midi crossword' : kind === 'classic' ? 'Classic crossword' : 'Mini crossword';
-  const summary = `${name} in ${formatTime(elapsedMs)}. Streak ${streak}. Reveals ${reveals}.`;
-
   return (
     <div className="game-complete-overlay xw-finish" data-xw-complete role="dialog" aria-modal="true" aria-label="Puzzle complete">
       <div className="game-complete-card">
@@ -51,7 +48,6 @@ export function CrosswordComplete({ date, label, kind, elapsedMs, reveals, hasPl
               <span className="complete-stat-pill-lbl">Reveals</span>
             </div>
           </div>
-          <p className="xw-summary" data-xw-summary>{summary}</p>
           <div className="complete-actions">
             {onPlayAnother && (
               <button type="button" className="btn btn-primary btn-complete-primary" data-play-another autoFocus onClick={onPlayAnother}>

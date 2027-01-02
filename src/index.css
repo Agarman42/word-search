@@ -6556,9 +6556,10 @@ html.theme-dark .share-board-preview {
 }
 
 .home-review-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  display: grid;
+  grid-template-rows: auto auto minmax(2.6em, 1fr) auto;
+  align-items: start;
+  align-content: start;
   gap: 4px;
   width: 100%;
   min-height: 148px;
@@ -6581,20 +6582,27 @@ html.theme-dark .share-board-preview {
 .home-review-title {
   font-size: 1.15rem;
   line-height: 1.15;
+  min-height: 2.3em;
 }
 
 .home-review-copy {
   color: var(--text-secondary);
   font-size: 0.82rem;
   line-height: 1.35;
+  min-height: 2.7em;
 }
 
 .home-review-go {
-  margin-top: auto;
+  align-self: end;
+  justify-self: stretch;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
   min-height: 36px;
+  margin-top: 8px;
   padding: 0 14px;
   border-radius: 999px;
   background: var(--accent);

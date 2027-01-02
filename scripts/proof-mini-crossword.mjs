@@ -229,9 +229,13 @@ async function main() {
     await solveMobile(mobile, letters.slice(6));
     const lightBits = await mobile.locator('.wheel-burst-bit').count();
     if (lightBits !== 16) throw new Error(`Expected a finish burst, saw ${lightBits}`);
-    const summary = await mobile.locator('[data-xw-summary]').innerText();
-    if (!/Mini crossword in /.test(summary) || !summary.includes('Streak') || !summary.includes('Reveals')) {
-      throw new Error(`Finish summary missing time, streak, or reveals: ${summary}`);
+    if ((await mobile.locator('[data-xw-summary]').count()) !== 0) {
+      throw new Error('Finish screen still repeats a summary line');
+    }
+    const time = await mobile.locator('.complete-hero-value').innerText();
+    const pills = (await mobile.locator('.complete-stat-pill').allInnerTexts()).join(' ');
+    if (!/\d/.test(time) || !pills.includes('Streak') || !pills.includes('Reveals')) {
+      throw new Error(`Finish stats missing time, streak, or reveals: ${time} ${pills}`);
     }
     const archive = mobile.locator('[data-xw-complete] [data-try-archive]');
     await archive.waitFor();
