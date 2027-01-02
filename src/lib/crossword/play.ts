@@ -94,6 +94,27 @@ function stepInEntry(puzzle: BuiltPuzzle, state: XwPlay, from: CellPos, delta: n
   return moveEntry(puzzle, { ...state, row: from.row, col: from.col }, delta > 0 ? 1 : -1);
 }
 
+function advanceAfterOverwrite(puzzle: BuiltPuzzle, state: XwPlay, from: CellPos): XwPlay {
+  const entry = entryAt(puzzle, from.row, from.col, state.dir);
+  if (!entry) return state;
+  const index = entry.cells.findIndex((cell) => cell.row === from.row && cell.col === from.col);
+  if (index < 0) return state;
+  const open = (cell: CellPos) => state.letters[cellIndex(puzzle.size, cell.row, cell.col)] === '';
+  for (let cursor = index + 1; cursor < entry.cells.length; cursor += 1) {
+    const cell = entry.cells[cursor];
+    if (open(cell)) return { ...state, row: cell.row, col: cell.col };
+  }
+  for (let cursor = 0; cursor < index; cursor += 1) {
+    const cell = entry.cells[cursor];
+    if (open(cell)) return { ...state, row: cell.row, col: cell.col };
+  }
+  if (index + 1 < entry.cells.length) {
+    const cell = entry.cells[index + 1];
+    return { ...state, row: cell.row, col: cell.col };
+  }
+  return { ...state, row: from.row, col: from.col };
+}
+
 export function selectCell(puzzle: BuiltPuzzle, state: XwPlay, row: number, col: number): XwPlay {
   if (state.done || isBlack(puzzle.grid[row][col])) return state;
   if (state.row === row && state.col === col) {
@@ -141,12 +162,14 @@ export function typeLetter(puzzle: BuiltPuzzle, state: XwPlay, raw: string): XwP
   }
   const index = cellIndex(puzzle.size, cursor.row, cursor.col);
   if (cursor.revealed[index]) return state;
+  const overwriting = state.letters[index] !== '';
   const letters = state.letters.slice();
   const marks = state.marks.slice();
   letters[index] = letter;
   marks[index] = false;
   const typed: XwPlay = { ...state, letters, marks, row: cursor.row, col: cursor.col, dir: cursor.dir };
-  const advanced = stepInEntry(puzzle, typed, { row: cursor.row, col: cursor.col }, 1);
+  const from = { row: cursor.row, col: cursor.col };
+  const advanced = overwriting ? advanceAfterOverwrite(puzzle, typed, from) : stepInEntry(puzzle, typed, from, 1);
   return withDone(puzzle, advanced);
 }
 
