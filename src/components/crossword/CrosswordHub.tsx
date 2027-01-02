@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { formatDuration, formatTime } from '../../lib/gameLogic';
-import { isSaturday, puzzleForDate } from '../../lib/crossword/select';
+import { isSaturday, midiForDate, puzzleForDate } from '../../lib/crossword/select';
 import { MIDI_PUZZLES } from '../../lib/crossword/puzzles';
 import {
   crosswordDailyStreak,
@@ -42,7 +42,8 @@ export function CrosswordHub({
   const [progress] = useState(() => loadCrosswordProgress());
   const puzzle = puzzleForDate(date);
   const clear = progress.clears[dailyKey(date)];
-  const active = progress.active?.key === dailyKey(date) ? progress.active : null;
+  const savedMini = progress.actives[puzzle.id];
+  const active = savedMini && !savedMini.done && savedMini.revision === puzzle.revision ? savedMini : null;
   const streak = crosswordDailyStreak(progress, date);
   let status = 'New puzzle';
   let action = 'Play';
@@ -58,8 +59,10 @@ export function CrosswordHub({
   const midiUnlocked = hasPlus || !commerceEnabled;
   const midiFreeToday = saturday && MIDI_PUZZLES.length > 0;
   const midiOpen = midiFreeToday || midiUnlocked;
+  const midiPuzzle = MIDI_PUZZLES.length > 0 ? midiForDate(date) : null;
   const midiClear = progress.clears[midiKey(date)];
-  const midiActive = progress.active?.key === midiKey(date) ? progress.active : null;
+  const savedMidi = midiPuzzle ? progress.actives[midiPuzzle.id] : undefined;
+  const midiActive = savedMidi && !savedMidi.done && midiPuzzle && savedMidi.revision === midiPuzzle.revision ? savedMidi : null;
   let midiStatus = saturday ? 'Saturday puzzle' : midiOpen ? 'Full set' : 'Free on Saturday';
   let midiAction = midiOpen ? (saturday ? 'Play' : 'Browse') : 'Plus';
   if (midiFreeToday && midiClear) {

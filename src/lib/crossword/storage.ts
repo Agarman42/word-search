@@ -18,6 +18,8 @@ export interface CrosswordRun {
   revealsUsed: number;
   elapsedMs: number;
   done: boolean;
+  /** Matches BuiltPuzzle.revision. Missing legacy saves are revision 1. */
+  revision: number;
 }
 
 export interface CrosswordClear {
@@ -35,7 +37,8 @@ export interface CrosswordStats {
 
 export interface CrosswordState {
   clears: Record<string, CrosswordClear>;
-  active: CrosswordRun | null;
+  /** Unfinished runs keyed by puzzle id, so Mini and Midi can both stay open. */
+  actives: Record<string, CrosswordRun>;
   stats: CrosswordStats;
   midiStats: CrosswordStats;
   skipFilled: boolean;
@@ -111,7 +114,7 @@ function emptyStats(): CrosswordStats {
 export function emptyCrosswordState(): CrosswordState {
   return {
     clears: {},
-    active: null,
+    actives: {},
     skipFilled: true,
     stats: emptyStats(),
     midiStats: emptyStats(),
@@ -151,7 +154,28 @@ function parseRun(value: unknown): CrosswordRun | null {
     revealsUsed: typeof raw.revealsUsed === 'number' ? Math.max(0, Math.floor(raw.revealsUsed)) : 0,
     elapsedMs: typeof raw.elapsedMs === 'number' ? Math.max(0, Math.floor(raw.elapsedMs)) : 0,
     done: raw.done === true,
+    revision: typeof raw.revision === 'number' && raw.revision > 0 ? Math.floor(raw.revision) : 1,
   };
+}
+
+function parseActives(parsed: { actives?: unknown; active?: unknown }): Record<string, CrosswordRun> {
+  const actives: Record<string, CrosswordRun> = {};
+  if (parsed.actives && typeof parsed.actives === 'object' && !Array.isArray(parsed.actives)) {
+    for (const value of Object.values(parsed.actives as Record<string, unknown>)) {
+      const run = parseRun(value);
+      if (run && !run.done) actives[run.puzzleId] = run;
+    }
+  }
+  const legacy = parseRun(parsed.active);
+  if (legacy && !legacy.done && !actives[legacy.puzzleId]) actives[legacy.puzzleId] = legacy;
+  return actives;
+}
+
+function withoutPuzzle(actives: Record<string, CrosswordRun>, puzzleId: string): Record<string, CrosswordRun> {
+  if (!actives[puzzleId]) return actives;
+  const next = { ...actives };
+  delete next[puzzleId];
+  return next;
 }
 
 function parseStats(value: unknown): CrosswordStats {
@@ -178,7 +202,7 @@ function parseClear(value: unknown): CrosswordClear | null {
 export function parseCrosswordState(raw: string | null): CrosswordState {
   if (!raw) return emptyCrosswordState();
   try {
-    const parsed = JSON.parse(raw) as Partial<CrosswordState>;
+    const parsed = JSON.parse(raw) as Partial<CrosswordState> & { active?: unknown };
     const clears: Record<string, CrosswordClear> = {};
     if (parsed.clears && typeof parsed.clears === 'object') {
       for (const [key, value] of Object.entries(parsed.clears)) {
@@ -188,7 +212,7 @@ export function parseCrosswordState(raw: string | null): CrosswordState {
     }
     return {
       clears,
-      active: parseRun(parsed.active),
+      actives: parseActives(parsed),
       skipFilled: parsed.skipFilled !== false,
       stats: parseStats(parsed.stats),
       midiStats: parseStats(parsed.midiStats),
@@ -236,15 +260,16 @@ export function saveCrosswordProgress(state: CrosswordState, store: KeyValueStor
 }
 
 export function resumeOrStart(state: CrosswordState, run: CrosswordRun): CrosswordState {
-  const active = state.active;
-  if (active && active.key === run.key && active.puzzleId === run.puzzleId && active.letters.length === run.letters.length) {
-    return state;
+  const saved = state.actives[run.puzzleId];
+  if (saved && !saved.done && saved.letters.length === run.letters.length && saved.revision === run.revision) {
+    if (saved.key === run.key) return state;
+    return { ...state, actives: { ...state.actives, [run.puzzleId]: { ...saved, key: run.key } } };
   }
-  return { ...state, active: run };
+  return { ...state, actives: { ...state.actives, [run.puzzleId]: run } };
 }
 
 export function withActive(state: CrosswordState, run: CrosswordRun): CrosswordState {
-  return { ...state, active: run, skipFilled: run.skipFilled };
+  return { ...state, actives: { ...state.actives, [run.puzzleId]: run }, skipFilled: run.skipFilled };
 }
 
 export function finishCrosswordSession(state: CrosswordState, run: CrosswordRun, now = 0): CrosswordState {
@@ -289,7 +314,7 @@ export function finishCrosswordSession(state: CrosswordState, run: CrosswordRun,
     clears,
     stats: midi ? state.stats : stats,
     midiStats: midi ? stats : state.midiStats,
-    active: null,
+    actives: withoutPuzzle(state.actives, run.puzzleId),
     skipFilled: run.skipFilled,
   };
 }

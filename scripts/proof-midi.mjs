@@ -98,7 +98,25 @@ function miniForDate(minis, date) {
   return minis[((n % minis.length) + minis.length) % minis.length];
 }
 
+async function settle(page) {
+  await page.evaluate(async () => {
+    const nodes = [
+      ...document.querySelectorAll('.xw-hub, .xw-play, .xw-finish, .game-complete-card, .wheel-burst-bit, .app-main'),
+    ];
+    const pending = [];
+    for (const node of nodes) {
+      for (const anim of node.getAnimations()) {
+        const timing = anim.effect && anim.effect.getComputedTiming ? anim.effect.getComputedTiming() : null;
+        if (timing && timing.iterations === Infinity) continue;
+        if (anim.playState !== 'finished') pending.push(anim.finished);
+      }
+    }
+    await Promise.all(pending);
+  });
+}
+
 async function shot(page, name) {
+  await settle(page);
   const file = join(outDir, name);
   await page.screenshot({ path: file });
   console.log(file);
@@ -234,6 +252,74 @@ async function selectedCell(page) {
   return page.locator('.xw-cell.is-selected').getAttribute('data-xw-cell');
 }
 
+async function boardState(page) {
+  return page.evaluate(() => ({
+    letters: [...document.querySelectorAll('.xw-letter')].map((node) => node.textContent.trim()).join(''),
+    marks: document.querySelectorAll('.xw-cell.is-check').length,
+    revealed: document.querySelectorAll('.xw-cell.is-revealed').length,
+    reveals: (document.querySelector('[data-xw-reveals]')?.textContent ?? '').trim(),
+    timer: (document.querySelector('.xw-timer')?.textContent ?? '').trim(),
+  }));
+}
+
+function wrongLetter(grid) {
+  const first = firstAcross(grid)[0] || 'A';
+  return first === 'Q' ? 'Z' : 'Q';
+}
+
+async function markAndReveal(page, letter) {
+  await typeMobile(page, letter);
+  await page.locator('[data-xw-check]').click();
+  await page.waitForFunction(() => document.querySelectorAll('.xw-cell.is-check').length > 0);
+  await page.locator('[data-xw-reveal]').click();
+  await page.locator('[data-xw-reveal-letter]').click();
+  await page.waitForFunction(() => document.querySelectorAll('.xw-cell.is-revealed').length > 0);
+  await advanceTimer(page);
+}
+
+async function openSize(page, which) {
+  const button = which === 'mini' ? '[data-xw-play-daily]' : '[data-xw-play-midi]';
+  await page.locator(button).click();
+  await page.locator('[data-xw-play]').waitFor();
+}
+
+async function backToHub(page) {
+  await page.getByRole('button', { name: 'Back to puzzles' }).click();
+  await page.locator('[data-xw-hub]').waitFor();
+}
+
+function expectSameProgress(label, before, after) {
+  if (after.letters !== before.letters) throw new Error(`${label} letters changed: ${before.letters} -> ${after.letters}`);
+  if (after.marks !== before.marks) throw new Error(`${label} marks changed: ${before.marks} -> ${after.marks}`);
+  if (after.revealed !== before.revealed) throw new Error(`${label} reveals changed: ${before.revealed} -> ${after.revealed}`);
+  if (after.reveals !== before.reveals) throw new Error(`${label} reveal chip changed: ${before.reveals} -> ${after.reveals}`);
+  if (!after.timer || after.timer === '0:00') throw new Error(`${label} timer was cleared: ${after.timer}`);
+}
+
+async function proveSwitch(page, first, second, firstGrid, secondGrid) {
+  await openHub(page);
+  await openSize(page, first);
+  await markAndReveal(page, wrongLetter(firstGrid));
+  const firstSnap = await boardState(page);
+  await backToHub(page);
+  await openSize(page, second);
+  await markAndReveal(page, wrongLetter(secondGrid));
+  const secondSnap = await boardState(page);
+  if (firstSnap.letters === secondSnap.letters) throw new Error('The two puzzles stored the same letters');
+  await backToHub(page);
+  const miniLabel = await page.locator('[data-xw-play-daily]').innerText();
+  const midiLabel = await page.locator('[data-xw-play-midi]').innerText();
+  if (!/Resume/i.test(miniLabel) || !/Resume/i.test(midiLabel)) {
+    throw new Error(`Both sizes should stay in progress: ${miniLabel} / ${midiLabel}`);
+  }
+  await openSize(page, first);
+  expectSameProgress(`${first} after ${second}`, firstSnap, await boardState(page));
+  await backToHub(page);
+  await openSize(page, second);
+  expectSameProgress(`${second} kept`, secondSnap, await boardState(page));
+  await page.close();
+}
+
 async function main() {
   if (!existsSync(join(root, 'dist/index.html'))) throw new Error('Build dist first');
   mkdirSync(outDir, { recursive: true });
@@ -323,6 +409,12 @@ async function main() {
     if (!stored.includes('midi:2027-01-02')) throw new Error('Saved progress is not under the midi key');
     if (!stored.includes('"stats"') || !stored.includes('"midiStats"')) throw new Error('Stats buckets missing');
     await resume.close();
+
+    const miniFirst = await openReview(browser, { width: 390, height: 844 }, { time: SATURDAY });
+    await proveSwitch(miniFirst, 'mini', 'midi', saturdayMini.grid, saturdayMidi.grid);
+    const midiFirst = await openReview(browser, { width: 390, height: 844 }, { time: SATURDAY });
+    await proveSwitch(midiFirst, 'midi', 'mini', saturdayMidi.grid, saturdayMini.grid);
+    console.log('switch proof kept both puzzles');
 
     const dark = await openReview(browser, { width: 390, height: 844 }, { time: SATURDAY });
     await dark.getByRole('button', { name: 'Switch to dark background' }).click();

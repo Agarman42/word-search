@@ -53,7 +53,7 @@ function shortDate(iso: string): string {
   return `${MONTHS[(parts[1] ?? 1) - 1] ?? ''} ${parts[2] ?? ''}`.trim();
 }
 
-function toRun(key: string, puzzleId: string, play: XwPlay): CrosswordRun {
+function toRun(key: string, puzzleId: string, play: XwPlay, revision: number): CrosswordRun {
   return {
     key,
     puzzleId,
@@ -67,16 +67,25 @@ function toRun(key: string, puzzleId: string, play: XwPlay): CrosswordRun {
     revealsUsed: play.revealsUsed,
     elapsedMs: play.elapsedMs,
     done: play.done,
+    revision,
   };
 }
 
-function bootPlay(key: string, puzzleId: string, size: number, fresh: XwPlay): XwPlay {
+function bootPlay(key: string, puzzleId: string, size: number, revision: number, fresh: XwPlay): XwPlay {
   const loaded = loadCrosswordProgress();
-  const seeded = resumeOrStart(loaded, toRun(key, puzzleId, fresh));
-  const active = seeded.active;
-  if (!active || active.done || active.puzzleId !== puzzleId || active.letters.length !== fresh.letters.length) {
-    const start = { ...fresh, skipFilled: loaded.skipFilled };
-    saveCrosswordProgress({ ...seeded, active: toRun(key, puzzleId, start), skipFilled: start.skipFilled });
+  const start = { ...fresh, skipFilled: loaded.skipFilled };
+  const probe = toRun(key, puzzleId, start, revision);
+  const existing = loaded.actives[puzzleId];
+  const seeded = resumeOrStart(loaded, probe);
+  const active = seeded.actives[puzzleId];
+  const restored =
+    !!existing &&
+    !existing.done &&
+    existing.revision === revision &&
+    existing.letters.length === fresh.letters.length &&
+    !!active;
+  if (!restored || !active) {
+    saveCrosswordProgress(withActive(loaded, probe));
     return start;
   }
   if (seeded !== loaded) saveCrosswordProgress(seeded);
@@ -111,7 +120,7 @@ export function CrosswordPlay({
 }: CrosswordPlayProps) {
   const puzzle = useMemo(() => puzzleForSelection(selection), [selection]);
   const storageKey = selectionKey(selection);
-  const [play, setPlay] = useState<XwPlay>(() => bootPlay(storageKey, puzzle.id, puzzle.size, blankPlay(puzzle)));
+  const [play, setPlay] = useState<XwPlay>(() => bootPlay(storageKey, puzzle.id, puzzle.size, puzzle.revision, blankPlay(puzzle)));
   const [note, setNote] = useState('');
   const [menu, setMenu] = useState(false);
   const [settings, setSettings] = useState(false);
@@ -127,7 +136,7 @@ export function CrosswordPlay({
   const persist = (next: XwPlay) => {
     if (!next.done && closedRef.current) return;
     const state = loadCrosswordProgress();
-    const run = toRun(storageKey, puzzle.id, next);
+    const run = toRun(storageKey, puzzle.id, next, puzzle.revision);
     if (next.done) {
       closedRef.current = true;
       saveCrosswordProgress(finishCrosswordSession(state, run, Date.now()));

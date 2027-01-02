@@ -212,14 +212,36 @@
   cursor: default;
 }
 
-html.theme-dark .xw-cell.is-black {
-  background: #07070c;
-  box-shadow: inset 0 0 0 1px #3a3a44;
-}
-
 .xw-play[data-xw-size='7'] .xw-grid,
 .xw-play[data-xw-size='7'] .xw-row {
   gap: 2px;
+}
+
+.xw-finish .complete-hero {
+  position: relative;
+}
+
+.xw-finish .wheel-burst {
+  top: 28px;
+  z-index: 1;
+}
+
+.xw-finish .wheel-burst-bit {
+  animation-name: xwBurst;
+}
+
+.xw-finish .complete-check-ring,
+.xw-finish .complete-eyebrow,
+.xw-finish .complete-headline,
+.xw-finish .complete-hero-stat {
+  position: relative;
+  z-index: 2;
+}
+
+@keyframes xwBurst {
+  0% { transform: rotate(calc(var(--i) * 22.5deg)) translateY(4px) scale(0.4); opacity: 0; }
+  18% { opacity: 1; }
+  100% { transform: rotate(calc(var(--i) * 22.5deg)) translateY(32px) scale(1); opacity: 0; }
 }
 
 .xw-play[data-xw-size='7'] .xw-num {
@@ -257,6 +279,12 @@ html.theme-dark .xw-cell.is-selected {
 
 html.theme-dark .xw-cell.is-check {
   background: #5c3d16;
+}
+
+/* Stone fill stays obvious beside dark paper (#12121a) and purple highlights. */
+html.theme-dark .xw-cell.is-black {
+  background: #d5d0c6;
+  box-shadow: inset 0 0 0 1px #9c968b;
 }
 
 .xw-cell.is-revealed .xw-letter {

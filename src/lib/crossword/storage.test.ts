@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blankPlay } from './play';
-import { PUZZLES } from './puzzles';
+import { MIDI_PUZZLES, MINI_PUZZLES, PUZZLES } from './puzzles';
+import type { BuiltPuzzle } from './model';
 import { addDaysToDateString } from '../rng';
 import { isSaturday } from './select';
 import {
@@ -14,6 +15,7 @@ import {
   parseCrosswordState,
   resumeOrStart,
   saveCrosswordProgress,
+  withActive,
   type CrosswordRun,
   type KeyValueStore,
 } from './storage';
@@ -43,8 +45,42 @@ function run(partial: Partial<CrosswordRun> = {}): CrosswordRun {
     revealsUsed: 0,
     elapsedMs: 12000,
     done: true,
+    revision: PUZZLES[0].revision,
     ...partial,
   };
+}
+
+function openRun(puzzle: BuiltPuzzle, key: string, letter: string, elapsedMs: number, revealsUsed: number): CrosswordRun {
+  const count = puzzle.size * puzzle.size;
+  const letters = Array.from({ length: count }, () => '');
+  letters[0] = letter;
+  const marks = Array.from({ length: count }, () => false);
+  marks[1] = true;
+  const revealed = Array.from({ length: count }, () => false);
+  revealed[2] = true;
+  return {
+    key,
+    puzzleId: puzzle.id,
+    letters,
+    revealed,
+    marks,
+    row: 2,
+    col: 1,
+    dir: 'down',
+    skipFilled: true,
+    revealsUsed,
+    elapsedMs,
+    done: false,
+    revision: puzzle.revision,
+  };
+}
+
+function expectKept(saved: CrosswordRun | undefined, source: CrosswordRun) {
+  expect(saved?.letters).toEqual(source.letters);
+  expect(saved?.marks).toEqual(source.marks);
+  expect(saved?.revealed).toEqual(source.revealed);
+  expect(saved?.revealsUsed).toBe(source.revealsUsed);
+  expect(saved?.elapsedMs).toBe(source.elapsedMs);
 }
 
 describe('mini crossword storage', () => {
@@ -54,13 +90,13 @@ describe('mini crossword storage', () => {
     saveCrosswordProgress(state, store);
     expect(loadCrosswordProgress(store).stats.solved).toBe(1);
     expect(parseCrosswordState('{').stats.solved).toBe(0);
-    expect(parseCrosswordState(null).active).toBeNull();
+    expect(parseCrosswordState(null).actives).toEqual({});
   });
 
   it('resumes a matching run and counts a daily streak once', () => {
     const fresh = run({ done: false, elapsedMs: 1000 });
     const resumed = resumeOrStart(emptyCrosswordState(), fresh);
-    expect(resumeOrStart(resumed, fresh).active?.elapsedMs).toBe(1000);
+    expect(resumeOrStart(resumed, fresh).actives[fresh.puzzleId]?.elapsedMs).toBe(1000);
     let state = finishCrosswordSession(emptyCrosswordState(), run({ key: dailyKey('2026-12-31'), elapsedMs: 5000 }), 1);
     state = finishCrosswordSession(state, run({ elapsedMs: 8000 }), 2);
     expect(state.stats.solved).toBe(2);
@@ -87,5 +123,68 @@ describe('mini crossword storage', () => {
     expect(state.midiStats.solved).toBe(2);
     expect(crosswordMidiStreak(state, saturday)).toBe(2);
     expect(crosswordDailyStreak(state, '2027-01-01')).toBe(1);
+  });
+
+  it('migrates a single active run into the per-puzzle map', () => {
+    const mini = openRun(MINI_PUZZLES[0], dailyKey('2027-01-02'), 'R', 4500, 1);
+    const legacy = { ...mini } as Omit<CrosswordRun, 'revision'> & { revision?: number };
+    delete legacy.revision;
+    const parsed = parseCrosswordState(JSON.stringify({ active: legacy, clears: {}, stats: { solved: 2 } }));
+    expectKept(parsed.actives[mini.puzzleId], { ...mini, revision: 1 });
+    expect(parsed.stats.solved).toBe(2);
+    const midi = openRun(MIDI_PUZZLES[0], midiKey('2027-01-02'), 'C', 8000, 0);
+    const both = parseCrosswordState(JSON.stringify({ active: legacy, actives: { [midi.puzzleId]: midi } }));
+    expectKept(both.actives[mini.puzzleId], { ...mini, revision: 1 });
+    expectKept(both.actives[midi.puzzleId], midi);
+  });
+
+  it('keeps Mini progress when a Midi is opened, and the reverse', () => {
+    const mini = openRun(MINI_PUZZLES[0], dailyKey('2027-01-02'), 'R', 4500, 1);
+    const midi = openRun(MIDI_PUZZLES[0], midiKey('2027-01-02'), 'C', 9100, 2);
+    const store = memory();
+
+    let state = withActive(emptyCrosswordState(), mini);
+    state = resumeOrStart(state, midi);
+    expectKept(state.actives[mini.puzzleId], mini);
+    expectKept(state.actives[midi.puzzleId], midi);
+    state = resumeOrStart(state, { ...mini, letters: Array(mini.letters.length).fill(''), elapsedMs: 0, revealsUsed: 0, marks: Array(mini.marks.length).fill(false), revealed: Array(mini.revealed.length).fill(false) });
+    expectKept(state.actives[mini.puzzleId], mini);
+    expectKept(state.actives[midi.puzzleId], midi);
+
+    saveCrosswordProgress(state, store);
+    const loaded = loadCrosswordProgress(store);
+    expectKept(loaded.actives[mini.puzzleId], mini);
+    expectKept(loaded.actives[midi.puzzleId], midi);
+
+    const midiFirst = resumeOrStart(withActive(emptyCrosswordState(), midi), mini);
+    expectKept(midiFirst.actives[midi.puzzleId], midi);
+    expectKept(midiFirst.actives[mini.puzzleId], mini);
+    const blankMidi = {
+      ...midi,
+      letters: Array(midi.letters.length).fill(''),
+      marks: Array(midi.marks.length).fill(false),
+      revealed: Array(midi.revealed.length).fill(false),
+      elapsedMs: 0,
+      revealsUsed: 0,
+    };
+    const backToMidi = resumeOrStart(midiFirst, blankMidi);
+    expectKept(backToMidi.actives[midi.puzzleId], midi);
+    expectKept(backToMidi.actives[mini.puzzleId], mini);
+
+    const finished = finishCrosswordSession(backToMidi, midi, 9);
+    expect(finished.actives[midi.puzzleId]).toBeUndefined();
+    expectKept(finished.actives[mini.puzzleId], mini);
+  });
+
+  it('drops saved letters when the puzzle grid revision changes', () => {
+    const mini = openRun(MINI_PUZZLES[0], dailyKey('2027-01-02'), 'R', 4500, 1);
+    const midi = openRun(MIDI_PUZZLES[0], midiKey('2027-01-02'), 'C', 9100, 2);
+    const state = withActive(withActive(emptyCrosswordState(), mini), midi);
+    const refilled = { ...midi, revision: midi.revision + 1, letters: Array(midi.letters.length).fill(''), marks: Array(midi.marks.length).fill(false), revealed: Array(midi.revealed.length).fill(false), elapsedMs: 0, revealsUsed: 0 };
+    const next = resumeOrStart(state, refilled);
+    expect(next.actives[midi.puzzleId]?.letters.every((letter) => letter === '')).toBe(true);
+    expect(next.actives[midi.puzzleId]?.elapsedMs).toBe(0);
+    expect(next.actives[midi.puzzleId]?.revealsUsed).toBe(0);
+    expectKept(next.actives[mini.puzzleId], mini);
   });
 });
