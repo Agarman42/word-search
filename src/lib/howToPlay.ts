@@ -87,8 +87,8 @@ export const HOW_TO: Record<HowToGame, HowToContent> = {
       },
       {
         id: 'consonants',
-        title: 'Consonants are free',
-        body: 'Call them at no cost. A missing letter is a strike. A missing vowel costs a coin too.',
+        title: 'Consonants cost 30',
+        body: 'Each consonant hit costs 30 points, so solving earlier scores more. A miss is a strike.',
       },
       {
         id: 'solve',
@@ -98,7 +98,7 @@ export const HOW_TO: Record<HowToGame, HowToContent> = {
       {
         id: 'score',
         title: 'Score',
-        body: 'Higher when you call fewer letters, use fewer coins, and take fewer strikes.',
+        body: 'Each consonant hit costs 30. Fewer calls, coins, and strikes score more.',
       },
       {
         id: 'trio',

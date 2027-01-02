@@ -178,7 +178,7 @@ async function reviewPage(browser, viewport) {
   await page.locator('[data-game-switcher]').waitFor();
   await page.waitForFunction(() => document.fonts.ready.then(() => true));
   const version = await page.locator('.version-footer').innerText();
-  if (!version.includes('2.19.1')) throw new Error(`Version footer missing 2.19.1: ${version}`);
+  if (!version.includes('2.20.0')) throw new Error(`Version footer missing 2.20.0: ${version}`);
   if ((await page.locator('body').innerText()).includes('Letter Wheel')) {
     throw new Error('Letter Wheel is still on the switcher');
   }
@@ -348,7 +348,7 @@ async function main() {
       throw new Error(`Normal visitor can see a gated game: ${JSON.stringify(leaked)}`);
     }
     const visitorVersion = await visitor.locator('.version-footer').innerText();
-    if (!visitorVersion.includes('2.19.1')) throw new Error(`Visitor version missing 2.19.1: ${visitorVersion}`);
+    if (!visitorVersion.includes('2.20.0')) throw new Error(`Visitor version missing 2.20.0: ${visitorVersion}`);
     await shot(visitor, 'normal-visitor.png');
     await visitor.close();
     console.log('proof ok', daily.answer);

@@ -144,7 +144,7 @@ async function reviewPage(browser, viewport) {
   await page.locator('[data-game-switcher]').waitFor();
   await page.waitForFunction(() => document.fonts.ready.then(() => true));
   const version = await page.locator('.version-footer').innerText();
-  if (!version.includes('2.19.1')) throw new Error(`Version footer missing 2.19.1: ${version}`);
+  if (!version.includes('2.20.0')) throw new Error(`Version footer missing 2.20.0: ${version}`);
   return page;
 }
 
@@ -229,9 +229,13 @@ async function main() {
     await solveMobile(mobile, letters.slice(6));
     const lightBits = await mobile.locator('.wheel-burst-bit').count();
     if (lightBits !== 16) throw new Error(`Expected a finish burst, saw ${lightBits}`);
-    const summary = await mobile.locator('[data-xw-summary]').innerText();
-    if (!/Mini crossword in /.test(summary) || !summary.includes('Streak') || !summary.includes('Reveals')) {
-      throw new Error(`Finish summary missing time, streak, or reveals: ${summary}`);
+    if ((await mobile.locator('[data-xw-summary]').count()) !== 0) {
+      throw new Error('Finish screen still repeats a summary line');
+    }
+    const time = await mobile.locator('.complete-hero-value').innerText();
+    const pills = (await mobile.locator('.complete-stat-pill').allInnerTexts()).join(' ');
+    if (!/\d/.test(time) || !pills.includes('Streak') || !pills.includes('Reveals')) {
+      throw new Error(`Finish stats missing time, streak, or reveals: ${time} ${pills}`);
     }
     const archive = mobile.locator('[data-xw-complete] [data-try-archive]');
     await archive.waitFor();
@@ -311,7 +315,7 @@ async function main() {
       throw new Error(`Normal visitor can see a gated game: ${JSON.stringify(leaked)}`);
     }
     const visitorVersion = await visitor.locator('.version-footer').innerText();
-    if (!visitorVersion.includes('2.19.1')) throw new Error(`Visitor version missing 2.19.1: ${visitorVersion}`);
+    if (!visitorVersion.includes('2.20.0')) throw new Error(`Visitor version missing 2.20.0: ${visitorVersion}`);
     await shot(visitor, 'normal-visitor.png');
     await visitor.close();
     console.log('proof ok');

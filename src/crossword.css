@@ -14,8 +14,8 @@
 }
 
 .app[data-screen='crosswordplay'] .plus-review-bar {
-  margin: 2px 10px 8px;
-  gap: 6px;
+  margin: 6px 10px 8px;
+  gap: 8px;
 }
 
 .app[data-screen='crosswordplay'] .plus-review-chip,
@@ -510,13 +510,6 @@ html.theme-dark .xw-clue.is-down .xw-clue-kicker {
 .xw-key-wide {
   flex: 1.55 1 0;
   max-width: 72px;
-}
-
-.xw-summary {
-  margin: 8px 0 0;
-  text-align: center;
-  font-size: 0.85rem;
-  color: var(--text-secondary);
 }
 
 .xw-finish .game-complete-card {

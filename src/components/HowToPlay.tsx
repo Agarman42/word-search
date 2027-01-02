@@ -12,7 +12,7 @@ function RowIcon({ id }: { id: string }) {
     <circle key={x} cx={x} cy="16" r="2.2" className={on ? 'is-on' : ''} />
   );
   let marks = <rect x="6" y="8" width="20" height="16" rx="3" />;
-  if (id === 'strikes') marks = <>{[6, 12, 18, 24].map((x, i) => dot(x, i === 0))}</>;
+  if (id === 'strikes') marks = <>{[4, 10, 16, 22, 28].map((x, i) => dot(x, i === 0))}</>;
   else if (id === 'coins') marks = <><circle cx="16" cy="16" r="8" /><text x="16" y="19" textAnchor="middle">A</text></>;
   else if (id === 'consonants' || id === 'type') marks = <><rect x="5" y="10" width="6" height="8" rx="1.4" /><rect x="13" y="10" width="6" height="8" rx="1.4" className="is-on" /><rect x="21" y="10" width="6" height="8" rx="1.4" /></>;
   else if (id === 'solve') marks = <><path d="M8 22 L16 8 L24 22" /><path d="M11 17 H21" /></>;

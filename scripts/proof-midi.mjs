@@ -284,7 +284,7 @@ async function openReview(browser, viewport, { time, plus = false } = {}) {
   await page.locator('[data-game-switcher]').waitFor();
   await page.waitForFunction(() => document.fonts.ready.then(() => true));
   const version = await page.locator('.version-footer').innerText();
-  if (!version.includes('2.19.1')) throw new Error(`Version footer missing 2.19.1: ${version}`);
+  if (!version.includes('2.20.0')) throw new Error(`Version footer missing 2.20.0: ${version}`);
   return page;
 }
 
@@ -493,9 +493,13 @@ async function main() {
     await assertFits(mobile, '390x844 midi mid', { keys: true });
     await shot(mobile, 'mobile-light-mid.png');
     await solveMobile(mobile, saturdayLetters.slice(12));
-    const summary = await mobile.locator('[data-xw-summary]').innerText();
-    if (!summary.startsWith('Midi crossword in ') || !summary.includes('Streak') || !summary.includes('Reveals')) {
-      throw new Error(`Midi finish summary is wrong: ${summary}`);
+    if ((await mobile.locator('[data-xw-summary]').count()) !== 0) {
+      throw new Error('Midi finish screen still repeats a summary line');
+    }
+    const time = await mobile.locator('.complete-hero-value').innerText();
+    const pills = (await mobile.locator('.complete-stat-pill').allInnerTexts()).join(' ');
+    if (!/\d/.test(time) || !pills.includes('Streak') || !pills.includes('Reveals')) {
+      throw new Error(`Midi finish stats missing time, streak, or reveals: ${time} ${pills}`);
     }
     await assertFits(mobile, '390x844 midi finish', { finish: true });
     await mobile.waitForTimeout(400);
@@ -687,7 +691,7 @@ async function main() {
       throw new Error(`Normal visitor can see a gated game: ${JSON.stringify(leaked)}`);
     }
     const visitorVersion = await visitor.locator('.version-footer').innerText();
-    if (!visitorVersion.includes('2.19.1')) throw new Error(`Visitor version missing 2.19.1: ${visitorVersion}`);
+    if (!visitorVersion.includes('2.20.0')) throw new Error(`Visitor version missing 2.20.0: ${visitorVersion}`);
     await visitor.close();
     console.log('midi proof ok');
   } finally {

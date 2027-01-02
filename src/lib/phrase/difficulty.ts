@@ -38,6 +38,21 @@ export function difficultyForDate(date: string): DifficultyId {
   return DIFFICULTY_IDS[weekdayIndex(date)] ?? 'moderate';
 }
 
+/**
+ * New games follow the weekday ramp. An in-progress Trio from before the ramp
+ * has no saved level and stays Moderate, so a resume does not change its free letters.
+ */
+export function resumeDifficulty(
+  kind: 'daily' | 'archive' | 'trio',
+  date: string,
+  saved: string | undefined,
+  hasActive: boolean,
+): DifficultyId {
+  if (saved && (DIFFICULTY_IDS as readonly string[]).includes(saved)) return saved as DifficultyId;
+  if (kind === 'trio' && hasActive) return 'moderate';
+  return difficultyForDate(date);
+}
+
 export function phraseWeight(answer: string): number {
   const letters = answer.replace(/[^A-Z]/g, '');
   const words = answer.split(' ').filter(Boolean).length;

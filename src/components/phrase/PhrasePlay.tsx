@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { APP_NAME } from '../../lib/brand';
 import { formatTime } from '../../lib/gameLogic';
-import { DIFFICULTY_LABEL, FREE_REVEAL_COUNT, difficultyForDate, freeRevealLetters } from '../../lib/phrase/difficulty';
+import { DIFFICULTY_LABEL, FREE_REVEAL_COUNT, difficultyForDate, freeRevealLetters, resumeDifficulty, type DifficultyId } from '../../lib/phrase/difficulty';
 import { layoutPhrase } from '../../lib/phrase/layout';
 import {
   CATEGORY_LABEL,
@@ -22,7 +22,8 @@ import {
   submitSolve,
   typeSolveLetter,
 } from '../../lib/phrase/play';
-import { lettersUsed, potentialScore, trioTimeBonus } from '../../lib/phrase/score';
+import { freshMilestoneNote, phraseMilestones } from '../../lib/gameMilestones';
+import { lettersUsed, potentialScore, solveNowLabel, trioTimeBonus } from '../../lib/phrase/score';
 import { callPrompt, phraseStatusTone, solvePrompt, strikesLeftLabel, vowelCoinsLabel } from '../../lib/phrase/prompts';
 import { puzzleForDate, trioForDate } from '../../lib/phrase/select';
 import {
@@ -110,15 +111,16 @@ interface Boot {
   remainingMs: number;
   phase: Phase;
   ended: boolean;
+  level: DifficultyId;
 }
 
 function boot(mode: 'daily' | 'trio', date: string, today: string, puzzles: PhrasePuzzle[]): Boot {
   const kind = playKindFor(mode, date, today);
   const key = storageKeyFor(kind, date);
   const loaded = loadPhraseProgress();
-  const level = kind === 'trio' ? 'moderate' : difficultyForDate(date);
   const opener = puzzles[0];
-  const freshFree = opener ? freeRevealLetters(opener.answer, FREE_REVEAL_COUNT[level]) : [];
+  const freshLevel = difficultyForDate(date);
+  const freshFree = opener ? freeRevealLetters(opener.answer, FREE_REVEAL_COUNT[freshLevel]) : [];
   const fresh: Boot = {
     session: blankSession(opener?.id ?? 'phrase', freshFree),
     index: 0,
@@ -126,6 +128,7 @@ function boot(mode: 'daily' | 'trio', date: string, today: string, puzzles: Phra
     remainingMs: TRIO_MS,
     phase: 'play',
     ended: false,
+    level: freshLevel,
   };
   const failed = loaded.clears[key];
   if (failed?.outcome === 'failed' && opener) {
@@ -153,6 +156,7 @@ function boot(mode: 'daily' | 'trio', date: string, today: string, puzzles: Phra
   const index = kind === 'trio' ? Math.min(puzzles.length - 1, active.trioIndex) : 0;
   const puzzle = puzzles[index];
   if (!puzzle || active.puzzleId !== puzzle.id) return fresh;
+  const level = resumeDifficulty(kind, date, active.level, true);
   const free = freeRevealLetters(puzzle.answer, FREE_REVEAL_COUNT[level]);
   return {
     session: priced({ ...sessionFromRun(active), free }),
@@ -167,6 +171,7 @@ function boot(mode: 'daily' | 'trio', date: string, today: string, puzzles: Phra
     remainingMs: kind === 'trio' ? Math.max(0, TRIO_MS - active.elapsedMs) : TRIO_MS,
     phase: 'play',
     ended: false,
+    level,
   };
 }
 
@@ -193,8 +198,8 @@ export function PhrasePlay({
     [mode, date],
   );
   const playKind = playKindFor(mode, date, today);
-  const level = playKind === 'trio' ? 'moderate' : difficultyForDate(date);
   const started = useRef(boot(mode, date, today, puzzles)).current;
+  const level = started.level;
   const [index, setIndex] = useState(started.index);
   const [session, setSession] = useState<PhraseSession>(started.session);
   const [tally, setTally] = useState<Tally>(started.tally);
@@ -203,6 +208,7 @@ export function PhrasePlay({
   const [shake, setShake] = useState(false);
   const [remaining, setRemaining] = useState(started.remainingMs);
   const [personalBest, setPersonalBest] = useState(false);
+  const [milestoneNote, setMilestoneNote] = useState('');
   const help = useHowToIntro('phrase');
   const pauseStartedRef = useRef<number | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -240,6 +246,7 @@ export function PhrasePlay({
       trioStrikes: nextTally.strikes,
       trioSolved: nextTally.solved,
       trioVowels: nextTally.vowels,
+      level,
     });
     let state = withActive(loadPhraseProgress(), run);
     if (playKind === 'archive') state = withoutActive(state, dailyKey(date));
@@ -250,19 +257,22 @@ export function PhrasePlay({
     if (endedRef.current) return;
     endedRef.current = true;
     const state = loadPhraseProgress();
+    const before = phraseMilestones(state);
     const bonus = kind === 'solved' && finalTally.solved >= TRIO_SIZE
       ? trioTimeBonus(true, Math.max(0, TRIO_MS - elapsed()))
       : 0;
     const shown = { ...finalTally, score: finalTally.score + bonus };
     const outcome = shown.solved > 0 ? 'solved' as const : 'failed' as const;
-    savePhraseProgress(finishPhraseSession(state, storageKey, {
+    const nextState = finishPhraseSession(state, storageKey, {
       score: outcome === 'failed' ? 0 : shown.score,
       lettersUsed: shown.letters,
       strikes: shown.strikes,
       vowelsBought: shown.vowels,
       completedAt: Date.now(),
       outcome,
-    }, 'trio'));
+    }, 'trio');
+    savePhraseProgress(nextState);
+    if (outcome === 'solved') setMilestoneNote(freshMilestoneNote(before, phraseMilestones(nextState)));
     setTally(shown);
     setPhase(kind);
   };
@@ -271,6 +281,7 @@ export function PhrasePlay({
     if (endedRef.current) return;
     endedRef.current = true;
     const state = loadPhraseProgress();
+    const before = phraseMilestones(state);
     const solved = next.status === 'solved';
     const clear = {
       score: solved ? next.score : 0,
@@ -284,6 +295,7 @@ export function PhrasePlay({
     if (playKind === 'archive') nextState = withoutActive(nextState, dailyKey(date));
     savePhraseProgress(nextState);
     if (solved && playKind === 'daily') setPersonalBest(newPersonalBests(state.stats, nextState.stats).length > 0);
+    if (solved) setMilestoneNote(freshMilestoneNote(before, phraseMilestones(nextState)));
     setTally({
       score: clear.score,
       letters: clear.lettersUsed,
@@ -320,7 +332,7 @@ export function PhrasePlay({
     const nextPuzzle = puzzles[nextIndex];
     const fresh = blankSession(
       nextPuzzle?.id ?? 'phrase',
-      nextPuzzle ? freeRevealLetters(nextPuzzle.answer, FREE_REVEAL_COUNT.moderate) : [],
+      nextPuzzle ? freeRevealLetters(nextPuzzle.answer, FREE_REVEAL_COUNT[level]) : [],
     );
     setIndex(nextIndex);
     setSession(fresh);
@@ -627,7 +639,7 @@ export function PhrasePlay({
               </>
             ) : (
               <button type="button" className="btn btn-primary pf-action" data-pf-solve onClick={handleSolve} disabled={phase !== 'play'}>
-                Solve
+                {solveNowLabel(session.score)}
               </button>
             )}
           </div>
@@ -652,6 +664,7 @@ export function PhrasePlay({
           phrase={puzzle.answer}
           hasPlus={hasPlus}
           personalBest={personalBest}
+          milestoneNote={milestoneNote}
           onArchive={onArchive}
           onPlayAnother={another && onPlayTarget ? () => onPlayTarget(another.date, another.mode) : undefined}
           onHome={onHome}

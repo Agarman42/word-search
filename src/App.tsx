@@ -468,7 +468,7 @@ export default function App() {
       {plus.commerceEnabled && (
         <div className="plus-review-bar">
           <div className="plus-review-chip" role="status">
-            Plus review mode. Test checkout only. Production stays hidden.
+            Review only
           </div>
           <ReviewUnlockToggle
             reviewMode={plus.reviewMode}

@@ -28,6 +28,7 @@ import {
   withActive,
   type CrosswordRun,
 } from '../../lib/crossword/storage';
+import { crosswordMilestones, freshMilestoneNote } from '../../lib/gameMilestones';
 import { IconBack, IconSettings } from '../Icons';
 import { HowToButton, HowToPlay, useHowToIntro } from '../HowToPlay';
 import { CrosswordComplete } from './CrosswordComplete';
@@ -122,6 +123,8 @@ export function CrosswordPlay({
   const storageKey = selectionKey(selection);
   const [play, setPlay] = useState<XwPlay>(() => bootPlay(storageKey, puzzle.id, puzzle.size, puzzle.revision, blankPlay(puzzle)));
   const [note, setNote] = useState('');
+  const [personalBest, setPersonalBest] = useState(false);
+  const [milestoneNote, setMilestoneNote] = useState('');
   const [menu, setMenu] = useState(false);
   const [settings, setSettings] = useState(false);
   const help = useHowToIntro('crossword');
@@ -139,7 +142,17 @@ export function CrosswordPlay({
     const run = toRun(storageKey, puzzle.id, next, puzzle.revision);
     if (next.done) {
       closedRef.current = true;
-      saveCrosswordProgress(finishCrosswordSession(state, run, Date.now()));
+      const midi = storageKey.startsWith('midi:') || storageKey.startsWith('midipuzzle:');
+      const beforeStats = midi ? state.midiStats : state.stats;
+      const beforeMiles = crosswordMilestones(state);
+      const nextState = finishCrosswordSession(state, run, Date.now());
+      const afterStats = midi ? nextState.midiStats : nextState.stats;
+      const trackBest = midi || storageKey.startsWith('daily:');
+      const beforeMs = beforeStats.bestDailyMs;
+      const afterMs = afterStats.bestDailyMs;
+      setPersonalBest(trackBest && afterMs != null && (beforeMs == null || afterMs < beforeMs));
+      setMilestoneNote(freshMilestoneNote(beforeMiles, crosswordMilestones(nextState)));
+      saveCrosswordProgress(nextState);
       return;
     }
     saveCrosswordProgress(withActive(state, run));
@@ -470,6 +483,8 @@ export function CrosswordPlay({
           }
           elapsedMs={play.elapsedMs}
           reveals={play.revealsUsed}
+          personalBest={personalBest}
+          milestoneNote={milestoneNote}
           hasPlus={hasPlus}
           onArchive={onArchive}
           onPlayAnother={anotherDate && onPlayAnother ? () => onPlayAnother(anotherDate) : undefined}

@@ -55,6 +55,8 @@ describe('how to play first open', () => {
   it('shows Phrase Flip once, then again from the help button, and blocks game keys', () => {
     const first = renderPhrase();
     expect(first.getByRole('dialog', { name: 'How to play' }).textContent).toContain('Phrase Flip');
+    expect(first.getByRole('dialog', { name: 'How to play' }).textContent).toContain('costs 30');
+    expect(document.querySelectorAll('.howto-row')[0]?.querySelectorAll('circle').length).toBe(5);
     expect(first.getByText('5 strikes left')).toBeTruthy();
     expect(first.getByText('3 vowel coins left')).toBeTruthy();
     fireEvent.keyDown(window, { key: 'q' });
@@ -85,7 +87,7 @@ describe('how to play first open', () => {
     const puzzle = puzzleForDate(date);
     const free = freeRevealLetters(puzzle.answer, FREE_REVEAL_COUNT.expert);
     const room = remainingLetters(puzzle.answer, blankSession(puzzle.id, free)).length;
-    fireEvent.click(view.getByRole('button', { name: 'Solve' }));
+    fireEvent.click(view.getByRole('button', { name: /^Solve now/ }));
     for (let i = 0; i < room; i += 1) press(view.container, 'Q');
     fireEvent.click(view.getByRole('button', { name: 'Check' }));
     expect(view.getByRole('status').textContent).toContain('Not quite. 1 strike. Keep going.');

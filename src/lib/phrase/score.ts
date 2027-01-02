@@ -34,3 +34,9 @@ export function trioTimeBonus(solvedAll: boolean, remainingMs: number): number {
   if (!solvedAll || remainingMs <= 0) return 0;
   return Math.floor(remainingMs / 1000) * 2;
 }
+
+/** Live points if the player solves before calling another consonant. */
+export function solveNowLabel(score: number): string {
+  const gain = Math.max(0, Math.floor(score));
+  return `Solve now: +${gain}`;
+}

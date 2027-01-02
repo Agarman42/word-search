@@ -1,6 +1,18 @@
 import type { Stats } from '../types';
 import { CATEGORIES } from '../lib/wordLists';
 import { formatDuration, formatTime } from '../lib/gameLogic';
+import { todayString } from '../lib/rng';
+import { crosswordDailyStreak, loadCrosswordProgress } from '../lib/crossword/storage';
+import { loadPhraseProgress, phraseDailyStreak } from '../lib/phrase/storage';
+import {
+  crosswordBestStreak,
+  crosswordCleanSolves,
+  crosswordMilestones,
+  milestoneSummary,
+  phraseBestStreak,
+  phraseCleanSolves,
+  phraseMilestones,
+} from '../lib/gameMilestones';
 import { getWeeklyWordActivity, getBestCategory } from '../lib/statsActivity';
 import { ScreenHeader } from './ScreenHeader';
 import { getEmptyStatsMessage } from '../lib/microcopy';
@@ -13,6 +25,47 @@ import {
 import { DailyCalendar } from './DailyCalendar';
 import { getPlusStatsSummary } from '../lib/plus/stats';
 import { shouldShowPlusOffer } from '../lib/plus/placement';
+
+function OtherGameStats() {
+  const today = todayString();
+  const phrase = loadPhraseProgress();
+  const cross = loadCrosswordProgress();
+  const phraseOn = phrase.stats.solved > 0 || phrase.stats.trios > 0 || Object.keys(phrase.clears).length > 0;
+  const crossOn = cross.stats.solved > 0 || cross.midiStats.solved > 0 || Object.keys(cross.clears).length > 0;
+  if (!phraseOn && !crossOn) return null;
+  return (
+    <section className="stats-section" data-other-game-stats>
+      {phraseOn && (
+        <>
+          <h3>Phrase Flip</h3>
+          <div className="record-list">
+            <div className="record-row"><span>Solved</span><span>{phrase.stats.solved}</span></div>
+            <div className="record-row"><span>Streak</span><span>{phraseDailyStreak(phrase, today)}</span></div>
+            <div className="record-row"><span>Best streak</span><span>{phraseBestStreak(phrase)}</span></div>
+            <div className="record-row"><span>Best score</span><span>{phrase.stats.bestDailyScore ?? 'None'}</span></div>
+            <div className="record-row"><span>Clean solves</span><span>{phraseCleanSolves(phrase)}</span></div>
+            <div className="record-row"><span>Trios</span><span>{phrase.stats.trios}</span></div>
+            <div className="record-row"><span>Milestones</span><span>{milestoneSummary(phraseMilestones(phrase), 5)}</span></div>
+          </div>
+        </>
+      )}
+      {crossOn && (
+        <>
+          <h3>Mini Crossword</h3>
+          <div className="record-list">
+            <div className="record-row"><span>Solved</span><span>{cross.stats.solved}</span></div>
+            <div className="record-row"><span>Streak</span><span>{crosswordDailyStreak(cross, today)}</span></div>
+            <div className="record-row"><span>Best streak</span><span>{crosswordBestStreak(cross)}</span></div>
+            <div className="record-row"><span>Best time</span><span>{cross.stats.bestDailyMs == null ? 'None' : formatTime(cross.stats.bestDailyMs)}</span></div>
+            <div className="record-row"><span>Clean solves</span><span>{crosswordCleanSolves(cross)}</span></div>
+            <div className="record-row"><span>Midi solved</span><span>{cross.midiStats.solved}</span></div>
+            <div className="record-row"><span>Milestones</span><span>{milestoneSummary(crosswordMilestones(cross), 5)}</span></div>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
 
 interface StatsPanelProps {
   stats: Stats;
@@ -135,6 +188,8 @@ export function StatsPanel({
           </div>
         </div>
       )}
+
+      <OtherGameStats />
 
       <section className="stats-section">
         <h3>Records</h3>
