@@ -1,12 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { addDaysToDateString } from '../rng';
-import { clueFor, midiClueFor } from './lexicon';
+import { CLUES, MIDI_CLUES, clueFor, midiClueFor } from './lexicon';
 import { buildPuzzle } from './model';
 import { CLASSIC_PUZZLES, MIDI_PUZZLES, MINI_PUZZLES, PUZZLES } from './puzzles';
 import { isSaturday, midiForDate, puzzleForDate, puzzleIndexForDate } from './select';
 import { isConnected, isSymmetric, validatePuzzle } from './validate';
 
 describe('mini crossword puzzles', () => {
+  it('drops the plain leftover clues', () => {
+    const banned = [
+      'The invisible stuff in a balloon',
+      'The thing a barcode identifies',
+      'Brothers on the family thread',
+    ];
+    const shipped = [...Object.values(CLUES), ...Object.values(MIDI_CLUES)];
+    for (const clue of banned) expect(shipped).not.toContain(clue);
+  });
+
   it('ships at least 60 fully checked puzzles', () => {
     expect(PUZZLES.length).toBeGreaterThanOrEqual(60);
     const errors = PUZZLES.flatMap((puzzle) => validatePuzzle(puzzle));

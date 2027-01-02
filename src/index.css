@@ -2194,7 +2194,8 @@ html.theme-dark .seasonal-desc { color: var(--text-muted); }
 
 /* Reveal animation, builds in swipe order with final found color */
 .grid-cell.revealing {
-  animation: letterRevealPop 0.14s var(--ease-spring);
+  animation: letterRevealPop 0.28s var(--ease-spring);
+  overflow: hidden;
   z-index: 5;
   border-color: transparent !important;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
@@ -2205,10 +2206,24 @@ html.theme-dark .seasonal-desc { color: var(--text-muted); }
   color: #1a1a24 !important;
 }
 
+.grid-cell.revealing::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 15%, rgba(255, 255, 255, 0.55) 50%, transparent 85%);
+  animation: cellSweep 0.42s ease both;
+  pointer-events: none;
+}
+
 @keyframes letterRevealPop {
-  0% { transform: scale(0.86); }
-  70% { transform: scale(1.08); }
-  100% { transform: scale(1); }
+  0% { transform: scale(0.9) rotateX(72deg); }
+  70% { transform: scale(1.04) rotateX(0deg); }
+  100% { transform: scale(1) rotateX(0deg); }
+}
+
+@keyframes cellSweep {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(120%); }
 }
 
 .grid-cell.found {
@@ -2222,8 +2237,13 @@ html.theme-dark .seasonal-desc { color: var(--text-muted); }
 }
 
 .reduce-motion .grid-cell.found,
-.reduce-motion .grid-cell.revealing {
+.reduce-motion .grid-cell.revealing,
+.reduce-motion .grid-cell.revealing::after {
   animation: none;
+}
+
+.reduce-motion .grid-cell.revealing::after {
+  display: none;
 }
 
 .reveal-line-trail {
@@ -8234,5 +8254,111 @@ html.theme-dark .grid-cell.found .found-mark {
 
   .complete-actions {
     padding: 10px 16px 12px;
+  }
+}
+
+/* v2.21 quality: one-line phone mode chip, desktop board and list share an edge */
+
+@media (max-width: 520px) {
+  .game-header-compact {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "back title actions"
+      "chips chips chips";
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 4px;
+  }
+
+  .game-header-compact > .btn-icon-only {
+    grid-area: back;
+  }
+
+  .game-header-center {
+    display: contents;
+  }
+
+  .game-header-center .game-category {
+    grid-area: title;
+    min-width: 0;
+  }
+
+  .game-header-chips {
+    grid-area: chips;
+    flex-wrap: nowrap;
+    margin-top: 0;
+    min-width: 0;
+  }
+
+  .game-header-actions {
+    grid-area: actions;
+  }
+
+  .game-chip.mode-chip {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+}
+
+@media (min-width: 900px) {
+  .app[data-screen='game'] .game-play-area {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .app[data-screen='game'] .game-play-area:has(.toast-dock),
+  .app[data-screen='game'] .game-play-area:has(.game-fact-caption) {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .app[data-screen='game'] .game-board-column {
+    display: contents;
+  }
+
+  .app[data-screen='game'] .game-board-wrap {
+    grid-column: 1;
+    grid-row: 1;
+    height: 100%;
+    min-height: 0;
+    align-self: stretch;
+  }
+
+  .app[data-screen='game'] .game-message-slot {
+    grid-column: 1;
+    grid-row: 2;
+    flex: 0 0 auto;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    padding-top: 6px;
+  }
+
+  .app[data-screen='game'] .game-message-slot:not(:has(.toast-dock)):not(:has(.game-fact-caption)) {
+    display: none;
+  }
+
+  .app[data-screen='game'] .word-list {
+    grid-column: 2;
+    grid-row: 1;
+    height: auto;
+    align-self: stretch;
+  }
+
+  .app[data-screen='game'] .grid-board {
+    perspective: 800px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid-cell.revealing,
+  .grid-cell.found,
+  .grid-cell.revealing::after,
+  .confetti-piece {
+    animation: none !important;
+  }
+
+  .grid-cell.revealing::after,
+  .confetti {
+    display: none;
   }
 }

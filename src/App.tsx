@@ -671,6 +671,8 @@ export default function App() {
               setXwPhase('hub');
               navigateTo('games');
             }}
+            haptics={state.settings.haptics}
+            reduceMotion={state.settings.reduceMotion}
             onOpenPlus={() => {
               setXwPhase('hub');
               openPlus('crossword');

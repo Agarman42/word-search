@@ -114,6 +114,8 @@ export function PhraseBoard({
   const boardRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 32, h: 36 });
   const previous = useRef<Set<string> | null>(null);
+  const wasReveal = useRef(revealAll);
+  const [celebrate, setCelebrate] = useState(false);
   const still = motionOff(reduceMotion);
   const fresh = new Set<string>();
   if (previous.current && !still) {
@@ -125,6 +127,15 @@ export function PhraseBoard({
   useEffect(() => {
     previous.current = new Set(revealed);
   });
+
+  useEffect(() => {
+    const justSolved = revealAll && !wasReveal.current;
+    wasReveal.current = revealAll;
+    if (!justSolved || motionOff(reduceMotion)) return;
+    setCelebrate(true);
+    const id = window.setTimeout(() => setCelebrate(false), 700);
+    return () => window.clearTimeout(id);
+  }, [revealAll, reduceMotion]);
 
   useLayoutEffect(() => {
     const node = boardRef.current;
@@ -156,7 +167,7 @@ export function PhraseBoard({
   return (
     <div
       ref={boardRef}
-      className={`pf-board${shake && !still ? ' is-shake' : ''}`}
+      className={`pf-board${shake && !still ? ' is-shake' : ''}${celebrate ? ' is-solved' : ''}`}
       data-pf-board
       data-pf-cols={cols}
       data-pf-rows={rows.length}
@@ -192,7 +203,7 @@ export function PhraseBoard({
               <span
                 key={key}
                 className={`pf-tile${open ? ' is-open' : ''}${tentative ? ' is-guess' : ''}${flipping ? ' is-flip' : ''}`}
-                style={cellStyle}
+                style={flipping ? { ...cellStyle, animationDelay: `${(rowIndex * 8 + colIndex) * 22}ms` } : cellStyle}
                 data-pf-tile={open ? cell.letter : tentative ? 'guess' : 'blank'}
                 aria-hidden="true"
               >

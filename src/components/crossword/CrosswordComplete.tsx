@@ -1,5 +1,6 @@
-import { useMemo, type CSSProperties } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { formatTime } from '../../lib/gameLogic';
+import { copyToClipboard } from '../../lib/share';
 import { crosswordDailyStreak, crosswordMidiStreak, loadCrosswordProgress } from '../../lib/crossword/storage';
 import { IconTrophy } from '../Icons';
 
@@ -11,25 +12,36 @@ interface CrosswordCompleteProps {
   reveals: number;
   personalBest?: boolean;
   milestoneNote?: string;
+  reduceMotion?: boolean;
+  shareText?: string;
   hasPlus: boolean;
   onArchive: () => void;
   onPlayAnother?: () => void;
   onHome: () => void;
 }
 
-export function CrosswordComplete({ date, label, kind, elapsedMs, reveals, personalBest = false, milestoneNote = '', hasPlus, onArchive, onPlayAnother, onHome }: CrosswordCompleteProps) {
+export function CrosswordComplete({ date, label, kind, elapsedMs, reveals, personalBest = false, milestoneNote = '', reduceMotion = false, shareText = '', hasPlus, onArchive, onPlayAnother, onHome }: CrosswordCompleteProps) {
   const progress = useMemo(() => loadCrosswordProgress(), []);
   const streak = kind === 'midi' ? crosswordMidiStreak(progress, date) : crosswordDailyStreak(progress, date);
+  const [shareLabel, setShareLabel] = useState('Share result');
+  const share = async () => {
+    if (!shareText) return;
+    const ok = await copyToClipboard(shareText);
+    setShareLabel(ok ? 'Copied' : 'Could not share');
+    window.setTimeout(() => setShareLabel('Share result'), 2000);
+  };
   return (
     <div className="game-complete-overlay xw-finish" data-xw-complete role="dialog" aria-modal="true" aria-label="Puzzle complete">
       <div className="game-complete-card">
         <div className="complete-scroll">
           <div className="complete-hero">
-            <div className="wheel-burst" aria-hidden="true">
-              {Array.from({ length: 16 }, (_, i) => (
-                <span key={i} className="wheel-burst-bit" style={{ '--i': i } as CSSProperties} />
-              ))}
-            </div>
+            {!reduceMotion && (
+              <div className="wheel-burst" aria-hidden="true">
+                {Array.from({ length: 16 }, (_, i) => (
+                  <span key={i} className="wheel-burst-bit" style={{ '--i': i } as CSSProperties} />
+                ))}
+              </div>
+            )}
             <div className="complete-check-ring">
               <IconTrophy size={32} className="complete-check-icon" />
             </div>
@@ -68,6 +80,11 @@ export function CrosswordComplete({ date, label, kind, elapsedMs, reveals, perso
             >
               Try the archive
             </button>
+            {shareText && (
+              <button type="button" className="btn btn-glass btn-complete-secondary" data-share-result onClick={share}>
+                {shareLabel}
+              </button>
+            )}
             <button type="button" className="btn btn-glass btn-complete-secondary" onClick={onHome}>
               Home
             </button>

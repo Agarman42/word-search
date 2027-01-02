@@ -83,6 +83,46 @@ export function generateChallengeUrl(
   return `${base}#challenge=${encodeChallengePayload(payload)}`;
 }
 
+export function currentShareUrl(): string {
+  if (typeof window === 'undefined') return '';
+  return window.location.href.split('#')[0];
+}
+
+export function crosswordShareText(input: {
+  label: string;
+  size: number;
+  grid: string[][];
+  elapsedMs: number;
+  reveals: number;
+}): string {
+  const kind = input.size === 7 ? 'Midi' : input.size === 4 ? 'Classic' : 'Mini';
+  const title = input.label === 'Daily' ? `${APP_NAME} Daily ${kind}` : `${APP_NAME} ${kind}`;
+  const rows = input.grid.map((row) => row.map((cell) => (cell === '#' ? '⬛' : '🟪')).join(''));
+  const reveals = input.reveals === 0 ? 'no reveals' : `${input.reveals} reveal${input.reveals === 1 ? '' : 's'}`;
+  const url = currentShareUrl();
+  return `${title}\n${rows.join('\n')}\n${formatTime(input.elapsedMs)} · ${reveals}${url ? `\n${url}` : ''}`.trim();
+}
+
+export function phraseShareText(input: {
+  label: string;
+  wordLengths: number[];
+  score: number;
+  strikes: number;
+}): string {
+  const title = input.label === 'Daily' ? `${APP_NAME} Phrase Flip · Daily` : `${APP_NAME} Phrase Flip`;
+  const grid = input.wordLengths.length ? `${buildShareEmojiGrid(input.wordLengths)}\n` : '';
+  const strikes = input.strikes === 0 ? 'no strikes' : `${input.strikes} strike${input.strikes === 1 ? '' : 's'}`;
+  const url = currentShareUrl();
+  return `${title}\n${grid}${input.score} · ${strikes}${url ? `\n${url}` : ''}`.trim();
+}
+
+export function phraseWordLengths(answer: string): number[] {
+  return answer
+    .split(' ')
+    .map((word) => word.replace(/[^A-Za-z]/g, '').length)
+    .filter((len) => len > 0);
+}
+
 export async function copyToClipboard(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
