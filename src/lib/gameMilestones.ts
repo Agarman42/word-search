@@ -33,10 +33,6 @@ function solvedPhrase(clear: PhraseClear | undefined): boolean {
   return Boolean(clear && clear.outcome !== 'failed');
 }
 
-function datesFrom(keys: string[], prefix: string): string[] {
-  return keys.filter((key) => key.startsWith(prefix)).map((key) => key.slice(prefix.length));
-}
-
 export function phraseBestStreak(state: PhraseState): number {
   const dates = Object.entries(state.clears)
     .filter(([key, clear]) => key.startsWith('daily:') && solvedPhrase(clear))
@@ -44,12 +40,28 @@ export function phraseBestStreak(state: PhraseState): number {
   return longestStepStreak(dates, 1);
 }
 
+function solvedDates(state: CrosswordState, prefix: string): string[] {
+  return Object.entries(state.clears)
+    .filter(([key, clear]) => key.startsWith(prefix) && clear.outcome !== 'revealed')
+    .map(([key]) => key.slice(prefix.length));
+}
+
 export function crosswordBestStreak(state: CrosswordState): number {
-  return longestStepStreak(datesFrom(Object.keys(state.clears), 'daily:'), 1);
+  return longestStepStreak(solvedDates(state, 'daily:'), 1);
 }
 
 export function midiBestStreak(state: CrosswordState): number {
-  return longestStepStreak(datesFrom(Object.keys(state.clears), 'midi:'), 7);
+  return longestStepStreak(solvedDates(state, 'midi:'), 7);
+}
+
+/** A midi or midi puzzle cleared with zero reveals, and not by Reveal Puzzle. */
+export function midiNoRevealBadge(state: CrosswordState): boolean {
+  return Object.entries(state.clears).some(
+    ([key, clear]) =>
+      (key.startsWith('midi:') || key.startsWith('midipuzzle:')) &&
+      clear.outcome !== 'revealed' &&
+      clear.reveals === 0,
+  );
 }
 
 export function phraseMilestones(state: PhraseState): EarnedMilestone[] {
@@ -69,7 +81,7 @@ export function phraseMilestones(state: PhraseState): EarnedMilestone[] {
 
 function crosswordClears(state: CrosswordState, prefix: string): CrosswordClear[] {
   return Object.entries(state.clears)
-    .filter(([key]) => key.startsWith(prefix))
+    .filter(([key, clear]) => key.startsWith(prefix) && clear.outcome !== 'revealed')
     .map(([, clear]) => clear);
 }
 
@@ -153,5 +165,5 @@ export function phraseCleanSolves(state: PhraseState): number {
 }
 
 export function crosswordCleanSolves(state: CrosswordState): number {
-  return Object.values(state.clears).filter((clear) => clear.reveals === 0).length;
+  return Object.values(state.clears).filter((clear) => clear.outcome !== 'revealed' && clear.reveals === 0).length;
 }

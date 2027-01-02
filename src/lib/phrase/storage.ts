@@ -18,6 +18,8 @@ export interface PhraseClear {
   vowelsBought: number;
   completedAt: number;
   outcome: PhraseOutcome;
+  /** Wall-clock time. Older clears omit it. */
+  timeMs?: number;
 }
 
 export interface PhraseRun {
@@ -176,7 +178,7 @@ function parseClear(value: unknown): PhraseClear | null {
   if (!value || typeof value !== 'object') return null;
   const raw = value as Partial<PhraseClear>;
   if (typeof raw.score !== 'number') return null;
-  return {
+  const clear: PhraseClear = {
     score: Math.max(0, Math.floor(raw.score)),
     lettersUsed: typeof raw.lettersUsed === 'number' ? Math.max(0, Math.floor(raw.lettersUsed)) : 0,
     strikes: typeof raw.strikes === 'number' ? Math.max(0, Math.floor(raw.strikes)) : 0,
@@ -184,6 +186,10 @@ function parseClear(value: unknown): PhraseClear | null {
     completedAt: typeof raw.completedAt === 'number' ? raw.completedAt : 0,
     outcome: raw.outcome === 'failed' ? 'failed' : 'solved',
   };
+  if (typeof raw.timeMs === 'number' && Number.isFinite(raw.timeMs)) {
+    clear.timeMs = Math.max(0, Math.floor(raw.timeMs));
+  }
+  return clear;
 }
 
 function bestsFromClears(clears: Record<string, PhraseClear>): Pick<PhraseStats, 'bestStrikes' | 'bestVowels'> {
@@ -375,6 +381,7 @@ export function finishPhraseSession(
         strikes: stored.strikes,
         vowelsBought: stored.vowelsBought,
         outcome: 'solved',
+        ...(typeof stored.timeMs === 'number' ? { timeMs: stored.timeMs } : {}),
       },
     };
   }

@@ -32,10 +32,14 @@ import { PHRASE_NOTES, PUZZLES, TRIO_PUZZLES } from './puzzles';
 import { phraseReviewMarkdown } from './reviewDoc';
 import { canPlayPhraseDate } from './rules';
 import { puzzleForDate, trioForDate } from './select';
-import { lettersUsed, potentialScore, solveNowLabel } from './score';
+import { lettersCalled, lettersUsed, lossHeadline, potentialScore, revealPercent, solveNowLabel } from './score';
 import { validatePuzzleBank } from './validate';
 
 const FRESH = SCORE_BASE + SCORE_CLEAN_BONUS + SCORE_VOWEL_BONUS;
+
+function answerCount(answer: string): number {
+  return answer.replace(/[^A-Z]/g, '').length;
+}
 
 function solveNow(answer: string, session = blankSession('x')) {
   let next = beginSolve(session);
@@ -87,6 +91,25 @@ describe('phrase board play', () => {
     expect(last.kind).toBe('failed');
     expect(last.session.status).toBe('failed');
     expect(last.session.score).toBe(0);
+  });
+
+  it('counts typed solve letters without changing the score', () => {
+    const early = solveNow('LEANING TOWER OF PISA');
+    expect(lettersUsed(early.session)).toBe(0);
+    expect(lettersCalled('LEANING TOWER OF PISA', early.session)).toBe(answerCount('LEANING TOWER OF PISA'));
+    expect(early.session.score).toBe(FRESH);
+    const called = callLetter(blankSession('x', ['E']), 'LEANING TOWER OF PISA', 'L').session;
+    const solved = solveNow('LEANING TOWER OF PISA', called);
+    expect(lettersCalled('LEANING TOWER OF PISA', solved.session)).toBe(1 + answerCount('LEANING TOWER OF PISA') - 2 - 1);
+    expect(revealPercent('LEANING TOWER OF PISA', called)).toBe(Math.round((3 / answerCount('LEANING TOWER OF PISA')) * 100));
+  });
+
+  it('tiers a loss by how much of the answer is open', () => {
+    expect(lossHeadline(71)).toBe('So close');
+    expect(lossHeadline(70)).toBe('Keep at it');
+    expect(lossHeadline(40)).toBe('Keep at it');
+    expect(lossHeadline(39)).toBe('Not this time');
+    expect(lossHeadline(0)).toBe('Not this time');
   });
 
   it('scores a clean solve above a solve that spent letters', () => {

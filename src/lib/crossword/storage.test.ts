@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { blankPlay } from './play';
 import { MIDI_PUZZLES, MINI_PUZZLES, PUZZLES } from './puzzles';
 import type { BuiltPuzzle } from './model';
-import { addDaysToDateString } from '../rng';
+import { addDaysToDateString, todayString } from '../rng';
 import { isSaturday } from './select';
 import {
+  classicKey,
+  crosswordClassicStreak,
   crosswordDailyStreak,
   crosswordMidiStreak,
   dailyKey,
@@ -174,6 +176,57 @@ describe('mini crossword storage', () => {
     const finished = finishCrosswordSession(backToMidi, midi, 9);
     expect(finished.actives[midi.puzzleId]).toBeUndefined();
     expectKept(finished.actives[mini.puzzleId], mini);
+  });
+
+  it('does not count a reveal as a solve, streak, or personal best', () => {
+    const revealed = finishCrosswordSession(emptyCrosswordState(), run({ revealsUsed: 2, elapsedMs: 4000 }), 10);
+    expect(revealed.stats.solved).toBe(0);
+    expect(revealed.stats.bestDailyMs).toBeNull();
+    expect(revealed.clears[dailyKey('2027-01-01')].outcome).toBe('revealed');
+    expect(crosswordDailyStreak(revealed, '2027-01-01')).toBe(0);
+    const clean = finishCrosswordSession(revealed, run({ revealsUsed: 0, elapsedMs: 9000 }), 11);
+    expect(clean.stats.solved).toBe(1);
+    expect(clean.stats.bestDailyMs).toBe(9000);
+    expect(clean.clears[dailyKey('2027-01-01')].outcome).toBe('solved');
+    const again = finishCrosswordSession(clean, run({ revealsUsed: 3, elapsedMs: 1000 }), 12);
+    expect(again.stats.solved).toBe(1);
+    expect(again.stats.bestDailyMs).toBe(9000);
+    expect(again.clears[dailyKey('2027-01-01')].outcome).toBe('solved');
+    expect(again.clears[dailyKey('2027-01-01')].timeMs).toBe(9000);
+  });
+
+  it('keeps a legacy clear without outcome as a solve', () => {
+    const parsed = parseCrosswordState(JSON.stringify({
+      clears: { [dailyKey('2027-01-01')]: { timeMs: 4000, reveals: 2, completedAt: 1 } },
+      stats: { solved: 1, revealsUsed: 2, totalTimeMs: 4000, bestDailyMs: 4000 },
+    }));
+    expect(parsed.clears[dailyKey('2027-01-01')].outcome).toBe('solved');
+    expect(crosswordDailyStreak(parsed, '2027-01-01')).toBe(1);
+    expect(parsed.stats.solved).toBe(1);
+  });
+
+  it('counts a classic streak from clean solves on consecutive days', () => {
+    const today = todayString();
+    const yesterday = addDaysToDateString(today, -1);
+    const noon = (date: string) => {
+      const [year, month, day] = date.split('-').map(Number);
+      return new Date(year, (month ?? 1) - 1, day ?? 1, 12).getTime();
+    };
+    let state = finishCrosswordSession(
+      emptyCrosswordState(),
+      run({ key: classicKey('a'), elapsedMs: 8000 }),
+      noon(yesterday),
+    );
+    state = finishCrosswordSession(state, run({ key: classicKey('b'), elapsedMs: 7000 }), noon(today));
+    expect(crosswordClassicStreak(state, today)).toBe(2);
+    expect(crosswordDailyStreak(state, today)).toBe(0);
+    const assisted = finishCrosswordSession(
+      emptyCrosswordState(),
+      run({ key: classicKey('c'), revealsUsed: 2, elapsedMs: 1000 }),
+      noon(today),
+    );
+    expect(crosswordClassicStreak(assisted, today)).toBe(0);
+    expect(assisted.stats.solved).toBe(0);
   });
 
   it('drops saved letters when the puzzle grid revision changes', () => {

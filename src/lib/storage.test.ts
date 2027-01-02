@@ -78,6 +78,21 @@ describe('storage resilience', () => {
     expect(store.get(STORAGE_KEY)).toContain(`"schemaVersion":${SCHEMA_VERSION}`);
   });
 
+  it('does not count a hinted finish as a solve or personal best', () => {
+    const start = loadAppState().stats;
+    const hinted = recordGameCompletion(start, dailyRecord({ usedHint: true, timeMs: 20000 }));
+    expect(hinted.totalPuzzlesCompleted).toBe(0);
+    expect(hinted.completedDailyDates).toEqual([]);
+    expect(hinted.bestTimes).toEqual({});
+    expect(hinted.dailyResults).toEqual({});
+    expect(hinted.recentGames[0]?.usedHint).toBe(true);
+    expect(hinted.packProgress).toEqual({});
+    const clean = recordGameCompletion(hinted, dailyRecord({ timeMs: 30000 }));
+    expect(clean.totalPuzzlesCompleted).toBe(1);
+    expect(clean.dailyResults?.['2026-12-29']?.timeMs).toBe(30000);
+    expect(clean.completedDailyDates).toContain('2026-12-29');
+  });
+
   it('records the first daily result and keeps it on replay', () => {
     const start = loadAppState().stats;
     const first = recordGameCompletion(start, dailyRecord());

@@ -104,7 +104,16 @@ describe('game milestones', () => {
   it('derives crossword milestones without a stored achievement list', () => {
     let state = emptyCrosswordState();
     state = finishCrosswordSession(state, run('daily:2027-01-01', 90_000, 0));
-    state = finishCrosswordSession(state, run('midi:2027-01-02', 200_000, 1));
+    state = finishCrosswordSession(state, run('midi:2027-01-02', 200_000, 0));
     expect(crosswordMilestones(state).map((item) => item.id)).toEqual(['first', 'clean', 'fast', 'midi']);
+  });
+
+  it('skips milestones when the finish used a reveal', () => {
+    const revealed = finishCrosswordSession(emptyCrosswordState(), run('daily:2027-01-01', 60_000, 2));
+    expect(revealed.stats.solved).toBe(0);
+    expect(crosswordMilestones(revealed)).toEqual([]);
+    const midi = finishCrosswordSession(emptyCrosswordState(), run('midipuzzle:shore', 90_000, 1));
+    expect(midi.midiStats.solved).toBe(0);
+    expect(crosswordMilestones(midi)).toEqual([]);
   });
 });

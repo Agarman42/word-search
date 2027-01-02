@@ -189,6 +189,28 @@ function rollWeek(stats: Stats): Stats {
   return { ...stats, weekStartDate: currentWeek, weekWordsFound: 0 };
 }
 
+function applyPackProgress(stats: Stats, record: GameRecord): Stats {
+  if (record.packId == null || record.packLevel == null) return stats;
+  let s = stats;
+  const current = s.packProgress[record.packId] ?? 0;
+  const nextLevel = record.packLevel + 1;
+  if (nextLevel > current) {
+    s = {
+      ...s,
+      packProgress: { ...s.packProgress, [record.packId]: nextLevel },
+    };
+  }
+  return recordPackStars(
+    s,
+    record.packId,
+    record.packLevel,
+    scoreLevelStars({
+      wrongAttempts: record.wrongAttempts,
+      usedHint: record.usedHint,
+    }),
+  );
+}
+
 export function recordGameCompletion(stats: Stats, record: GameRecord): Stats {
   let s = rollWeek(stats);
 
@@ -198,6 +220,13 @@ export function recordGameCompletion(stats: Stats, record: GameRecord): Stats {
     if (stats.completedDailyDates.includes(dateStr)) {
       return s;
     }
+  }
+
+  if (record.usedHint) {
+    return applyPackProgress(
+      { ...s, recentGames: [record, ...s.recentGames].slice(0, 30) },
+      record,
+    );
   }
 
   const bestKey = record.isDaily ? 'overall' : record.category;
@@ -241,25 +270,7 @@ export function recordGameCompletion(stats: Stats, record: GameRecord): Stats {
     s = { ...s, blitzHighScore: record.wordsFound! };
   }
 
-  if (record.packId != null && record.packLevel != null) {
-    const current = s.packProgress[record.packId] ?? 0;
-    const nextLevel = record.packLevel + 1;
-    if (nextLevel > current) {
-      s = {
-        ...s,
-        packProgress: { ...s.packProgress, [record.packId]: nextLevel },
-      };
-    }
-    s = recordPackStars(
-      s,
-      record.packId,
-      record.packLevel,
-      scoreLevelStars({
-        wrongAttempts: record.wrongAttempts,
-        usedHint: record.usedHint,
-      }),
-    );
-  }
+  s = applyPackProgress(s, record);
 
   if (record.isDaily) {
     const dateStr = dailyDateFromRecord(record.dailyDate, record.completedAt);
